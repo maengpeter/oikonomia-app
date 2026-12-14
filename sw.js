@@ -1,5 +1,5 @@
 /**
- * Oikonomia교회재정 PWA Service Worker (v2.3.1)
+ * Oikonomia교회재정 PWA Service Worker (v2.3.2)
  * - 항상 최신 네트워크 응답을 사용(오래된 캐시 충돌 방지)하면서 홈 화면 독립 실행(PWA 설치)을 지원합니다.
  */
 self.addEventListener('install', function () {
