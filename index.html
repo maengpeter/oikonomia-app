@@ -1227,13 +1227,14 @@
   .cat-line-header,
   .cat-line-row {
     display: grid;
-    grid-template-columns: minmax(70px, 1fr) 68px minmax(104px, auto);
+    grid-template-columns: minmax(68px, 0.85fr) minmax(66px, 0.65fr) minmax(112px, 1.15fr);
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .cat-line-header {
-    padding: 0 0 6px;
+    padding: 0 4px 6px;
+    margin: 0 -4px;
     border-bottom: 1px solid var(--border-color);
     font-size: 11.5px;
     font-weight: 700;
@@ -1243,6 +1244,11 @@
   .cat-line-header span:nth-child(2),
   .cat-line-header span:nth-child(3) {
     text-align: right;
+  }
+
+  .cat-line-header span:nth-child(2),
+  .cat-line-budget {
+    padding-right: 14px;
   }
 
   .cat-line-row {
@@ -1304,6 +1310,11 @@
     font-size: 13.5px;
   }
 
+  .dash-summary-row.is-budget-group {
+    background: #e7eef6;
+    border-color: #cfdbe9;
+  }
+
   .dash-summary-label {
     color: var(--text-muted);
     font-weight: 600;
@@ -1323,11 +1334,11 @@
 
   .cat-line-total {
     display: grid;
-    grid-template-columns: minmax(70px, 1fr) 68px minmax(104px, auto);
+    grid-template-columns: minmax(68px, 0.85fr) minmax(66px, 0.65fr) minmax(112px, 1.15fr);
     align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding-top: 8px;
+    gap: 8px;
+    margin: 6px -4px 0;
+    padding: 8px 4px 0;
     border-top: 2px solid var(--border-color);
     font-size: 13px;
     font-weight: 800;
@@ -1797,8 +1808,13 @@
     .cat-line-header,
     .cat-line-row,
     .cat-line-total {
-      grid-template-columns: minmax(64px, 1fr) 62px minmax(92px, auto);
-      gap: 4px;
+      grid-template-columns: minmax(62px, 0.85fr) minmax(60px, 0.65fr) minmax(100px, 1.15fr);
+      gap: 6px;
+    }
+
+    .cat-line-header span:nth-child(2),
+    .cat-line-budget {
+      padding-right: 10px;
     }
 
     .cat-line-row {
@@ -1906,6 +1922,7 @@
   }
 
   .app-lock-card {
+    position: relative;
     width: 100%;
     max-width: 340px;
     background: #ffffff;
@@ -1915,6 +1932,32 @@
     box-shadow: var(--shadow-lg);
     padding: 24px 20px 20px;
     text-align: center;
+  }
+
+  .app-lock-close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: #f8fafc;
+    color: var(--text-muted);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .app-lock-close-btn:hover,
+  .app-lock-close-btn:active {
+    background: #e2e8f0;
+    color: var(--text-main);
   }
 
   .app-lock-icon {
@@ -2682,6 +2725,7 @@
   <!-- 4자리 앱 잠금암호 오버레이 (5분 미사용 / 백그라운드 복귀 시 전체 화면 보호) -->
   <div id="appLockOverlay" class="app-lock-overlay is-hidden" role="dialog" aria-modal="true" aria-label="앱 잠금 해제">
     <div class="app-lock-card">
+      <button type="button" id="appLockCloseBtn" class="app-lock-close-btn" aria-label="잠금 화면 나가기" title="나가기">✕</button>
       <div class="app-lock-icon">🔐</div>
       <h2 id="appLockTitle" class="app-lock-title">Oikonomia교회재정</h2>
       <p class="app-lock-sub">암호를 입력해 주세요</p>
@@ -3235,6 +3279,14 @@
         clearAppLockDigits();
       }
     });
+
+    var closeLockBtn = document.getElementById('appLockCloseBtn');
+    if (closeLockBtn) {
+      closeLockBtn.addEventListener('click', function () {
+        hideAppLockOverlay();
+        logoutSession('잠금 화면에서 나갔습니다. 계속 이용하려면 다시 로그인해 주세요.');
+      });
+    }
 
     var logoutBtn = document.getElementById('appLockLogoutBtn');
     if (logoutBtn) {
@@ -5546,24 +5598,26 @@
         var list = kind === 'income' ? filteredIncomeCats : filteredExpenseCats;
         var item = list[idx];
         if (!item) return;
+        var totalBud = kind === 'income' ? Number(inSum.totalBudget || 0) : Number(exSum.totalBudget || 0);
         var totalAct = kind === 'income' ? Number(chartIncomeTotal || 0) : Number(chartExpenseTotal || 0);
-        openDashboardCategorySummaryModal(kind, item, totalAct);
+        openDashboardCategorySummaryModal(kind, item, totalBud, totalAct);
       });
     });
 
     drawDashboardPieChart('dashboardPieCanvas', chartIncomeTotal, chartExpenseTotal);
   }
 
-  function openDashboardCategorySummaryModal(kind, item, totalActual) {
+  function openDashboardCategorySummaryModal(kind, item, totalBudget, totalActual) {
     var host = document.getElementById('dashCategorySummaryModalHost');
     if (!host) return;
     var isIncome = kind === 'income';
-    var kindLabel = isIncome ? '수입진행 요약' : '지출진행 요약';
-    var shareTitle = isIncome ? '전체 수입 중 비중' : '전체 지출 중 비중';
+    var kindBadge = isIncome ? '수입' : '지출';
+    var shareTitle = isIncome ? '전체수입 진행중 비중' : '전체지출 진행중 비중';
     var accentColor = isIncome ? 'var(--income-color)' : 'var(--expense-color)';
     var budget = Number(item.budget) || 0;
     var actual = Number(item.actual) || 0;
     var rateText = budget > 0 ? (Number(item.rate || 0).toFixed(1) + '%') : '-';
+    var budgetSharePct = (totalBudget > 0) ? ((budget / totalBudget) * 100).toFixed(1) + '%' : '0.0%';
     var diff = budget - actual;
     var diffHtml = '-';
     if (budget > 0) {
@@ -5579,17 +5633,18 @@
       '<div class="dash-summary-overlay" id="dashSummaryOverlay" role="dialog" aria-modal="true" aria-label="항목 요약">' +
         '<div class="dash-summary-card">' +
           '<div class="card-header" style="margin-bottom:4px;">' +
-            '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-              '<span class="badge" style="background:' + accentColor + '; color:#fff;">' + escapeHtml(kindLabel) + '</span>' +
+            '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">' +
+              '<span class="badge" style="background:' + accentColor + '; color:#fff;">' + escapeHtml(kindBadge) + '</span>' +
+              '<strong style="font-size:15px; color:var(--text-main);">' + escapeHtml(item.name || '-') + ' 요약</strong>' +
             '</div>' +
             '<button type="button" class="btn btn-outline btn-sm" id="btnCloseDashSummary">닫기</button>' +
           '</div>' +
           '<div class="dash-summary-grid">' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">항목이름</span><span class="dash-summary-val" style="color:' + accentColor + ';">' + escapeHtml(item.name || '-') + '</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">항목번호 (ID)</span><span class="dash-summary-val">' + escapeHtml(item.categoryId || '-') + '</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">예산금액</span><span class="dash-summary-val">$' + formatAmount(budget) + '</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">진행 (진행률)</span><span class="dash-summary-val" style="color:' + (item.isOverBudget ? 'var(--danger-color)' : accentColor) + ';">$' + formatAmount(actual) + ' (' + rateText + ')</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">예산대비 남은차액</span><span class="dash-summary-val">' + diffHtml + '</span></div>' +
+            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">항목번호 (ID)</span><span class="dash-summary-val">' + escapeHtml(item.categoryId || '-') + '</span></div>' +
+            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">예산금액</span><span class="dash-summary-val">$' + formatAmount(budget) + '</span></div>' +
+            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">전체 예산대비 편성비중</span><span class="dash-summary-val">' + escapeHtml(budgetSharePct) + '</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">진행 (진행율)</span><span class="dash-summary-val" style="color:' + (item.isOverBudget ? 'var(--danger-color)' : accentColor) + ';">$' + formatAmount(actual) + ' (' + rateText + ')</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">예산대비 남은 차액</span><span class="dash-summary-val">' + diffHtml + '</span></div>' +
             '<div class="dash-summary-row"><span class="dash-summary-label">' + escapeHtml(shareTitle) + '</span><span class="dash-summary-val" style="color:var(--theme-primary);">' + escapeHtml(sharePct) + '</span></div>' +
           '</div>' +
         '</div>' +
