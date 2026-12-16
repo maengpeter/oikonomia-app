@@ -35,8 +35,8 @@
     --theme-primary-border: rgba(25, 85, 136, 0.24);
     --income-color: #1d6fd6;
     --income-soft: rgba(29, 111, 214, 0.10);
-    --expense-color: #e67e22;
-    --expense-soft: rgba(230, 126, 34, 0.12);
+    --expense-color: #b86b00;
+    --expense-soft: rgba(184, 107, 0, 0.12);
     --danger-color: #d93025;
     --danger-soft: rgba(217, 48, 37, 0.10);
     --success-color: #188038;
@@ -460,7 +460,7 @@
     flex: 1 1 auto;
     min-width: 0;
     height: 40px;
-    padding: 0 40px 0 14px;
+    padding: 0 94px 0 14px;
     border: 1.5px solid var(--theme-primary-border);
     border-bottom: 4px solid var(--theme-primary);
     border-radius: var(--radius-sm);
@@ -476,16 +476,51 @@
   }
 
   .page-title-box:not(.is-left-aligned) {
-    padding: 0 40px;
+    padding: 0 94px;
   }
 
-  .page-title-help-btn {
+  .page-title-tools {
     position: absolute;
     right: 4px;
     top: 50%;
     transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .page-title-font-btn {
+    height: 26px;
+    min-width: 26px;
+    padding: 0 5px;
+    border: 1px solid var(--theme-primary-border);
+    border-radius: 6px;
+    background: #f5f8fc;
+    color: var(--theme-primary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+
+  .page-title-font-btn:hover:not(:disabled) {
+    background: var(--theme-primary-tint);
+  }
+
+  .page-title-font-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .page-title-help-btn {
+    width: 28px;
+    height: 28px;
     border: none;
     border-radius: 6px;
     background: transparent;
@@ -3048,6 +3083,46 @@
   /**
    * 상단 고정 서브 스택(마감 배너 + 페이지 타이틀)의 실제 높이를 측정해 본문 상단 여백 동기화
    */
+  var FONT_SCALE_STEPS = [
+    { scale: 0.92, label: '작게 (92%)' },
+    { scale: 1.0,  label: '보통 (100%)' },
+    { scale: 1.12, label: '크게 (112%)' },
+    { scale: 1.24, label: '아주 크게 (124%)' }
+  ];
+
+  function getFontScaleIndex() {
+    try {
+      var saved = parseInt(window.localStorage.getItem('oikonomia_font_scale_idx') || '1', 10);
+      if (!isNaN(saved) && saved >= 0 && saved < FONT_SCALE_STEPS.length) return saved;
+    } catch (e) {}
+    return 1;
+  }
+
+  function applyFontScale(idx, showNotice) {
+    var clamped = Math.max(0, Math.min(FONT_SCALE_STEPS.length - 1, Number(idx)));
+    var step = FONT_SCALE_STEPS[clamped] || FONT_SCALE_STEPS[1];
+    try {
+      window.localStorage.setItem('oikonomia_font_scale_idx', String(clamped));
+    } catch (e) {}
+    var mainEl = document.getElementById('appMain');
+    if (mainEl) {
+      mainEl.style.zoom = step.scale === 1 ? '' : String(step.scale);
+    }
+    var decBtn = document.querySelector('[data-font-scale="dec"]');
+    var incBtn = document.querySelector('[data-font-scale="inc"]');
+    if (decBtn) decBtn.disabled = clamped <= 0;
+    if (incBtn) incBtn.disabled = clamped >= FONT_SCALE_STEPS.length - 1;
+    if (showNotice) {
+      showToast('글자 크기: ' + step.label);
+    }
+  }
+
+  function stepFontScale(delta) {
+    var cur = getFontScaleIndex();
+    var next = Math.max(0, Math.min(FONT_SCALE_STEPS.length - 1, cur + delta));
+    applyFontScale(next, true);
+  }
+
   function syncTopSubStackOffset() {
     function applyNow() {
       var mainEl = document.getElementById('appMain');
@@ -3660,15 +3735,20 @@
         pageTitleBar.classList.toggle('has-closed-banner', isClosedVisible);
         mainElForBanner.classList.add('has-page-title');
 
+        var curFontIdx = getFontScaleIndex();
         var helpBtnHtml =
-          '<button type="button" class="page-title-help-btn" data-open-help aria-label="도움말 찾아보기" title="이 페이지 설명서 / 키워드 검색">' +
-            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-              '<circle cx="10.5" cy="10.5" r="7.5"></circle>' +
-              '<path d="M16 16l5 5"></path>' +
-              '<path d="M8.8 8.6a2 2 0 0 1 3.7 1c0 1.3-1.9 1.6-1.9 2.7"></path>' +
-              '<circle cx="10.6" cy="14.6" r="0.6" fill="currentColor" stroke="none"></circle>' +
-            '</svg>' +
-          '</button>';
+          '<div class="page-title-tools">' +
+            '<button type="button" class="page-title-font-btn" data-font-scale="dec" aria-label="글자 축소" title="글자 작게"' + (curFontIdx <= 0 ? ' disabled' : '') + '>A-</button>' +
+            '<button type="button" class="page-title-font-btn" data-font-scale="inc" aria-label="글자 확대" title="글자 크게"' + (curFontIdx >= FONT_SCALE_STEPS.length - 1 ? ' disabled' : '') + '>A+</button>' +
+            '<button type="button" class="page-title-help-btn" data-open-help aria-label="도움말 찾아보기" title="이 페이지 설명서 / 키워드 검색">' +
+              '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<circle cx="10.5" cy="10.5" r="7.5"></circle>' +
+                '<path d="M16 16l5 5"></path>' +
+                '<path d="M8.8 8.6a2 2 0 0 1 3.7 1c0 1.3-1.9 1.6-1.9 2.7"></path>' +
+                '<circle cx="10.6" cy="14.6" r="0.6" fill="currentColor" stroke="none"></circle>' +
+              '</svg>' +
+            '</button>' +
+          '</div>';
 
         if (isSideRoute) {
           pageTitleBar.innerHTML =
@@ -3865,8 +3945,13 @@
       });
     }
 
-    // 하단 메뉴, 사이드바 메뉴, 사이드 페이지 ← 버튼 및 타이틀 우측 🔍? 도움말 버튼 클릭 위임
+    // 하단 메뉴, 사이드바 메뉴, 사이드 페이지 ← 버튼 및 타이틀 우측 글자크기·도움말 버튼 클릭 위임
     document.addEventListener('click', function (evt) {
+      var fontBtn = evt.target.closest('[data-font-scale]');
+      if (fontBtn) {
+        stepFontScale(fontBtn.getAttribute('data-font-scale') === 'inc' ? 1 : -1);
+        return;
+      }
       var helpBtn = evt.target.closest('[data-open-help]');
       if (helpBtn) {
         if (typeof openPageHelpModal === 'function') openPageHelpModal('PAGE');
@@ -3891,6 +3976,7 @@
       }
     });
 
+    applyFontScale(getFontScaleIndex(), false);
     initAppLockOverlayEvents();
     if (typeof initHelpModalEvents === 'function') initHelpModalEvents();
     initBootstrapWithIframeBridge();
