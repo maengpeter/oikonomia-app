@@ -381,8 +381,8 @@
 
   .sidebar-nav-btn.is-disabled,
   .sidebar-nav-btn:disabled {
-    color: #cbd5e1;
-    opacity: 0.55;
+    color: #b0bccb;
+    opacity: 0.60;
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -390,7 +390,7 @@
   .sidebar-nav-btn.is-disabled:hover,
   .sidebar-nav-btn:disabled:hover {
     background: transparent;
-    color: #cbd5e1;
+    color: #b0bccb;
   }
 
   .sidebar-nav-btn svg {
@@ -528,7 +528,7 @@
   }
 
   .page-title-font-btn:disabled {
-    opacity: 0.35;
+    opacity: 0.40;
     cursor: not-allowed;
   }
 
@@ -787,8 +787,8 @@
   .btn:disabled {
     background: #e2e8f0 !important;
     border-color: #cbd5e1 !important;
-    color: #94a3b8 !important;
-    opacity: 0.85;
+    color: #7c8ba1 !important;
+    opacity: 0.90;
     cursor: not-allowed !important;
     pointer-events: none;
   }
@@ -904,8 +904,8 @@
 
   .bottom-nav-item.is-disabled,
   .bottom-nav-item:disabled {
-    color: #cbd5e1;
-    opacity: 0.48;
+    color: #b0bccb;
+    opacity: 0.53;
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -1246,9 +1246,74 @@
   }
 
   .cat-line-row {
-    padding: 7px 0;
+    padding: 7px 4px;
+    margin: 0 -4px;
     border-bottom: 1px solid #eef2f6;
     font-size: 12.5px;
+    border-radius: 6px;
+    transition: background 0.14s ease;
+  }
+
+  .cat-line-row.is-clickable {
+    cursor: pointer;
+  }
+
+  .cat-line-row.is-clickable:hover,
+  .cat-line-row.is-clickable:active {
+    background: var(--theme-primary-soft);
+  }
+
+  /* 대시보드 항목 Summary 모달 */
+  .dash-summary-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .dash-summary-card {
+    width: 100%;
+    max-width: 390px;
+    background: #ffffff;
+    border-radius: var(--radius-md);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+    border: 1px solid var(--border-color);
+    padding: 16px;
+  }
+
+  .dash-summary-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .dash-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e9eef4;
+    font-size: 13.5px;
+  }
+
+  .dash-summary-label {
+    color: var(--text-muted);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .dash-summary-val {
+    font-weight: 800;
+    color: var(--text-main);
+    text-align: right;
   }
 
   .cat-line-row:last-child {
@@ -1944,7 +2009,7 @@
   }
 
   .lock-key-btn:disabled {
-    opacity: 0.55;
+    opacity: 0.60;
     cursor: not-allowed;
   }
 
@@ -2250,11 +2315,11 @@
 
   .channel-btn:disabled,
   .method-chip:disabled {
-    opacity: 0.75;
+    opacity: 0.80;
     cursor: not-allowed !important;
     pointer-events: none;
     background: #e2e8f0 !important;
-    color: #94a3b8 !important;
+    color: #7c8ba1 !important;
     border-color: #cbd5e1 !important;
   }
 
@@ -4276,6 +4341,65 @@
       navigateTo(btn.getAttribute('data-nav-scope'), btn.getAttribute('data-nav-key'));
     });
 
+    // 모든 폼 필수 입력/선택 항목의 브라우저 기본 영문 경고를 한글(항목명 포함)로 통일
+    function getKoreanObjectParticle(word) {
+      var s = String(word || '').trim();
+      if (!s) return '를';
+      var code = s.charCodeAt(s.length - 1);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        return ((code - 0xAC00) % 28 === 0) ? '를' : '을';
+      }
+      return '을(를)';
+    }
+
+    function resolveControlKoreanLabel(el) {
+      if (!el) return '필수 항목';
+      var text = '';
+      if (el.id) {
+        var lbl = document.querySelector('label[for="' + el.id + '"]');
+        if (lbl) text = (lbl.textContent || '').trim();
+      }
+      if (!text && el.getAttribute('aria-label')) {
+        text = String(el.getAttribute('aria-label') || '').trim();
+      }
+      if (!text && el.getAttribute('placeholder')) {
+        text = String(el.getAttribute('placeholder') || '').trim();
+      }
+      text = text.replace(/\s*\([^)]*\)\s*$/g, '').replace(/[*:\s]+$/g, '').trim();
+      return text || '필수 항목';
+    }
+
+    document.addEventListener('invalid', function (evt) {
+      var el = evt.target;
+      if (!el || typeof el.setCustomValidity !== 'function') return;
+      var label = resolveControlKoreanLabel(el);
+      var josa = getKoreanObjectParticle(label);
+      var v = el.validity;
+      if (!v) return;
+      if (v.valueMissing) {
+        if (el.tagName === 'SELECT') {
+          el.setCustomValidity(label + josa + ' 선택해 주세요.');
+        } else {
+          el.setCustomValidity(label + josa + ' 입력해 주세요.');
+        }
+      } else if (v.typeMismatch && el.type === 'email') {
+        el.setCustomValidity('올바른 ' + label + ' 형식을 입력해 주세요.');
+      } else if (v.rangeUnderflow || v.rangeOverflow || v.stepMismatch || v.badInput) {
+        el.setCustomValidity('올바른 ' + label + ' 값을 입력해 주세요.');
+      } else {
+        el.setCustomValidity(label + josa + ' 확인해 주세요.');
+      }
+    }, true);
+
+    function clearCustomValidityHandler(evt) {
+      var el = evt.target;
+      if (el && typeof el.setCustomValidity === 'function' && el.validationMessage) {
+        el.setCustomValidity('');
+      }
+    }
+    document.addEventListener('input', clearCustomValidityHandler, true);
+    document.addEventListener('change', clearCustomValidityHandler, true);
+
     window.addEventListener('resize', syncTopSubStackOffset);
 
     window.addEventListener('beforeunload', function (evt) {
@@ -5400,19 +5524,85 @@
         '</div>' +
       '</div>' +
 
-      // 4 & 5. 헌금진행 / 지출진행 1줄 리스트 (예산 0원 제외, 총액 하단 배치, 반올림 정수)
+      // 4 & 5. 헌금진행 / 지출진행 1줄 리스트 (항목 클릭 시 Summary 모달, 총액 하단 배치, 반올림 정수)
       '<div class="grid-2">' +
         '<div class="card">' +
-          '<div class="card-header" style="margin-bottom:6px;"><h3 class="card-title" style="font-size:14px; color:var(--income-color);">' + escapeHtml(dLabels.incomeCategoryTitle) + '</h3></div>' +
+          '<div class="card-header" style="margin-bottom:6px;"><h3 class="card-title" style="font-size:14px; color:var(--income-color);">' + escapeHtml(dLabels.incomeCategoryTitle) + '</h3><span class="card-subtitle" style="font-size:11px;">항목 클릭 시 요약</span></div>' +
           buildCategoryListHtml(data.incomeCategories || [], 'income', dLabels.emptyCategories, inSum) +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-header" style="margin-bottom:6px;"><h3 class="card-title" style="font-size:14px; color:var(--expense-color);">' + escapeHtml(dLabels.expenseCategoryTitle) + '</h3></div>' +
+          '<div class="card-header" style="margin-bottom:6px;"><h3 class="card-title" style="font-size:14px; color:var(--expense-color);">' + escapeHtml(dLabels.expenseCategoryTitle) + '</h3><span class="card-subtitle" style="font-size:11px;">항목 클릭 시 요약</span></div>' +
           buildCategoryListHtml(data.expenseCategories || [], 'expense', dLabels.emptyCategories, exSum) +
+        '</div>' +
+      '</div>' +
+      '<div id="dashCategorySummaryModalHost"></div>';
+
+    var filteredIncomeCats = (data.incomeCategories || []).filter(function (it) { return Number(it.budget) > 0 || Number(it.actual) !== 0; });
+    var filteredExpenseCats = (data.expenseCategories || []).filter(function (it) { return Number(it.budget) > 0 || Number(it.actual) !== 0; });
+    document.querySelectorAll('[data-dash-kind][data-dash-idx]').forEach(function (rowEl) {
+      rowEl.addEventListener('click', function () {
+        var kind = rowEl.getAttribute('data-dash-kind');
+        var idx = Number(rowEl.getAttribute('data-dash-idx'));
+        var list = kind === 'income' ? filteredIncomeCats : filteredExpenseCats;
+        var item = list[idx];
+        if (!item) return;
+        var totalAct = kind === 'income' ? Number(chartIncomeTotal || 0) : Number(chartExpenseTotal || 0);
+        openDashboardCategorySummaryModal(kind, item, totalAct);
+      });
+    });
+
+    drawDashboardPieChart('dashboardPieCanvas', chartIncomeTotal, chartExpenseTotal);
+  }
+
+  function openDashboardCategorySummaryModal(kind, item, totalActual) {
+    var host = document.getElementById('dashCategorySummaryModalHost');
+    if (!host) return;
+    var isIncome = kind === 'income';
+    var kindLabel = isIncome ? '수입진행 요약' : '지출진행 요약';
+    var shareTitle = isIncome ? '전체 수입 중 비중' : '전체 지출 중 비중';
+    var accentColor = isIncome ? 'var(--income-color)' : 'var(--expense-color)';
+    var budget = Number(item.budget) || 0;
+    var actual = Number(item.actual) || 0;
+    var rateText = budget > 0 ? (Number(item.rate || 0).toFixed(1) + '%') : '-';
+    var diff = budget - actual;
+    var diffHtml = '-';
+    if (budget > 0) {
+      if (diff < 0) {
+        diffHtml = '<span style="color:var(--danger-color);">-$' + formatAmount(Math.abs(diff)) + ' (초과)</span>';
+      } else {
+        diffHtml = '$' + formatAmount(diff);
+      }
+    }
+    var sharePct = (totalActual > 0) ? ((actual / totalActual) * 100).toFixed(1) + '%' : '0.0%';
+
+    host.innerHTML =
+      '<div class="dash-summary-overlay" id="dashSummaryOverlay" role="dialog" aria-modal="true" aria-label="항목 요약">' +
+        '<div class="dash-summary-card">' +
+          '<div class="card-header" style="margin-bottom:4px;">' +
+            '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+              '<span class="badge" style="background:' + accentColor + '; color:#fff;">' + escapeHtml(kindLabel) + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnCloseDashSummary">닫기</button>' +
+          '</div>' +
+          '<div class="dash-summary-grid">' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">항목이름</span><span class="dash-summary-val" style="color:' + accentColor + ';">' + escapeHtml(item.name || '-') + '</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">항목번호 (ID)</span><span class="dash-summary-val">' + escapeHtml(item.categoryId || '-') + '</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">예산금액</span><span class="dash-summary-val">$' + formatAmount(budget) + '</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">진행 (진행률)</span><span class="dash-summary-val" style="color:' + (item.isOverBudget ? 'var(--danger-color)' : accentColor) + ';">$' + formatAmount(actual) + ' (' + rateText + ')</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">예산대비 남은차액</span><span class="dash-summary-val">' + diffHtml + '</span></div>' +
+            '<div class="dash-summary-row"><span class="dash-summary-label">' + escapeHtml(shareTitle) + '</span><span class="dash-summary-val" style="color:var(--theme-primary);">' + escapeHtml(sharePct) + '</span></div>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
-    drawDashboardPieChart('dashboardPieCanvas', chartIncomeTotal, chartExpenseTotal);
+    var overlay = document.getElementById('dashSummaryOverlay');
+    var closeBtn = document.getElementById('btnCloseDashSummary');
+    if (closeBtn) closeBtn.addEventListener('click', function () { host.innerHTML = ''; });
+    if (overlay) {
+      overlay.addEventListener('click', function (evt) {
+        if (evt.target === overlay) host.innerHTML = '';
+      });
+    }
   }
 
   function renderDashboardView() {
@@ -5466,13 +5656,13 @@
       '<div class="cat-line-header">' +
         '<span>항목</span><span>예산</span><span>진행</span>' +
       '</div>';
-    filtered.forEach(function (item) {
+    filtered.forEach(function (item, idx) {
       totalBudget += Number(item.budget) || 0;
       totalActual += Number(item.actual) || 0;
       var overClass = item.isOverBudget ? 'is-over' : '';
       var rateText = Number(item.budget) > 0 ? (Number(item.rate).toFixed(1) + '%') : '-';
       html +=
-        '<div class="cat-line-row">' +
+        '<div class="cat-line-row is-clickable" data-dash-kind="' + kind + '" data-dash-idx="' + idx + '">' +
           '<span class="cat-line-name ' + kindClass + '">' + escapeHtml(item.name) + '</span>' +
           '<span class="cat-line-budget">' + formatIntCurrency(item.budget) + '</span>' +
           '<span class="cat-line-actual category-actual ' + kindClass + ' ' + overClass + '">' + formatIntCurrency(item.actual) + ' <span class="cat-rate-sub">(' + rateText + ')</span></span>' +
