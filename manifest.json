@@ -1,8 +1,9 @@
 {
+  "id": "./?app=oikonomia",
   "name": "Oikonomia교회재정",
   "short_name": "교회재정",
   "description": "Oikonomia 교회 재정 관리 하이브리드 웹앱 (Sample)",
-  "start_url": "./index.html",
+  "start_url": "./index.html?app=oikonomia",
   "scope": "./",
   "display": "standalone",
   "background_color": "#195588",

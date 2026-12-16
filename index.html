@@ -958,6 +958,85 @@
     to { transform: rotate(360deg); }
   }
 
+  /* 외부 PWA 브라우저 접속 시 원클릭 설치 / 기기별 독립 앱 설치 안내 배너 */
+  .pwa-install-banner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 520px;
+    margin: 0 auto;
+    z-index: 1200;
+    background: #ffffff;
+    border: 1.5px solid var(--theme-primary);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(16, 35, 58, 0.22);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pwa-install-banner.is-above-nav {
+    bottom: calc(var(--bottom-nav-height) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pwa-install-banner.is-hidden {
+    display: none;
+  }
+
+  .pwa-install-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pwa-install-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--theme-primary);
+  }
+
+  .pwa-install-close {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .pwa-install-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-main);
+    margin: 0;
+  }
+
+  .pwa-install-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .pwa-install-btn {
+    flex: 1 1 auto;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: var(--theme-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .toast {
     position: fixed;
     left: 50%;
@@ -2529,6 +2608,7 @@
     <div class="spinner"></div>
     <div id="loadingMessage" class="card-subtitle">앱을 불러오는 중입니다...</div>
   </div>
+  <div id="pwaInstallBanner" class="pwa-install-banner is-hidden" role="region" aria-label="앱 설치 안내"></div>
   <div id="appToast" class="toast" role="status" aria-live="polite"></div>
 
   <!--
@@ -3121,6 +3201,126 @@
     var cur = getFontScaleIndex();
     var next = Math.max(0, Math.min(FONT_SCALE_STEPS.length - 1, cur + delta));
     applyFontScale(next, true);
+  }
+
+  /* ========================================================================
+   * PWA 원클릭 설치 및 기기별 독립 앱 설치 안내 배너 (웹 브라우저 접속 시에만 표시)
+   * ======================================================================== */
+  var _deferredInstallPrompt = null;
+
+  function isStandalonePwaMode() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function updatePwaBannerPosition() {
+    var banner = document.getElementById('pwaInstallBanner');
+    var bottomNav = document.getElementById('bottomNav');
+    if (!banner) return;
+    var navVisible = Boolean(bottomNav && !bottomNav.classList.contains('is-hidden'));
+    banner.classList.toggle('is-above-nav', navVisible);
+  }
+
+  function dismissPwaInstallBanner() {
+    var banner = document.getElementById('pwaInstallBanner');
+    if (banner) banner.classList.add('is-hidden');
+    try { window.sessionStorage.setItem('oikonomia_pwa_banner_dismissed', '1'); } catch (e) {}
+  }
+
+  function renderPwaInstallBanner() {
+    var banner = document.getElementById('pwaInstallBanner');
+    if (!banner) return;
+    // 이미 독립 앱으로 실행 중이거나, 외부 PWA 환경이 아니거나, 사용자가 닫은 경우 미표시
+    if (isStandalonePwaMode()) { banner.classList.add('is-hidden'); return; }
+    if (!window.OIKONOMIA_GAS_API_URL) { banner.classList.add('is-hidden'); return; }
+    try {
+      if (window.sessionStorage.getItem('oikonomia_pwa_banner_dismissed') === '1') {
+        banner.classList.add('is-hidden');
+        return;
+      }
+    } catch (e) {}
+
+    var ua = String(navigator.userAgent || '');
+    var isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua);
+    var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isIOSSafari = isIOS && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    var isAndroid = /Android/i.test(ua);
+    var appName = (window.OIKONOMIA_CHURCH_NAME || (AppState.config && AppState.config.projectName) || '교회재정');
+
+    var title = '📲 ' + appName + ' 앱으로 설치하기';
+    var desc = '';
+    var actionHtml = '';
+
+    if (_deferredInstallPrompt) {
+      desc = '아래 버튼을 누르면 홈 화면에 독립 앱(주소창 없음)으로 바로 설치됩니다.';
+      actionHtml = '<div class="pwa-install-actions"><button type="button" id="btnPwaInstallNow" class="pwa-install-btn">📲 앱으로 바로 설치</button></div>';
+    } else if (isInApp) {
+      desc = '현재 카카오톡 등 인앱 브라우저로 열려 있습니다. 우측 하단 <strong>⋮</strong> → <strong>다른 브라우저로 열기(Chrome / Safari)</strong>로 연 뒤 앱을 설치해 주세요.';
+    } else if (isIOSSafari) {
+      desc = '화면 하단 <strong>공유 버튼(□↑)</strong> → <strong>홈 화면에 추가</strong>를 누르면 주소창 없는 독립 앱으로 설치됩니다.';
+    } else if (isIOS) {
+      desc = '아이폰/아이패드에서는 <strong>Safari</strong>로 이 주소를 연 뒤, 하단 <strong>공유(□↑) → 홈 화면에 추가</strong>로 앱을 설치해 주세요.';
+    } else if (isAndroid) {
+      desc = '브라우저 메뉴(<strong>⋮</strong> 또는 <strong>≡</strong>) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>를 누르면 독립 앱으로 설치됩니다.';
+    } else {
+      // 데스크톱 브라우저에서 beforeinstallprompt가 아직 안 뜬 경우 배너 숨김
+      banner.classList.add('is-hidden');
+      return;
+    }
+
+    banner.innerHTML =
+      '<div class="pwa-install-head">' +
+        '<span class="pwa-install-title">' + escapeHtml(title) + '</span>' +
+        '<button type="button" id="btnPwaInstallClose" class="pwa-install-close" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<p class="pwa-install-desc">' + desc + '</p>' +
+      actionHtml;
+
+    banner.classList.remove('is-hidden');
+    updatePwaBannerPosition();
+
+    var closeBtn = document.getElementById('btnPwaInstallClose');
+    if (closeBtn) closeBtn.addEventListener('click', dismissPwaInstallBanner);
+
+    var installBtn = document.getElementById('btnPwaInstallNow');
+    if (installBtn && _deferredInstallPrompt) {
+      installBtn.addEventListener('click', function () {
+        var promptEvt = _deferredInstallPrompt;
+        _deferredInstallPrompt = null;
+        try {
+          promptEvt.prompt();
+          if (promptEvt.userChoice && typeof promptEvt.userChoice.then === 'function') {
+            promptEvt.userChoice.then(function (choice) {
+              if (choice && choice.outcome === 'accepted') {
+                dismissPwaInstallBanner();
+                showToast('앱 설치가 진행 중입니다. 홈 화면 아이콘으로 실행해 주세요!');
+              } else {
+                renderPwaInstallBanner();
+              }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      });
+    }
+  }
+
+  function initPwaInstallBanner() {
+    if (isStandalonePwaMode() || !window.OIKONOMIA_GAS_API_URL) return;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      _deferredInstallPrompt = e;
+      renderPwaInstallBanner();
+    });
+    window.addEventListener('appinstalled', function () {
+      _deferredInstallPrompt = null;
+      dismissPwaInstallBanner();
+      showToast('앱이 홈 화면에 설치되었습니다!');
+    });
+    setTimeout(renderPwaInstallBanner, 600);
   }
 
   function syncTopSubStackOffset() {
@@ -3782,6 +3982,7 @@
       }
     }
     syncTopSubStackOffset();
+    updatePwaBannerPosition();
 
     // 사이드바 토글 버튼: 로그인한 모든 역할(재정확인자 포함)에게 노출
     var adminKeys = (user.authorized && user.permissions && user.permissions.admin)
@@ -3978,6 +4179,7 @@
 
     applyFontScale(getFontScaleIndex(), false);
     initAppLockOverlayEvents();
+    initPwaInstallBanner();
     if (typeof initHelpModalEvents === 'function') initHelpModalEvents();
     initBootstrapWithIframeBridge();
   });
