@@ -1550,12 +1550,12 @@
     }
 
     .dash-tile-value.is-progress-line {
-      font-size: 15.5px;
+      font-size: 14.5px;
       letter-spacing: -0.03em;
     }
 
     .dash-tile-rate {
-      font-size: 10.5px;
+      font-size: 10px;
     }
 
     .cat-line-header,
@@ -1576,11 +1576,11 @@
 
   @media (max-width: 380px) {
     .dash-tile-value.is-progress-line {
-      font-size: 14.5px;
+      font-size: 13.5px;
     }
 
     .dash-tile-rate {
-      font-size: 9.5px;
+      font-size: 9px;
     }
 
     .method-inline-hint {
@@ -4956,21 +4956,21 @@
         '<div class="dash-box-grid" style="margin-bottom:8px;">' +
           '<div class="dash-tile" style="background:#f5f9ff;">' +
             '<div class="dash-tile-label">' + escapeHtml(dLabels.cashExecTitle) + '</div>' +
-            '<div class="dash-tile-value" style="color:var(--theme-primary);">$' + formatIntCurrency(cash.executionBalance) + '</div>' +
+            '<div class="dash-tile-value" style="color:var(--theme-primary);">$' + formatAmount(cash.executionBalance) + '</div>' +
           '</div>' +
           '<div class="dash-tile">' +
-            '<div class="dash-tile-label">은행시재 (미출금-' + formatIntCurrency(cash.pendingChequeTotal) + ')</div>' +
-            '<div class="dash-tile-value" style="color:var(--text-main);">$' + formatIntCurrency(cash.bankBalance) + '</div>' +
+            '<div class="dash-tile-label">은행시재 (미출금-' + formatAmount(cash.pendingChequeTotal) + ')</div>' +
+            '<div class="dash-tile-value" style="color:var(--text-main);">$' + formatAmount(cash.bankBalance) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="dash-box-grid">' +
           '<div class="dash-tile" style="border-left:3px solid var(--income-color);">' +
             '<div class="dash-tile-label">' + escapeHtml(dLabels.incomeBudgetTitle) + '</div>' +
-            '<div class="dash-tile-value is-progress-line" style="color:var(--income-color);">' + formatIntCurrency(inSum.totalActual) + ' <span class="dash-tile-rate">(' + Number(inSum.rate).toFixed(1) + '%)</span></div>' +
+            '<div class="dash-tile-value is-progress-line" style="color:var(--income-color);">' + formatAmount(inSum.totalActual) + ' <span class="dash-tile-rate">(' + Number(inSum.rate).toFixed(1) + '%)</span></div>' +
           '</div>' +
           '<div class="dash-tile" style="border-left:3px solid var(--expense-color);">' +
             '<div class="dash-tile-label">' + escapeHtml(dLabels.expenseBudgetTitle) + '</div>' +
-            '<div class="dash-tile-value is-progress-line" style="color:var(--expense-color);">' + formatIntCurrency(exSum.totalActual) + ' <span class="dash-tile-rate">(' + Number(exSum.rate).toFixed(1) + '%)</span></div>' +
+            '<div class="dash-tile-value is-progress-line" style="color:var(--expense-color);">' + formatAmount(exSum.totalActual) + ' <span class="dash-tile-rate">(' + Number(exSum.rate).toFixed(1) + '%)</span></div>' +
           '</div>' +
         '</div>' +
       '</div>' +
