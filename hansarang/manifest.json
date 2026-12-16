@@ -1,8 +1,9 @@
 {
+  "id": "./?app=hansarang",
   "name": "한사랑재정",
   "short_name": "한사랑재정",
   "description": "한사랑교회 재정 관리 하이브리드 웹앱",
-  "start_url": "./index.html",
+  "start_url": "./index.html?app=hansarang",
   "scope": "./",
   "display": "standalone",
   "background_color": "#7D2E46",

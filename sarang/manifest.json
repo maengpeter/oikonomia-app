@@ -1,8 +1,9 @@
 {
+  "id": "./?app=sarang",
   "name": "사랑의교회재정",
   "short_name": "사랑의교회재정",
   "description": "사랑의교회 재정 관리 하이브리드 웹앱",
-  "start_url": "./index.html",
+  "start_url": "./index.html?app=sarang",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1E6B52",
