@@ -3383,9 +3383,21 @@
     syncAppLockBoxes();
   }
 
+  function closeAllFloatingPopups() {
+    try {
+      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+      var craHost = document.getElementById('craModalHost');
+      if (craHost) craHost.innerHTML = '';
+      if (typeof toggleSidebar === 'function') toggleSidebar(false);
+    } catch (ignore) {}
+  }
+
   function showAppLockOverlay(statusMsg) {
     var overlay = document.getElementById('appLockOverlay');
     if (!overlay) return;
+    closeAllFloatingPopups();
     AppState.isAppLocked = true;
     _appLockVerifying = false;
     var titleEl = document.getElementById('appLockTitle');
@@ -11189,10 +11201,21 @@
         '</div>';
       }).join('');
 
+      var craAdjStorageKey = (typeof getChurchStoragePrefix === 'function' ? getChurchStoragePrefix() : 'oikonomia') + '_cra_adjust_amount';
+      var savedAdjVal = '';
+      try {
+        savedAdjVal = window.localStorage.getItem(craAdjStorageKey) || '';
+      } catch (ignore) {}
+      var existingAdjEl = document.getElementById('craAdjustAmount');
+      var prevAdjVal = existingAdjEl ? existingAdjEl.value : savedAdjVal;
+      var parseAdjNum = function (raw) {
+        var cleaned = String(raw === undefined || raw === null ? '' : raw).replace(/,/g, '').trim();
+        if (!cleaned || cleaned === '-' || cleaned === '+') return 0;
+        var n = Number(cleaned);
+        return isNaN(n) ? 0 : n;
+      };
       var baseTotal = Math.round((grandSelf + grandEr) * 100) / 100;
-      var prevAdjVal = (document.getElementById('craAdjustAmount') ? document.getElementById('craAdjustAmount').value : '');
-      var adjNum = Number(prevAdjVal || 0);
-      if (isNaN(adjNum)) adjNum = 0;
+      var adjNum = parseAdjNum(prevAdjVal);
       var finalTotal = Math.round((baseTotal + adjNum) * 100) / 100;
 
       sumBox.innerHTML =
@@ -11206,18 +11229,19 @@
           '<div class="cra-emp-total-line" style="color:var(--text-main);">총 납부액 $' + formatAmount(baseTotal) + '</div>' +
           '<div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:6px;">' +
             '<label for="craAdjustAmount" style="font-size:12px; font-weight:700; color:var(--text-main); margin:0;">조정액 (+ / -)</label>' +
-            '<input type="number" step="0.01" id="craAdjustAmount" class="form-control" style="width:118px; min-height:32px; height:32px; padding:2px 8px; text-align:right; font-variant-numeric:tabular-nums;" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
+            '<input type="text" inputmode="text" autocomplete="off" id="craAdjustAmount" class="form-control" style="width:118px; min-height:32px; height:32px; padding:2px 8px; text-align:right; font-variant-numeric:tabular-nums;" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
           '</div>' +
           '<div id="craFinalTotalLine" style="margin-top:6px; font-size:15px; font-weight:800; color:var(--theme-primary);">최종납부액 $' + formatAmount(finalTotal) + '</div>' +
         '</div>' +
-        (isFromMaster ? '<div class="card-subtitle" style="margin-top:4px; font-size:11px; color:#b45309;">※ 해당 월 [급여지출] 확정 전이므로 직원관리 설정값 기준 예정액입니다. 납부완료 처리는 급여지출 확정 후 가능합니다.</div>' : '');
+        '<div class="card-subtitle" style="margin-top:4px; font-size:11px; color:#64748b;">※ 직원급여지출을 먼저하고 세금납부를 하는 것이 정상입니다</div>';
 
       var adjInput = document.getElementById('craAdjustAmount');
       var finalLineEl = document.getElementById('craFinalTotalLine');
       if (adjInput && finalLineEl) {
         adjInput.addEventListener('input', function () {
-          var v = Number(adjInput.value || 0);
-          if (isNaN(v)) v = 0;
+          var rawVal = adjInput.value;
+          try { window.localStorage.setItem(craAdjStorageKey, rawVal); } catch (ignore) {}
+          var v = parseAdjNum(rawVal);
           var calcFinal = Math.round((baseTotal + v) * 100) / 100;
           finalLineEl.textContent = '최종납부액 $' + formatAmount(calcFinal);
         });
@@ -11240,7 +11264,8 @@
       if (isClosedFiscalYear()) return;
       if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
       var adjEl = document.getElementById('craAdjustAmount');
-      var adjVal = adjEl ? Number(adjEl.value || 0) : 0;
+      var rawAdjStr = adjEl ? String(adjEl.value || '').replace(/,/g, '').trim() : '';
+      var adjVal = (rawAdjStr && rawAdjStr !== '-' && rawAdjStr !== '+') ? Number(rawAdjStr) : 0;
       if (isNaN(adjVal)) adjVal = 0;
       setLoading(true, 'CRA 납부 완료 및 지출기록원장 반영 중...');
       callGasApi('apiSaveCraRemittance', {
