@@ -1327,6 +1327,43 @@
     text-align: right;
   }
 
+  /* T4 미리보기 전용 모달 (흰색 바탕 · 페이지 타이틀 아래 시작 · 세로 스크롤 지원) */
+  .t4-summary-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(var(--header-height, 52px) + var(--sub-stack-height, 48px) + 8px) 12px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .t4-summary-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border-radius: var(--radius-md);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .t4-summary-top {
+    background: var(--theme-primary);
+    color: #ffffff;
+    padding: 14px 16px;
+  }
+
+  .t4-summary-bottom {
+    background: #ffffff;
+    color: var(--text-main);
+    padding: 14px 16px;
+  }
+
   .cat-line-row:last-child {
     border-bottom: none;
     padding-bottom: 0;
@@ -2986,9 +3023,9 @@
         deniedEmailMissing: '등록된 이메일이 아닙니다.',
         deniedUnauthorized: '등록된 이메일이 아닙니다.',
         roleChangedError: '사용자 등급(역할)이 변경되어 다시 로그인이 필요합니다.',
-        inactiveError: '사용 중지된 이메일입니다. 최고관리자에게 문의해 주세요.',
+        inactiveError: '사용 중지된 이메일입니다. 교회관리 또는 앱관리자에게 문의해 주세요.',
         currentAccountLabel: '확인된 이메일',
-        sheetsNotConfigured: 'Config.gs에 헌금/지출 Google Sheet ID가 아직 설정되지 않았습니다. 최고관리자는 시트 ID 입력 후 아래 버튼으로 시트 탭/헤더를 초기화할 수 있습니다.'
+        sheetsNotConfigured: 'Config.gs에 헌금/지출 Google Sheet ID가 아직 설정되지 않았습니다. 교회관리·앱관리자는 시트 ID 입력 후 아래 버튼으로 시트 탭/헤더를 초기화할 수 있습니다.'
       },
 
       // 사용자 권한 관리 화면
@@ -3156,14 +3193,14 @@
         runBackupBtn: '데이터 즉시 백업 실행',
         reportBtn: '템플릿 기반 보고서 생성',
         exportPdfBtn: '최종 PDF 변환 및 다운로드',
-        sendPdfBtn: '재정운영자에게 발송'
+        sendPdfBtn: '재정운영에게 발송'
       },
 
-      // Admin 설정 화면 (최고관리자·재정운영자 전용 + Admin PIN)
+      // Admin 설정 화면 (교회관리·앱관리 전용 + Admin PIN)
       systemAdmin: {
         title: 'Admin 설정',
         pinTitle: 'Admin PIN 인증',
-        pinSubtitle: '최고관리자·재정운영자 전용 영역입니다. GAS ScriptProperties에 설정된 Admin PIN을 입력해 주세요.',
+        pinSubtitle: '교회관리·앱관리 전용 영역입니다. GAS ScriptProperties에 설정된 Admin PIN을 입력해 주세요.',
         pinSubmitBtn: '인증하고 열기'
       }
     }
@@ -4326,31 +4363,21 @@
             '</button>' +
           '</div>';
 
-        if (isSideRoute) {
-          pageTitleBar.innerHTML =
-            '<div class="page-title-inner">' +
-              '<div class="page-title-row">' +
-                '<button type="button" class="page-title-arrow-box" data-open-sidebar aria-label="사이드 메뉴 열기">' +
-                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-                    '<line x1="19" y1="12" x2="5" y2="12"></line>' +
-                    '<polyline points="12 19 5 12 12 5"></polyline>' +
-                  '</svg>' +
-                '</button>' +
-                '<div class="page-title-box is-left-aligned">' +
-                  '<span class="page-title-text">' + escapeHtml(pageTitleText) + '</span>' +
-                  helpBtnHtml +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        } else {
-          pageTitleBar.innerHTML =
-            '<div class="page-title-inner">' +
-              '<div class="page-title-box">' +
+        pageTitleBar.innerHTML =
+          '<div class="page-title-inner">' +
+            '<div class="page-title-row">' +
+              '<button type="button" class="page-title-arrow-box" data-refresh-page aria-label="현재 페이지 새로고침" title="새로고침">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<polyline points="23 4 23 10 17 10"></polyline>' +
+                  '<path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>' +
+                '</svg>' +
+              '</button>' +
+              '<div class="page-title-box is-left-aligned">' +
                 '<span class="page-title-text">' + escapeHtml(pageTitleText) + '</span>' +
                 helpBtnHtml +
               '</div>' +
-            '</div>';
-        }
+            '</div>' +
+          '</div>';
       } else {
         pageTitleBar.style.display = 'none';
         pageTitleBar.innerHTML = '';
@@ -4360,12 +4387,12 @@
     syncTopSubStackOffset();
     updatePwaBannerPosition();
 
-    // 사이드바 토글 버튼: 로그인한 모든 역할(재정확인자 포함)에게 노출
+    // 사이드바 토글 버튼: 로그인한 모든 역할(재정확인 포함)에게 노출
     var adminKeys = (user.authorized && user.permissions && user.permissions.admin)
       ? user.permissions.admin.slice()
       : [];
-    // 최고관리자는 항상 Admin 설정 메뉴가 누락되지 않도록 보강 (재정운영자 제외)
-    if (user.authorized && user.role === '최고관리자' && adminKeys.indexOf('systemAdmin') === -1) {
+    // 교회관리·앱관리는 항상 Admin 설정 메뉴가 누락되지 않도록 보강 (재정운영 제외)
+    if (user.authorized && isTopAdminUser(user) && adminKeys.indexOf('systemAdmin') === -1) {
       adminKeys.push('systemAdmin');
     }
     var toggleBtn = document.getElementById('sidebarToggleBtn');
@@ -4443,6 +4470,11 @@
       });
       bottomNav.innerHTML = bottomHtml;
     }
+  }
+
+  function isTopAdminUser(user) {
+    var role = user && user.role;
+    return role === '교회관리' || role === '앱관리' || role === '최고관리자';
   }
 
   /**
@@ -4530,6 +4562,18 @@
       var helpBtn = evt.target.closest('[data-open-help]');
       if (helpBtn) {
         if (typeof openPageHelpModal === 'function') openPageHelpModal('PAGE');
+        return;
+      }
+      var refreshBtn = evt.target.closest('[data-refresh-page]');
+      if (refreshBtn) {
+        if (AppState.cache) {
+          AppState.cache.payrollData = null;
+        }
+        if (typeof invalidateFinanceCache === 'function') {
+          invalidateFinanceCache('ALL');
+        }
+        showToast('최신 데이터를 불러오는 중...');
+        renderCurrentView();
         return;
       }
       var openSbBtn = evt.target.closest('[data-open-sidebar]');
@@ -8550,11 +8594,12 @@
     var labels = getLabels().userAdmin;
     var slot = document.getElementById('userEditorSlot');
     if (!slot) return;
-    var isSuperAdmin = Boolean(AppState.user && AppState.user.role === '최고관리자');
+    var isSuperAdmin = isTopAdminUser(AppState.user);
     var isEdit = Boolean(userObj);
     var u = userObj || { email: '', name: '', role: '재정위원', active: true, note: '', isRootAdmin: false };
-    if (!isSuperAdmin && (u.role === '최고관리자' || u.isRootAdmin)) {
-      showToast('재정운영자는 최고관리자 항목을 수정할 수 없습니다.');
+    var uIsTop = (u.role === '교회관리' || u.role === '앱관리' || u.role === '최고관리자');
+    if (!isSuperAdmin && (uIsTop || u.isRootAdmin)) {
+      showToast('재정운영은 교회관리/앱관리 항목을 수정할 수 없습니다.');
       return;
     }
 
@@ -8571,10 +8616,11 @@
           '</div>' +
           '<div class="grid-2-always">' +
             '<div class="form-row form-row-tight"><label class="form-label" for="uRole">' + escapeHtml(labels.roleLabel) + '</label><select id="uRole" class="form-control">' +
-              (isSuperAdmin ? '<option value="최고관리자"' + (u.role === '최고관리자' ? ' selected' : '') + '>최고관리자</option>' : '') +
-              '<option value="재정운영자"' + (u.role === '재정운영자' ? ' selected' : '') + '>재정운영자</option>' +
+              (isSuperAdmin ? '<option value="교회관리"' + (u.role === '교회관리' ? ' selected' : '') + '>교회관리</option>' : '') +
+              (isSuperAdmin ? '<option value="앱관리"' + ((u.role === '앱관리' || u.role === '최고관리자') ? ' selected' : '') + '>앱관리</option>' : '') +
+              '<option value="재정운영"' + ((u.role === '재정운영' || u.role === '재정운영자') ? ' selected' : '') + '>재정운영</option>' +
               '<option value="재정위원"' + (u.role === '재정위원' ? ' selected' : '') + '>재정위원</option>' +
-              '<option value="재정확인자"' + (u.role === '재정확인자' ? ' selected' : '') + '>재정확인자</option>' +
+              '<option value="재정확인"' + ((u.role === '재정확인' || u.role === '재정확인자') ? ' selected' : '') + '>재정확인</option>' +
             '</select></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="uActive">' + escapeHtml(labels.activeLabel) + '</label><select id="uActive" class="form-control"><option value="Y"' + (u.active ? ' selected' : '') + '>사용(Y)</option><option value="N"' + (!u.active ? ' selected' : '') + '>비활성(N)</option></select></div>' +
           '</div>' +
@@ -8623,9 +8669,10 @@
     var labels = getLabels().userAdmin;
     var container = document.getElementById('userListContainer');
     if (!container) return;
-    var isSuperAdmin = Boolean(AppState.user && AppState.user.role === '최고관리자');
+    var isSuperAdmin = isTopAdminUser(AppState.user);
     _cachedUsers = (users || []).filter(function (u) {
-      return isSuperAdmin || (!u.isRootAdmin && u.role !== '최고관리자');
+      var uIsTop = (u.role === '교회관리' || u.role === '앱관리' || u.role === '최고관리자');
+      return isSuperAdmin || (!u.isRootAdmin && !uIsTop);
     });
     if (_cachedUsers.length === 0) {
       container.innerHTML = '<p class="card-subtitle">' + escapeHtml(labels.emptyList) + '</p>';
@@ -9509,7 +9556,7 @@
 
   function sendReportPdfFlow(payload) {
     if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
-    setLoading(true, '재정보고서 PDF를 생성해 재정운영자(및 최고관리자) 이메일로 발송하는 중...');
+    setLoading(true, '재정보고서 PDF를 생성해 재정운영(및 교회관리 CC) 이메일로 발송하는 중...');
     callGasApi('apiSendFinancialReportPdf', payload)
       .then(function (res) {
         showToast('재정보고서 PDF가 발송되었습니다.');
@@ -9649,7 +9696,7 @@
     var st = _sysAdminStatus;
     if (!st) return;
 
-    var isSuperAdmin = Boolean(AppState.user && AppState.user.role === '최고관리자');
+    var isSuperAdmin = isTopAdminUser(AppState.user);
     if (!isSuperAdmin && _sysAdminTab === 'appLock') {
       _sysAdminTab = 'years';
     }
@@ -9743,7 +9790,7 @@
         '</form>' +
         '<div class="login-notice-box">' +
           '※ 이 4자리 암호는 Admin 설정용 PIN과 별도이며, 앱 최초 로그인과 5분 미사용 잠금 해제에 공통 적용됩니다.<br>' +
-          '※ 최고관리자가 별도 설정하기 전 초기 기본 암호는 <strong>1111</strong>이며, 암호를 변경하면 등록된 활성 사용자 전원에게 변경된 암호가 이메일로 자동 발송됩니다.' +
+          '※ 교회관리·앱관리가 별도 설정하기 전 초기 기본 암호는 <strong>1111</strong>이며, 암호를 변경하면 등록된 활성 사용자 전원에게 변경된 암호가 이메일로 자동 발송됩니다.' +
         '</div>' +
       '</div>';
 
@@ -10476,7 +10523,6 @@
         '</div>' +
         '<div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; margin-top:8px;">' +
           '<a class="btn btn-outline btn-sm" href="' + escapeHtml(data.pdocUrl || 'https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html') + '" target="_blank" rel="noopener">CRA PDOC 계산기 ↗</a>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="btnReloadPayroll">새로고침</button>' +
         '</div>' +
       '</div>' +
       '<div id="payrollTabBody" class="payroll-compact"></div>';
@@ -10486,9 +10532,6 @@
       if (!btn) return;
       _payrollTab = btn.getAttribute('data-pay-tab');
       paintPayrollView();
-    });
-    document.getElementById('btnReloadPayroll').addEventListener('click', function () {
-      renderPayrollView(true);
     });
 
     if (_payrollTab === 'RUN') {
@@ -11171,7 +11214,7 @@
           '</label>' +
           '<button type="button" class="btn btn-primary btn-block" id="btnIssueT4Slips">T4발급 시행</button>' +
           '<div class="card-subtitle" style="margin-top:8px; line-height:1.45;">' +
-            '※ 발급된 T4 PDF는 <strong>15Payroll</strong> 폴더에 저장되며, <strong>재정운영자 이메일</strong>로도 동시 자동 발송됩니다.' +
+            '※ 발급된 T4 PDF는 <strong>15Payroll</strong> 폴더에 저장되며, <strong>재정운영 및 교회관리(CC)</strong> 이메일로도 동시 자동 발송됩니다.' +
             (churchInfo.payrollBn ? ('<br>※ 적용 CRA BN (Box 54): <strong>' + escapeHtml(churchInfo.payrollBn) + '</strong>') : '') +
           '</div>' +
         '</div>' +
@@ -11189,12 +11232,12 @@
 
       var ov = document.createElement('div');
       ov.id = 't4DetailOverlay';
-      ov.className = 'dash-summary-overlay';
+      ov.className = 't4-summary-overlay';
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
       ov.innerHTML =
-        '<div class="dash-summary-modal">' +
-          '<div class="dash-summary-top">' +
+        '<div class="t4-summary-card">' +
+          '<div class="t4-summary-top">' +
             '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
               '<div>' +
                 '<div style="font-size:15px; font-weight:800;">' + escapeHtml(taxYear) + '년 T4 항목 미리보기 · ' + escapeHtml(emp.name) + '</div>' +
@@ -11205,17 +11248,17 @@
               '<button type="button" class="btn btn-sm" id="btnCloseT4Detail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
             '</div>' +
             '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">' +
-              '<div style="background:rgba(255,255,255,0.12); border-radius:8px; padding:8px 10px;">' +
-                '<div style="font-size:11px; opacity:0.85;">Box 14 총급여</div>' +
+              '<div style="background:rgba(255,255,255,0.14); border-radius:8px; padding:8px 10px;">' +
+                '<div style="font-size:11px; opacity:0.9;">Box 14 총급여</div>' +
                 '<div style="font-size:15px; font-weight:800; margin-top:2px;">$' + formatAmount(cand.grossPay) + '</div>' +
               '</div>' +
-              '<div style="background:rgba(255,255,255,0.12); border-radius:8px; padding:8px 10px;">' +
-                '<div style="font-size:11px; opacity:0.85;">실지급 Net 합계</div>' +
+              '<div style="background:rgba(255,255,255,0.14); border-radius:8px; padding:8px 10px;">' +
+                '<div style="font-size:11px; opacity:0.9;">실지급 Net 합계</div>' +
                 '<div style="font-size:15px; font-weight:800; margin-top:2px;">$' + formatAmount(cand.netPay) + '</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="dash-summary-bottom">' +
+          '<div class="t4-summary-bottom">' +
             '<div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px; line-height:1.5; background:#f8fafc; padding:8px 10px; border-radius:8px; border:1px solid var(--border-color);">' +
               '<div><strong>고용주(교회):</strong> ' + escapeHtml(churchInfo.name || '-') + '</div>' +
               (churchInfo.address ? '<div><strong>교회 주소:</strong> ' + escapeHtml(churchInfo.address) + '</div>' : '') +
