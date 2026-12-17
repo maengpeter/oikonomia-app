@@ -8466,17 +8466,18 @@
       : '<button type="button" class="btn btn-danger btn-sm" id="btnToggleCurrentYearClose" data-next-status="CLOSED">🔒 회계년도 마감</button>';
 
     document.getElementById('appMain').innerHTML =
-      '<div class="section-thick-block">' +
-        '<h3 class="section-thick-title">회계년도 마감</h3>' +
-        '<div class="card">' +
-          '<div class="card-header" style="margin-bottom:8px;">' +
+      '<div id="userEditorSlot"></div>' +
+      '<div class="section-thick-block" style="margin-bottom:10px;">' +
+        '<h3 class="section-thick-title" style="margin-bottom:6px;">회계년도 마감</h3>' +
+        '<div class="card" style="padding:10px 12px; margin-bottom:0;">' +
+          '<div class="card-header" style="margin-bottom:6px;">' +
             '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
               '<span class="year-title-pill" style="background:' + escapeHtml(cfg.themeHex || '#195588') + ';">' + escapeHtml(cfg.appTitle || (yr + ' Oikonomia교회재정')) + '</span>' +
               statusBadge +
             '</div>' +
             toggleBtnHtml +
           '</div>' +
-          '<div class="card-subtitle" style="line-height:1.6;">' +
+          '<div class="card-subtitle" style="line-height:1.45;">' +
             '회계기간: <strong>' + escapeHtml((cfg.fiscalStartMmdd || '01-01') + ' ~ ' + (cfg.fiscalEndMmdd || '12-31')) + '</strong>' +
             ' · 기초집행: <strong>$' + formatAmount(cfg.openingCashBalance) + '</strong>' +
             ' · 기초은행: <strong>$' + formatAmount(cfg.openingBankBalance) + '</strong>' +
@@ -8485,28 +8486,27 @@
         '</div>' +
       '</div>' +
 
-      '<div class="section-thick-block">' +
-        '<h3 class="section-thick-title">헌금기준날짜 셋팅</h3>' +
-        '<div class="card">' +
-          '<div class="cutoff-inline-row">' +
-            '<span>주일 지난 후</span>' +
-            '<select id="offeringBaseCutoffSelect" class="form-control" aria-label="헌금기준날짜 마감 요일">' + cutoffOptsHtml + '</select>' +
-            '<span>요일 까지</span>' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btnSaveOfferingCutoff">저장</button>' +
+      '<div class="section-thick-block" style="margin-bottom:10px;">' +
+        '<h3 class="section-thick-title" style="margin-bottom:6px;">헌금기준날짜 셋팅</h3>' +
+        '<div class="card" style="padding:8px 12px; margin-bottom:0;">' +
+          '<div class="cutoff-inline-row" style="gap:6px;">' +
+            '<span style="font-size:12.5px;">주일 지난 후</span>' +
+            '<select id="offeringBaseCutoffSelect" class="form-control" style="min-height:32px; height:32px; padding:2px 8px; width:auto;" aria-label="헌금기준날짜 마감 요일">' + cutoffOptsHtml + '</select>' +
+            '<span style="font-size:12.5px;">요일 까지</span>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnSaveOfferingCutoff" style="min-height:32px; padding:4px 12px;">저장</button>' +
           '</div>' +
-          '<div id="offeringCutoffHint" class="card-subtitle" style="margin-top:8px; line-height:1.5;"></div>' +
+          '<div id="offeringCutoffHint" class="card-subtitle" style="margin-top:4px; font-size:11.5px; line-height:1.35;"></div>' +
         '</div>' +
       '</div>' +
 
       '<div class="section-thick-block">' +
-        '<h3 class="section-thick-title">사용자관리</h3>' +
-        '<div class="card">' +
+        '<h3 class="section-thick-title" style="margin-bottom:6px;">사용자관리</h3>' +
+        '<div class="card" style="padding:9px 12px; margin-bottom:8px;">' +
           '<div class="card-header" style="margin-bottom:0;">' +
-            '<span class="card-subtitle">' + (isClosed ? '마감된 연도 (조회 전용 · 권한 수정 차단)' : '리스트 클릭 시 권한 수정') + '</span>' +
+            '<span class="card-subtitle">' + (isClosed ? '마감된 연도 (조회 전용 · 권한 수정 차단)' : '리스트 클릭 시 상단에서 권한 수정') + '</span>' +
             '<button type="button" class="btn btn-primary btn-sm" id="btnOpenNewUser">+ 등록/수정하기</button>' +
           '</div>' +
         '</div>' +
-        '<div id="userEditorSlot"></div>' +
         '<div class="card">' +
           '<div id="userListContainer" class="table-wrap">불러오는 중...</div>' +
         '</div>' +
@@ -8518,10 +8518,10 @@
       var hintEl = document.getElementById('offeringCutoffHint');
       if (!hintEl) return;
       if (d === 6) {
-        hintEl.textContent = '현재 기준: 일~토요일 헌금날짜 모두 해당 주 일요일로 자동 세팅됩니다. (헌금입력 화면에서 달력으로 직접 변경 가능)';
+        hintEl.textContent = '일~토요일 모두 해당 주일로 자동셋팅 (입력에서 변경도 가능)';
       } else {
         var nextName = names[d + 1] || '화';
-        hintEl.textContent = '현재 기준: 일~' + names[d] + '요일 헌금날짜는 직전(이번) 주일, ' + nextName + '~토요일 헌금날짜는 다음 주일로 자동 세팅됩니다. (헌금입력 화면에서 달력으로 직접 변경 가능)';
+        hintEl.textContent = '일~' + names[d] + '요일 직전 주일, ' + nextName + '~토요일 기준날짜 다음 주일로 자동셋팅 (입력에서 변경도 가능)';
       }
     }
     var cutoffSel = document.getElementById('offeringBaseCutoffSelect');
@@ -8602,6 +8602,24 @@
       showToast('재정운영은 교회관리/앱관리 항목을 수정할 수 없습니다.');
       return;
     }
+    if (isEdit && u.isRootAdmin) {
+      slot.innerHTML =
+        '<div class="card detail-drawer-card">' +
+          '<div class="card-header" style="margin-bottom:8px;">' +
+            '<h3 class="card-title">' + escapeHtml(u.name) + ' (Root) 정보</h3>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnCloseUserBox">닫기</button>' +
+          '</div>' +
+          '<div style="font-size:13px; line-height:1.6;">' +
+            '<div><strong>이메일:</strong> ' + escapeHtml(u.email) + '</div>' +
+            '<div><strong>역할:</strong> <span class="badge">' + escapeHtml(u.role) + '</span> <span class="badge">Root</span></div>' +
+            '<div><strong>비고:</strong> ' + escapeHtml(u.note || '-') + '</div>' +
+          '</div>' +
+          '<p class="card-subtitle" style="margin-top:8px;">※ 교회관리(Root) · 앱관리(Root) 계정의 변경·삭제는 <strong>[Admin 설정 → 👑 Root 관리]</strong>에서 Admin PIN 인증 후에만 가능합니다.</p>' +
+        '</div>';
+      document.getElementById('btnCloseUserBox').addEventListener('click', function () { slot.innerHTML = ''; });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     slot.innerHTML =
       '<div class="card detail-drawer-card">' +
@@ -8679,7 +8697,7 @@
       return;
     }
     var html = '<table class="compact-list-table user-compact-table"><thead><tr>' +
-      '<th style="width:30%;">이름</th><th style="width:22%;">이메일</th><th style="width:32%;">역할</th><th style="width:16%;">상태</th>' +
+      '<th style="width:34%;">이름</th><th style="width:20%;">이메일</th><th style="width:30%;">역할</th><th style="width:16%;">상태</th>' +
       '</tr></thead><tbody>';
 
     _cachedUsers.forEach(function (u, idx) {
@@ -8687,8 +8705,9 @@
       var shortName = rawName.length > 5 ? (rawName.slice(0, 5) + '…') : (rawName || '-');
       var rawEmail = String(u.email || '').trim();
       var shortEmail = rawEmail.length > 4 ? (rawEmail.slice(0, 4) + '…') : (rawEmail || '-');
+      var nameLabel = u.isRootAdmin ? (escapeHtml(shortName) + '<span style="font-size:10px; font-weight:700; color:var(--theme-primary);">(Root)</span>') : escapeHtml(shortName);
       html += '<tr class="is-clickable" data-user-row="' + idx + '">' +
-        '<td title="' + escapeHtml(rawName) + '"><strong>' + escapeHtml(shortName) + '</strong>' + (u.isRootAdmin ? ' <span class="badge">R</span>' : '') + '</td>' +
+        '<td title="' + escapeHtml(rawName) + '"><strong>' + nameLabel + '</strong></td>' +
         '<td title="' + escapeHtml(rawEmail) + '">' + escapeHtml(shortEmail) + '</td>' +
         '<td><span class="badge">' + escapeHtml(u.role) + '</span></td>' +
         '<td>' + (u.active ? '활성' : '비활성') + '</td>' +
@@ -9697,7 +9716,7 @@
     if (!st) return;
 
     var isSuperAdmin = isTopAdminUser(AppState.user);
-    if (!isSuperAdmin && _sysAdminTab === 'appLock') {
+    if (!isSuperAdmin && (_sysAdminTab === 'appLock' || _sysAdminTab === 'rootAdmins')) {
       _sysAdminTab = 'years';
     }
     var tabDefs = [
@@ -9710,7 +9729,8 @@
       return '<button type="button" class="method-chip ' + (_sysAdminTab === t.key ? 'is-active' : '') + '" data-sys-tab="' + t.key + '">' + escapeHtml(t.label) + '</button>';
     }).join('');
     var appLockBtnHtml = isSuperAdmin
-      ? '<button type="button" class="btn ' + (_sysAdminTab === 'appLock' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenAppLockTab">🔑 잠금암호</button>'
+      ? '<button type="button" class="btn ' + (_sysAdminTab === 'appLock' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenAppLockTab">🔑 잠금암호</button>' +
+        '<button type="button" class="btn ' + (_sysAdminTab === 'rootAdmins' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenRootAdminsTab">👑 Root 관리</button>'
       : '';
 
     document.getElementById('appMain').innerHTML =
@@ -9728,6 +9748,13 @@
     if (appLockTabBtn) {
       appLockTabBtn.addEventListener('click', function () {
         _sysAdminTab = 'appLock';
+        paintSystemAdminPanel();
+      });
+    }
+    var rootAdminsTabBtn = document.getElementById('btnOpenRootAdminsTab');
+    if (rootAdminsTabBtn) {
+      rootAdminsTabBtn.addEventListener('click', function () {
+        _sysAdminTab = 'rootAdmins';
         paintSystemAdminPanel();
       });
     }
@@ -9753,9 +9780,115 @@
       renderSysAdminRolloverTab(st);
     } else if (_sysAdminTab === 'appLock') {
       renderSysAdminAppLockTab(st);
+    } else if (_sysAdminTab === 'rootAdmins') {
+      renderSysAdminRootTab(st);
     } else {
       renderSysAdminSettingsTab(st);
     }
+  }
+
+  function renderSysAdminRootTab(st) {
+    var body = document.getElementById('sysAdminTabBody');
+    if (!body) return;
+    var ra = (st && st.rootAdmins) || {
+      churchAdminRootEmail: '',
+      defaultChurchAdminEmail: '',
+      appAdminRootEmails: [],
+      defaultAppAdminRootEmails: []
+    };
+    var currentChurchEmail = String(ra.churchAdminRootEmail || '');
+    var defaultChurchEmail = String(ra.defaultChurchAdminEmail || '');
+    var appList = (ra.appAdminRootEmails || []).slice();
+
+    function paintRootCard() {
+      var appRowsHtml = appList.length === 0
+        ? '<p class="card-subtitle">등록된 앱관리(Root) 계정이 없습니다.</p>'
+        : appList.map(function (em, idx) {
+            return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border:1px solid var(--border-color); border-radius:8px; margin-bottom:6px; background:#f8fafc;">' +
+              '<span style="font-size:12.5px; font-weight:600; word-break:break-all;">' + escapeHtml(em) + '</span>' +
+              '<button type="button" class="btn btn-danger btn-sm" data-del-app-root="' + idx + '" style="flex-shrink:0;">삭제</button>' +
+            '</div>';
+          }).join('');
+
+      body.innerHTML =
+        '<div class="card">' +
+          '<h3 class="card-title" style="margin-bottom:4px;">👑 교회관리(Root) · 앱관리(Root) 관리</h3>' +
+          '<p class="card-subtitle" style="margin-bottom:12px;">Admin PIN 인증 후에만 변경·삭제할 수 있습니다. 변경 시 교회관리 이메일로 자동 알림이 발송됩니다.</p>' +
+          '<div class="form-row">' +
+            '<label class="form-label" for="sysChurchRootEmail">1. 교회관리(Root) 이메일 (모든 알림·자동 CC 수신)</label>' +
+            '<input type="email" id="sysChurchRootEmail" class="form-control" value="' + escapeHtml(currentChurchEmail) + '" placeholder="' + escapeHtml(defaultChurchEmail || 'church@gmail.com') + '">' +
+            '<div class="card-subtitle" style="margin-top:4px;">DB 소유자 기본 계정: <strong>' + escapeHtml(defaultChurchEmail || '-') + '</strong> (비우고 저장하면 기본 계정으로 복원)</div>' +
+          '</div>' +
+          '<hr style="border:none; border-top:1px solid var(--border-color); margin:14px 0;">' +
+          '<div class="form-row">' +
+            '<label class="form-label">2. 앱관리(Root) 이메일 목록 (' + appList.length + '명)</label>' +
+            '<div id="sysAppRootListWrap" style="margin-bottom:8px;">' + appRowsHtml + '</div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<input type="email" id="sysNewAppRootEmail" class="form-control" placeholder="추가할 앱관리(Root) 이메일 입력">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="btnAddAppRootEmail" style="flex-shrink:0; min-width:64px;">+ 추가</button>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-block" id="btnSaveRootAdmins" style="margin-top:12px;">Root 관리자 설정 저장</button>' +
+        '</div>';
+
+      body.querySelectorAll('[data-del-app-root]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(btn.getAttribute('data-del-app-root'));
+          if (idx >= 0 && idx < appList.length) {
+            currentChurchEmail = (document.getElementById('sysChurchRootEmail').value || '').trim();
+            appList.splice(idx, 1);
+            paintRootCard();
+          }
+        });
+      });
+
+      document.getElementById('btnAddAppRootEmail').addEventListener('click', function () {
+        var inp = document.getElementById('sysNewAppRootEmail');
+        var newEm = String((inp && inp.value) || '').trim().toLowerCase();
+        if (!newEm || newEm.indexOf('@') === -1) {
+          showToast('올바른 이메일 주소를 입력해 주세요.');
+          return;
+        }
+        if (appList.indexOf(newEm) !== -1) {
+          showToast('이미 목록에 있는 이메일입니다.');
+          return;
+        }
+        currentChurchEmail = (document.getElementById('sysChurchRootEmail').value || '').trim();
+        appList.push(newEm);
+        paintRootCard();
+      });
+
+      document.getElementById('btnSaveRootAdmins').addEventListener('click', function () {
+        var nextChurch = String((document.getElementById('sysChurchRootEmail').value || '')).trim().toLowerCase();
+        if (nextChurch && nextChurch.indexOf('@') === -1) {
+          showToast('올바른 교회관리(Root) 이메일을 입력해 주세요.');
+          return;
+        }
+        if (!nextChurch && !defaultChurchEmail && appList.length === 0) {
+          showToast('최소 1명 이상의 Root 관리자가 필요합니다.');
+          return;
+        }
+        if (!confirm('교회관리(Root) 및 앱관리(Root) 설정을 저장하시겠습니까?')) return;
+
+        setLoading(true, 'Root 관리자 설정을 저장하는 중...');
+        callGasApi('apiSaveRootAdminAccounts', AppState.adminPin, {
+          churchAdminRootEmail: nextChurch,
+          appAdminRootEmails: appList
+        })
+          .then(function (res) {
+            if (_sysAdminStatus && res && res.rootAdmins) {
+              _sysAdminStatus.rootAdmins = res.rootAdmins;
+            }
+            invalidateFinanceCache('USERS_CHANGED');
+            showToast('Root 관리자 설정이 저장되었습니다.');
+            paintSystemAdminPanel();
+          })
+          .catch(function (err) { showToast('저장 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
+      });
+    }
+
+    paintRootCard();
   }
 
   function renderSysAdminAppLockTab(st) {
