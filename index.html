@@ -3385,7 +3385,7 @@
 
   function closeAllFloatingPopups() {
     try {
-      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
+      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #t4SummaryOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
       var craHost = document.getElementById('craModalHost');
@@ -11418,6 +11418,7 @@
       rowsHtml += '</tbody></table>';
     }
 
+    var issuedEmpCount = t4Candidates.filter(function (c) { return c.payCount > 0; }).length;
     body.innerHTML =
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:6px;">' +
@@ -11438,6 +11439,17 @@
           '</div>' +
         '</div>' +
         '<div id="t4IssueResultSlot" style="margin-top:10px;"></div>' +
+
+        '<hr class="cra-thick-divider" style="margin:18px 0 14px;">' +
+        '<div>' +
+          '<div class="card-header" style="margin-bottom:4px;">' +
+            '<h3 class="card-title">T4 Summary 작성하기</h3>' +
+            '<span class="badge">현재 T4발급자 총 ' + issuedEmpCount + '명</span>' +
+          '</div>' +
+          '<p class="card-subtitle" style="margin:0 0 10px; line-height:1.45;">T4 Summary는 2월말까지 CRA 공식 문서로 작성, 혹은 온라인에서 직접 작성 해야함.</p>' +
+          '<button type="button" class="btn btn-primary btn-block" id="btnViewT4Summary" style="margin-bottom:8px;">T4 Summary 보기</button>' +
+          '<a class="btn btn-outline btn-block" href="https://www.canada.ca/en/revenue-agency/services/forms-publications/forms/t4sum.html" target="_blank" rel="noopener" style="text-align:center;">CRA 공식 문서 바로가기 ↗</a>' +
+        '</div>' +
       '</div>';
 
     function openT4PreviewModal(cand) {
@@ -11566,6 +11578,66 @@
             }
           })
           .catch(function (err) { showToast('T4 발급 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
+      });
+    }
+
+    var viewSumBtn = document.getElementById('btnViewT4Summary');
+    if (viewSumBtn) {
+      viewSumBtn.addEventListener('click', function () {
+        setLoading(true, taxYear + '년 T4 Summary 생성 중...');
+        callGasApi('apiGenerateT4Summary', taxYear, false)
+          .then(function (res) {
+            var prev = document.getElementById('t4SummaryOverlay');
+            if (prev) prev.remove();
+            var ov = document.createElement('div');
+            ov.id = 't4SummaryOverlay';
+            ov.className = 't4-summary-overlay';
+            ov.setAttribute('role', 'dialog');
+            ov.setAttribute('aria-modal', 'true');
+            ov.innerHTML =
+              '<div class="t4-summary-card" style="max-width:680px;">' +
+                '<div class="t4-summary-top" style="padding:10px 12px;">' +
+                  '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
+                    '<strong style="font-size:14px;">' + escapeHtml(res.taxYear) + '년 T4 Summary</strong>' +
+                    '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
+                      '<button type="button" class="btn btn-sm" id="btnT4SumDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
+                      '<button type="button" class="btn btn-sm" id="btnT4SumEmail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.45); font-weight:700;">이메일보내기</button>' +
+                      '<button type="button" class="btn btn-sm" id="btnT4SumClose" style="background:rgba(0,0,0,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="t4-summary-bottom" style="padding:8px; background:#f1f5f9;">' +
+                  '<div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:auto; -webkit-overflow-scrolling:touch;">' +
+                    '<iframe id="t4SummaryPreviewFrame" style="width:100%; min-width:560px; height:64vh; border:none; display:block; background:#fff;" title="T4 Summary 미리보기"></iframe>' +
+                  '</div>' +
+                  '<div class="card-subtitle" style="margin-top:6px; font-size:11px; text-align:center;">※ 15Payroll 폴더에 PDF 저장됨 · 좌우/상하 스크롤하며 CRA 온라인 입력에 참고하세요.</div>' +
+                '</div>' +
+              '</div>';
+            document.body.appendChild(ov);
+            var frame = document.getElementById('t4SummaryPreviewFrame');
+            if (frame && res.html) {
+              frame.srcdoc = res.html;
+            }
+            var closeFn = function () { ov.remove(); };
+            document.getElementById('btnT4SumClose').addEventListener('click', closeFn);
+            ov.addEventListener('click', function (ev) { if (ev.target === ov) closeFn(); });
+            document.getElementById('btnT4SumDownload').addEventListener('click', function () {
+              triggerBase64PdfDownload(res.pdfBase64, res.fileName);
+              showToast('T4 Summary PDF를 다운로드했습니다.');
+            });
+            document.getElementById('btnT4SumEmail').addEventListener('click', function () {
+              if (!confirm(res.taxYear + '년 T4 Summary PDF를 재정운영 및 교회관리(CC) 이메일로 발송하시겠습니까?')) return;
+              setLoading(true, 'T4 Summary 이메일 발송 중...');
+              callGasApi('apiGenerateT4Summary', taxYear, true)
+                .then(function (mailRes) {
+                  showToast('T4 Summary 이메일 발송 완료! (' + ((mailRes.emailedTo || []).join(', ') || '완료') + ')');
+                })
+                .catch(function (err) { showToast('발송 실패: ' + err.message); })
+                .finally(function () { setLoading(false); });
+            });
+          })
+          .catch(function (err) { showToast('T4 Summary 생성 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
       });
     }
