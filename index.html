@@ -2652,6 +2652,52 @@
     color: var(--danger-color);
     font-weight: 700;
   }
+
+  /* 세금·Payroll 전용 컴팩트 입력란 및 섹션 스타일 */
+  .payroll-compact .form-label {
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+
+  .payroll-compact .form-row-tight {
+    margin-bottom: 7px;
+  }
+
+  .payroll-compact .form-control {
+    height: 36px;
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+
+  .payroll-compact .form-control::placeholder {
+    font-size: 11.5px;
+    color: #94a3b8;
+  }
+
+  .payroll-section-box {
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--theme-primary);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #fbfdff;
+  }
+
+  .payroll-section-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--theme-primary);
+    margin: 0 0 8px;
+  }
+
+  .payroll-net-highlight {
+    background: #eaf2fb !important;
+    border-color: var(--theme-primary) !important;
+    color: var(--theme-primary) !important;
+    font-weight: 800 !important;
+  }
 </style>
 
 </head>
@@ -9707,19 +9753,90 @@
           '</div>' +
           '<button type="submit" class="btn btn-primary btn-block">Active Folder 연결 및 실행 준비</button>' +
         '</form>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-header" style="margin-bottom:8px;">' +
+          '<div>' +
+            '<h3 class="card-title">시트만 바꾸기 (' + escapeHtml(st.currentYear) + '년 개별 교체)</h3>' +
+            '<p class="card-subtitle">폴더 전체를 다시 연결하지 않고 선택한 시트 1개만 새 시트 ID(또는 URL)로 교체합니다.</p>' +
+          '</div>' +
+        '</div>' +
+        '<form id="replaceSingleSheetForm">' +
+          '<div class="form-row form-row-tight">' +
+            '<label class="form-label" for="repSheetTarget">교체할 시트 선택</label>' +
+            '<select id="repSheetTarget" class="form-control">' +
+              '<option value="incomeSheetId">헌금 스프레드시트 (AA)</option>' +
+              '<option value="expenseSheetId">지출 스프레드시트 (BB)</option>' +
+              '<option value="payrollSheetId">급여세금 스프레드시트 (CC)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div id="repSheetCurrentInfo" class="card-subtitle" style="margin-bottom:8px; font-size:12px; word-break:break-all;"></div>' +
+          '<div class="form-row form-row-tight">' +
+            '<label class="form-label" for="repSheetNewId">새 시트 ID 또는 URL</label>' +
+            '<input type="text" id="repSheetNewId" class="form-control" required placeholder="구글 시트 URL 또는 ID 붙여넣기">' +
+          '</div>' +
+          '<button type="submit" class="btn btn-primary btn-sm">선택 시트 교체 저장</button>' +
+        '</form>' +
       '</div>';
 
     var projName = (AppState.config && AppState.config.projectName) || 'Oikonomia교회재정';
     var afYearEl = document.getElementById('afYear');
     var afTitleEl = document.getElementById('afTitle');
     var afThemeEl = document.getElementById('afThemeHex');
+    var afTitleManual = false;
 
+    if (afTitleEl) {
+      afTitleEl.addEventListener('input', function () {
+        afTitleManual = afTitleEl.value.trim() !== '';
+      });
+    }
     if (afYearEl && afTitleEl) {
       afYearEl.addEventListener('input', function () {
         var yv = afYearEl.value.trim();
-        if (/^\d{4}$/.test(yv)) {
+        if (/^\d{4}$/.test(yv) && !afTitleManual && !afTitleEl.value.trim()) {
           afTitleEl.value = yv + ' ' + projName;
         }
+      });
+    }
+
+    var curYrEntryForSwap = (st.years || []).filter(function (y) { return String(y.fiscalYear) === String(st.currentYear); })[0] || {};
+    var repTargetEl = document.getElementById('repSheetTarget');
+    var repCurInfoEl = document.getElementById('repSheetCurrentInfo');
+    function updateRepSheetCurrentInfo() {
+      if (!repTargetEl || !repCurInfoEl) return;
+      var k = repTargetEl.value;
+      var curId = String(curYrEntryForSwap[k] || '').trim();
+      repCurInfoEl.innerHTML = '현재 연결 ID: <code>' + escapeHtml(curId || '(자동 탐색 / 미지정)') + '</code>';
+    }
+    if (repTargetEl) {
+      repTargetEl.addEventListener('change', updateRepSheetCurrentInfo);
+      updateRepSheetCurrentInfo();
+    }
+    var repForm = document.getElementById('replaceSingleSheetForm');
+    if (repForm) {
+      repForm.addEventListener('submit', function (evt) {
+        evt.preventDefault();
+        var k = repTargetEl.value;
+        var newVal = document.getElementById('repSheetNewId').value.trim();
+        if (!newVal) { showToast('새 시트 ID 또는 URL을 입력해 주세요.'); return; }
+        var labelTxt = repTargetEl.options[repTargetEl.selectedIndex].text;
+        if (!confirm(st.currentYear + '년 [' + labelTxt + ']를 입력하신 시트로 교체하시겠습니까?')) return;
+        var ys = { fiscalYear: st.currentYear };
+        ys[k] = newVal;
+        setLoading(true, '시트 연결을 검증하고 교체하는 중...');
+        callGasApi('apiSaveSystemSettings', AppState.adminPin, { yearSettings: ys })
+          .then(function (res) {
+            if (res && res.config) {
+              AppState.config = res.config;
+              renderAppChrome();
+              invalidateFinanceCache('ALL');
+            }
+            showToast(labelTxt + ' 교체가 완료되었습니다.');
+            loadAndPaintSystemAdminPanel(false);
+          })
+          .catch(function (err) { showToast('시트 교체 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
       });
     }
 
@@ -9752,6 +9869,7 @@
         .then(function (res) {
           if (res && res.config) {
             AppState.config = res.config;
+            applyThemeHex(res.config.themeHex);
             renderAppChrome();
           }
           var s = (res && res.summary) || {};
@@ -10051,6 +10169,7 @@
         .then(function (res) {
           if (res && res.config) {
             AppState.config = res.config;
+            applyThemeHex(res.config.themeHex);
             renderAppChrome();
           }
           var cc = (res && res.carriedCounts) || {};
@@ -10140,8 +10259,12 @@
 
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
-          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 시트·폴더 연결 진단</h3><p class="card-subtitle">헌금/지출 시트, 11개 탭, 커스텀 탭 보존 상태, 드라이브 폴더 4종을 한 번에 점검합니다.</p></div>' +
+          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 시트·폴더 연결 진단</h3><p class="card-subtitle">헌금/지출/급여(CC) 시트와 드라이브 폴더(15Payroll 포함)를 한 번에 점검합니다.</p></div>' +
           '<button type="button" class="btn btn-outline btn-sm" id="btnRunDiagnostics">연결 상태 점검 실행</button>' +
+        '</div>' +
+        '<div class="alert-box" style="margin-bottom:8px; font-size:12px; word-break:break-all;">' +
+          '현재 연결 메인 폴더 ID: <code>' + escapeHtml(curEntry.mainFolderId || '미설정') + '</code>' +
+          (curEntry.mainFolderId ? (' · <a href="https://drive.google.com/drive/folders/' + escapeHtml(curEntry.mainFolderId) + '" target="_blank" rel="noopener">드라이브 열기</a>') : '') +
         '</div>' +
         (diagHtml || '<p class="card-subtitle">우측 버튼을 눌러 현재 연도 연결 상태를 점검할 수 있습니다.</p>') +
       '</div>';
@@ -10248,7 +10371,7 @@
     mainEl.innerHTML =
       '<div class="card">' +
         '<div class="seg-tabs" id="payrollTabBar">' +
-          '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'RUN' ? 'is-active' : '') + '" data-pay-tab="RUN">급여처리</button>' +
+          '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'RUN' ? 'is-active' : '') + '" data-pay-tab="RUN">급여지출</button>' +
           '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'CRA' ? 'is-active' : '') + '" data-pay-tab="CRA">CRA 납부</button>' +
           '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'EMP' ? 'is-active' : '') + '" data-pay-tab="EMP">직원관리</button>' +
         '</div>' +
@@ -10260,7 +10383,7 @@
           '</div>' +
         '</div>' +
       '</div>' +
-      '<div id="payrollTabBody"></div>';
+      '<div id="payrollTabBody" class="payroll-compact"></div>';
 
     document.getElementById('payrollTabBar').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-pay-tab]');
@@ -10291,8 +10414,12 @@
     var empOpts = '<option value="">-- 직원 선택 --</option>' + activeEmps.map(function (e) {
       return '<option value="' + escapeHtml(e.employeeId) + '">' + escapeHtml(e.name) + ' (' + escapeHtml(e.roleType) + ')</option>';
     }).join('');
-    var catOpts = '<option value="">-- 지출항목 선택 --</option>' + cats.map(function (c) {
+    var defaultTaxCat = cats.find(function (c) { return c.indexOf('세금') !== -1 || c.indexOf('CRA') !== -1 || c.indexOf('부가') !== -1; }) || '';
+    var catOpts = '<option value="">-- 선택 --</option>' + cats.map(function (c) {
       return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+    }).join('');
+    var taxCatOpts = '<option value="">-- 선택 --</option>' + cats.map(function (c) {
+      return '<option value="' + escapeHtml(c) + '"' + (c === defaultTaxCat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
     }).join('');
 
     var noEmpNotice = activeEmps.length === 0
@@ -10303,40 +10430,53 @@
       '<div class="card">' +
         noEmpNotice +
         '<form id="payrollRunForm">' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prEmpSel">직원 선택</label><select id="prEmpSel" class="form-control" required>' + empOpts + '</select></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prPeriod">급여기간 (예: 2026-12)</label><input type="text" id="prPeriod" class="form-control" required value="' + escapeHtml(data.defaultMonth || '') + '" placeholder="2026-12"></div>' +
+          '<div class="payroll-section-box">' +
+            '<div class="payroll-section-title">① 급여지출 항목 · 기본정보</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prEmpSel">직원 선택</label><select id="prEmpSel" class="form-control" required>' + empOpts + '</select></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prPeriod">급여기간</label><input type="text" id="prPeriod" class="form-control" required value="' + escapeHtml(data.defaultMonth || '') + '" placeholder="예: 2026-12"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prPayDate">지급일</label><input type="date" id="prPayDate" class="form-control" required value="' + escapeHtml(data.defaultPayDate || '') + '"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prMethod">지급방법</label><input type="text" id="prMethod" class="form-control" required value="2" placeholder="1=자동, 2=송금, 수표번호"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prExpCat">급여지출항목</label><select id="prExpCat" class="form-control" required>' + catOpts + '</select></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prTaxExpCat">세금지출항목</label><select id="prTaxExpCat" class="form-control">' + taxCatOpts + '</select></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prGross">총급여 (성직자수당 포함)</label><input type="number" id="prGross" inputmode="decimal" step="0.01" min="0.01" class="form-control" required placeholder="0.00"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prNetPreview">실지급 Net 급여</label><input type="text" id="prNetPreview" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
+            '</div>' +
+            '<input type="hidden" id="prHousing" value="0">' +
           '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prPayDate">지급일</label><input type="date" id="prPayDate" class="form-control" required value="' + escapeHtml(data.defaultPayDate || '') + '"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prMethod">지급방법 (1=자동/2=송금/수표번호)</label><input type="text" id="prMethod" class="form-control" required value="2" placeholder="1, 2 또는 수표번호"></div>' +
+
+          '<div class="payroll-section-box">' +
+            '<div class="payroll-section-title">② 세금·공제 내역 (직원관리 기준 자동연동 · 변동 시 수정)</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prFedTax">연방 소득세</label><input type="number" id="prFedTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prProvTax">주 소득세</label><input type="number" id="prProvTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prEmpCpp">직원 CPP</label><input type="number" id="prEmpCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prErCpp">고용주 CPP</label><input type="number" id="prErCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prEmpEi">직원 EI</label><input type="number" id="prEmpEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prErEi">고용주 EI</label><input type="number" id="prErEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prOtherDed">기타 공제</label><input type="number" id="prOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prNote">비고</label><input type="text" id="prNote" class="form-control" placeholder="메모 (선택)"></div>' +
+            '</div>' +
           '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prGross">총급여 (Gross)</label><input type="number" id="prGross" inputmode="decimal" step="0.01" min="0.01" class="form-control" required placeholder="0.00"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prHousing">성직자 주거수당 (참고)</label><input type="number" id="prHousing" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+
+          '<div class="alert-box" id="prLiveCalcBox" style="margin:0 0 10px; font-size:12.5px; line-height:1.55;"></div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; font-size:12.5px; font-weight:600;">' +
+            '<label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="prAutoExpense" checked> 지출기록원장에 실지급 Net 급여 자동 등록</label>' +
+            '<label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="prAutoEmailStub" checked> 확정 시 Pay Stub PDF 자동 생성 및 직원 이메일 발송</label>' +
           '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prFedTax">연방 소득세 (Fed Tax)</label><input type="number" id="prFedTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prProvTax">주 소득세 (Prov Tax)</label><input type="number" id="prProvTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-          '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prEmpCpp">직원 CPP</label><input type="number" id="prEmpCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prEmpEi">직원 EI</label><input type="number" id="prEmpEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-          '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prErCpp">고용주 CPP</label><input type="number" id="prErCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prErEi">고용주 EI</label><input type="number" id="prErEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-          '</div>' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prOtherDed">기타 공제</label><input type="number" id="prOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="prExpCat">연동 지출항목</label><select id="prExpCat" class="form-control" required>' + catOpts + '</select></div>' +
-          '</div>' +
-          '<div class="form-row form-row-tight"><label class="form-label" for="prNote">비고</label><input type="text" id="prNote" class="form-control" placeholder="메모 (선택)"></div>' +
-          '<div class="alert-box" id="prLiveCalcBox" style="margin:8px 0 10px; font-size:13px; line-height:1.6;"></div>' +
-          '<label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; margin-bottom:10px; cursor:pointer;">' +
-            '<input type="checkbox" id="prAutoExpense" checked> 지출기록원장에 실수령액(Net Pay) 자동 등록' +
-          '</label>' +
-          '<button type="submit" class="btn btn-primary btn-block">급여 확정 &amp; 저장</button>' +
+          '<button type="submit" class="btn btn-primary btn-block">급여지출 확정 &amp; 저장</button>' +
         '</form>' +
       '</div>' +
       '<div id="payrollRecordDetailSlot"></div>' +
@@ -10348,11 +10488,14 @@
     var empSel = document.getElementById('prEmpSel');
     var grossEl = document.getElementById('prGross');
     var housingEl = document.getElementById('prHousing');
+    var netPreviewEl = document.getElementById('prNetPreview');
     var expCatEl = document.getElementById('prExpCat');
+    var taxExpCatEl = document.getElementById('prTaxExpCat');
     var calcBox = document.getElementById('prLiveCalcBox');
 
     function updatePayrollLiveCalc() {
       var gross = Number(grossEl.value) || 0;
+      var housing = Number(housingEl.value) || 0;
       var fed = Number(document.getElementById('prFedTax').value) || 0;
       var prov = Number(document.getElementById('prProvTax').value) || 0;
       var eCpp = Number(document.getElementById('prEmpCpp').value) || 0;
@@ -10363,10 +10506,12 @@
       var totalDed = fed + prov + eCpp + eEi + other;
       var net = gross - totalDed;
       var craPart = fed + prov + eCpp + erCpp + eEi + erEi;
+      if (netPreviewEl) netPreviewEl.value = '$' + formatAmount(net);
       calcBox.innerHTML =
         '총공제액: <strong>$' + formatAmount(totalDed) + '</strong> · ' +
-        '실수령액(Net Pay): <strong style="color:var(--theme-primary); font-size:14.5px;">$' + formatAmount(net) + '</strong><br>' +
-        '이번 급여 CRA 납부발생분(세금+직원/고용주 CPP·EI): <strong>$' + formatAmount(craPart) + '</strong>';
+        '실지급 Net: <strong style="color:var(--theme-primary);">$' + formatAmount(net) + '</strong>' +
+        (housing > 0 ? (' · 성직자수당(참고): <strong>$' + formatAmount(housing) + '</strong>') : '') + '<br>' +
+        'CRA 납부발생분(소득세+직원/고용주 CPP·EI): <strong>$' + formatAmount(craPart) + '</strong> (Pay Stub·T4 자동 연계)';
     }
 
     ['prGross', 'prFedTax', 'prProvTax', 'prEmpCpp', 'prEmpEi', 'prOtherDed', 'prErCpp', 'prErEi'].forEach(function (id) {
@@ -10378,10 +10523,19 @@
     empSel.addEventListener('change', function () {
       var found = activeEmps.find(function (e) { return e.employeeId === empSel.value; });
       if (!found) return;
-      if (found.baseGross > 0) grossEl.value = found.baseGross;
+      grossEl.value = found.baseGross || 0;
       housingEl.value = found.housingAllowance || 0;
-      if (found.defaultExpenseCategory && cats.indexOf(found.defaultExpenseCategory) !== -1) {
-        expCatEl.value = found.defaultExpenseCategory;
+      document.getElementById('prFedTax').value = found.fixedFedTax || 0;
+      document.getElementById('prProvTax').value = found.fixedProvTax || 0;
+      document.getElementById('prEmpCpp').value = found.fixedEmpCpp || 0;
+      document.getElementById('prErCpp').value = found.fixedErCpp || 0;
+      document.getElementById('prEmpEi').value = found.fixedEmpEi || 0;
+      document.getElementById('prErEi').value = found.fixedErEi || 0;
+      document.getElementById('prOtherDed').value = found.fixedOtherDed || 0;
+      // 직책명(담임목사/부교역자)이 포함된 급여지출항목이 있으면 자동 추천 선택
+      if (!expCatEl.value && found.roleType) {
+        var matchedCat = cats.find(function (c) { return c.indexOf(found.roleType) !== -1; });
+        if (matchedCat) expCatEl.value = matchedCat;
       }
       updatePayrollLiveCalc();
     });
@@ -10392,7 +10546,7 @@
       if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
       var found = activeEmps.find(function (em) { return em.employeeId === empSel.value; });
       if (!found) { showToast('직원을 선택해 주세요.'); return; }
-      setLoading(true, '급여를 확정하고 지출기록원장에 반영하는 중...');
+      setLoading(true, '급여지출 확정, 지출원장 등록 및 Pay Stub 발송 처리 중...');
       callGasApi('apiSavePayrollRun', {
         employeeId: found.employeeId,
         employeeName: found.name,
@@ -10409,12 +10563,17 @@
         erEi: document.getElementById('prErEi').value,
         otherDed: document.getElementById('prOtherDed').value,
         expenseCategory: expCatEl.value,
+        taxExpenseCategory: taxExpCatEl ? taxExpCatEl.value : '',
         note: document.getElementById('prNote').value.trim(),
-        autoRecordExpense: Boolean(document.getElementById('prAutoExpense').checked)
+        autoRecordExpense: Boolean(document.getElementById('prAutoExpense').checked),
+        autoEmailPayStub: Boolean(document.getElementById('prAutoEmailStub').checked)
       })
-        .then(function () {
+        .then(function (res) {
           invalidateFinanceCache('LEDGER_CHANGED');
-          showToast('급여가 확정되었습니다.');
+          var extra = (res && res.emailedTo && res.emailedTo.indexOf('ERR:') !== 0)
+            ? (' (Pay Stub 이메일 발송: ' + res.emailedTo + ')')
+            : '';
+          showToast('급여지출이 확정되었습니다.' + extra);
           renderPayrollView(true);
         })
         .catch(function (err) { showToast('저장 실패: ' + err.message); })
@@ -10653,7 +10812,7 @@
     var body = document.getElementById('payrollTabBody');
     if (!body) return;
     var emps = data.employees || [];
-    var cats = data.expenseCategories || [];
+    var donors = data.donors || [];
 
     body.innerHTML =
       '<div class="card">' +
@@ -10672,12 +10831,13 @@
       if (!slot) return;
       var isEdit = Boolean(emp);
       var e = emp || {
-        employeeId: '', name: '', roleType: '담임목사', isClergy: true, province: 'BC', sin: '',
-        payBasis: '세전', payCycle: '월급', baseGross: 0, housingAllowance: 0,
-        applyCpp: true, applyEi: true, defaultExpenseCategory: '', email: '', active: true, note: ''
+        employeeId: '', name: '', englishName: '', roleType: '담임목사', isClergy: true, province: 'BC', sin: '',
+        address: '', email: '', payBasis: '세전', payCycle: '월급', baseGross: 0, housingAllowance: 0,
+        fixedFedTax: 0, fixedProvTax: 0, fixedEmpCpp: 0, fixedErCpp: 0, fixedEmpEi: 0, fixedErEi: 0, fixedOtherDed: 0,
+        expectedNet: 0, active: true, note: ''
       };
-      var catOpts = '<option value="">-- 선택 --</option>' + cats.map(function (c) {
-        return '<option value="' + escapeHtml(c) + '"' + (c === e.defaultExpenseCategory ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
+      var donorDatalistOpts = donors.map(function (d) {
+        return '<option value="' + escapeHtml(d.donorName) + '">' + escapeHtml((d.donorNo ? '#' + d.donorNo + ' ' : '') + (d.englishName || '')) + '</option>';
       }).join('');
 
       slot.innerHTML =
@@ -10687,41 +10847,99 @@
             '<button type="button" class="btn btn-outline btn-sm" id="btnCloseEmpBox">닫기</button>' +
           '</div>' +
           '<form id="payrollEmpForm">' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peName">직원 이름</label><input type="text" id="peName" class="form-control" required value="' + escapeHtml(e.name) + '"></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peRoleType">직책 구분</label><select id="peRoleType" class="form-control"><option value="담임목사"' + (e.roleType === '담임목사' ? ' selected' : '') + '>담임목사</option><option value="부교역자"' + (e.roleType === '부교역자' ? ' selected' : '') + '>부교역자</option><option value="일반직원"' + (e.roleType === '일반직원' ? ' selected' : '') + '>일반직원</option></select></div>' +
+            '<div class="payroll-section-box">' +
+              '<div class="payroll-section-title">① 기본 정보 (Pay Stub · T4 연동)</div>' +
+              '<div class="form-row form-row-tight">' +
+                '<label class="form-label" for="peDonorLookup">헌금자명단에서 찾기 (선택 시 이름·영문명·주소·이메일 자동입력)</label>' +
+                '<input type="text" id="peDonorLookup" list="peDonorDatalist" class="form-control" placeholder="헌금자 이름 검색 후 선택" autocomplete="off">' +
+                '<datalist id="peDonorDatalist">' + donorDatalistOpts + '</datalist>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peName">직원 이름</label><input type="text" id="peName" class="form-control" required value="' + escapeHtml(e.name) + '" placeholder="한글 이름"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEnName">영문명</label><input type="text" id="peEnName" class="form-control" value="' + escapeHtml(e.englishName || '') + '" placeholder="T4 영문 성명"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peRoleType">직책 구분</label><select id="peRoleType" class="form-control"><option value="담임목사"' + (e.roleType === '담임목사' ? ' selected' : '') + '>담임목사</option><option value="부교역자"' + (e.roleType === '부교역자' ? ' selected' : '') + '>부교역자</option><option value="일반직원"' + (e.roleType === '일반직원' ? ' selected' : '') + '>일반직원</option></select></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peClergy">성직자 여부</label><select id="peClergy" class="form-control"><option value="Y"' + (e.isClergy ? ' selected' : '') + '>예 (Y)</option><option value="N"' + (!e.isClergy ? ' selected' : '') + '>아니오 (N)</option></select></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peProvince">근무 주</label><input type="text" id="peProvince" class="form-control" value="' + escapeHtml(e.province || 'BC') + '" placeholder="BC"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peSin">SIN (9자리)</label><input type="text" id="peSin" class="form-control" value="' + escapeHtml(e.sin || '') + '" placeholder="000-000-001"></div>' +
+              '</div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="peAddress">주소</label><input type="text" id="peAddress" class="form-control" value="' + escapeHtml(e.address || '') + '" placeholder="영문 주소 (T4용)"></div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEmail">이메일</label><input type="email" id="peEmail" class="form-control" value="' + escapeHtml(e.email || '') + '" placeholder="name@example.com"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peActive">고용 상태</label><select id="peActive" class="form-control"><option value="Y"' + (e.active ? ' selected' : '') + '>활성</option><option value="N"' + (!e.active ? ' selected' : '') + '>비활성</option></select></div>' +
+              '</div>' +
+              '<div class="card-subtitle" style="font-size:11.5px; margin-top:2px;">※ Pay Stub 및 연말 T4는 등록된 이메일로 자동 발송이 기본 적용됩니다.</div>' +
             '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peClergy">성직자 여부 (Clergy)</label><select id="peClergy" class="form-control"><option value="Y"' + (e.isClergy ? ' selected' : '') + '>예 (Y)</option><option value="N"' + (!e.isClergy ? ' selected' : '') + '>아니오 (N)</option></select></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peProvince">근무 주 (Province)</label><input type="text" id="peProvince" class="form-control" value="' + escapeHtml(e.province || 'BC') + '"></div>' +
+
+            '<div class="payroll-section-box">' +
+              '<div class="payroll-section-title">② 급여 설정 (CRA 기준 고정 금액 · 해당 없으면 0)</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="pePayBasis">급여 방식</label><select id="pePayBasis" class="form-control"><option value="세전"' + (e.payBasis === '세전' ? ' selected' : '') + '>세전 총급여 (Gross)</option><option value="세후"' + (e.payBasis === '세후' ? ' selected' : '') + '>세후 실수령 (Net)</option></select></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="pePayCycle">지급 주기</label><select id="pePayCycle" class="form-control"><option value="월급"' + (e.payCycle === '월급' ? ' selected' : '') + '>월급 (Monthly)</option><option value="격주"' + (e.payCycle === '격주' ? ' selected' : '') + '>격주 (Bi-weekly)</option><option value="주급"' + (e.payCycle === '주급' ? ' selected' : '') + '>주급 (Weekly)</option></select></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peBaseGross">기본 총급여 (성직자수당 포함)</label><input type="number" id="peBaseGross" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.baseGross || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peHousing">성직자 주거수당 (월)</label><input type="number" id="peHousing" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.housingAllowance || 0) + '"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peFedTax">연방 소득세</label><input type="number" id="peFedTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedFedTax || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peProvTax">주 소득세</label><input type="number" id="peProvTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedProvTax || 0) + '"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEmpCpp">직원 CPP</label><input type="number" id="peEmpCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedEmpCpp || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peErCpp">고용주 CPP</label><input type="number" id="peErCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedErCpp || 0) + '"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEmpEi">직원 EI</label><input type="number" id="peEmpEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedEmpEi || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peErEi">고용주 EI</label><input type="number" id="peErEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedErEi || 0) + '"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peOtherDed">기타 공제</label><input type="number" id="peOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedOtherDed || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peExpectedNet">실수령액 (Net · 급여지출 자동연동)</label><input type="text" id="peExpectedNet" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
+              '</div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="peNote">비고</label><input type="text" id="peNote" class="form-control" value="' + escapeHtml(e.note || '') + '" placeholder="메모 (선택)"></div>' +
             '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peSin">SIN (9자리)</label><input type="text" id="peSin" class="form-control" value="' + escapeHtml(e.sin || '') + '" placeholder="예: 000-000-001"></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peEmail">이메일 (Pay Stub 발송용)</label><input type="email" id="peEmail" class="form-control" value="' + escapeHtml(e.email || '') + '"></div>' +
-            '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="pePayBasis">급여 방식</label><select id="pePayBasis" class="form-control"><option value="세전"' + (e.payBasis === '세전' ? ' selected' : '') + '>세전 총급여 (Gross)</option><option value="세후"' + (e.payBasis === '세후' ? ' selected' : '') + '>세후 실수령 (Net)</option></select></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="pePayCycle">지급 주기</label><select id="pePayCycle" class="form-control"><option value="월급"' + (e.payCycle === '월급' ? ' selected' : '') + '>월급 (Monthly)</option><option value="격주"' + (e.payCycle === '격주' ? ' selected' : '') + '>격주 (Bi-weekly)</option><option value="주급"' + (e.payCycle === '주급' ? ' selected' : '') + '>주급 (Weekly)</option></select></div>' +
-            '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peBaseGross">기본 총급여</label><input type="number" id="peBaseGross" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.baseGross || 0) + '"></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peHousing">주거수당 (월)</label><input type="number" id="peHousing" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.housingAllowance || 0) + '"></div>' +
-            '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peCpp">CPP 적용</label><select id="peCpp" class="form-control"><option value="Y"' + (e.applyCpp ? ' selected' : '') + '>적용 (Y)</option><option value="N"' + (!e.applyCpp ? ' selected' : '') + '>제외 (N)</option></select></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peEi">EI 적용</label><select id="peEi" class="form-control"><option value="Y"' + (e.applyEi ? ' selected' : '') + '>적용 (Y)</option><option value="N"' + (!e.applyEi ? ' selected' : '') + '>제외 (N)</option></select></div>' +
-            '</div>' +
-            '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peDefaultCat">기본 지출항목</label><select id="peDefaultCat" class="form-control">' + catOpts + '</select></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peActive">고용 상태</label><select id="peActive" class="form-control"><option value="Y"' + (e.active ? ' selected' : '') + '>활성</option><option value="N"' + (!e.active ? ' selected' : '') + '>비활성</option></select></div>' +
-            '</div>' +
-            '<div class="form-row"><label class="form-label" for="peNote">비고</label><input type="text" id="peNote" class="form-control" value="' + escapeHtml(e.note || '') + '"></div>' +
+
             '<div class="form-actions-row">' +
               '<button type="submit" class="btn btn-primary">저장하기</button>' +
               (isEdit ? '<button type="button" class="btn btn-danger" id="btnDeleteEmp">삭제</button>' : '') +
             '</div>' +
           '</form>' +
         '</div>';
+
+      function updateEmpNetPreview() {
+        var g = Number(document.getElementById('peBaseGross').value) || 0;
+        var ded = (Number(document.getElementById('peFedTax').value) || 0) +
+          (Number(document.getElementById('peProvTax').value) || 0) +
+          (Number(document.getElementById('peEmpCpp').value) || 0) +
+          (Number(document.getElementById('peEmpEi').value) || 0) +
+          (Number(document.getElementById('peOtherDed').value) || 0);
+        document.getElementById('peExpectedNet').value = '$' + formatAmount(g - ded);
+      }
+      ['peBaseGross', 'peFedTax', 'peProvTax', 'peEmpCpp', 'peEmpEi', 'peOtherDed'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateEmpNetPreview);
+      });
+      updateEmpNetPreview();
+
+      var lookupInput = document.getElementById('peDonorLookup');
+      if (lookupInput) {
+        lookupInput.addEventListener('change', function () {
+          var q = lookupInput.value.trim();
+          if (!q) return;
+          var matched = donors.find(function (d) { return d.donorName === q; });
+          if (matched) {
+            document.getElementById('peName').value = matched.donorName || '';
+            document.getElementById('peEnName').value = matched.englishName || '';
+            document.getElementById('peAddress').value = matched.address || '';
+            document.getElementById('peEmail').value = matched.email || '';
+            showToast('헌금자명단에서 [' + matched.donorName + '] 기본정보를 불러왔습니다.');
+          }
+        });
+      }
 
       document.getElementById('btnCloseEmpBox').addEventListener('click', function () { slot.innerHTML = ''; });
       applyClosedYearLock(slot, '#btnCloseEmpBox');
@@ -10747,18 +10965,24 @@
         callGasApi('apiSavePayrollEmployee', {
           employeeId: e.employeeId,
           name: document.getElementById('peName').value.trim(),
+          englishName: document.getElementById('peEnName').value.trim(),
           roleType: document.getElementById('peRoleType').value,
           isClergy: document.getElementById('peClergy').value === 'Y',
           province: document.getElementById('peProvince').value.trim(),
           sin: document.getElementById('peSin').value.trim(),
+          address: document.getElementById('peAddress').value.trim(),
           email: document.getElementById('peEmail').value.trim(),
           payBasis: document.getElementById('pePayBasis').value,
           payCycle: document.getElementById('pePayCycle').value,
           baseGross: document.getElementById('peBaseGross').value,
           housingAllowance: document.getElementById('peHousing').value,
-          applyCpp: document.getElementById('peCpp').value === 'Y',
-          applyEi: document.getElementById('peEi').value === 'Y',
-          defaultExpenseCategory: document.getElementById('peDefaultCat').value,
+          fixedFedTax: document.getElementById('peFedTax').value,
+          fixedProvTax: document.getElementById('peProvTax').value,
+          fixedEmpCpp: document.getElementById('peEmpCpp').value,
+          fixedErCpp: document.getElementById('peErCpp').value,
+          fixedEmpEi: document.getElementById('peEmpEi').value,
+          fixedErEi: document.getElementById('peErEi').value,
+          fixedOtherDed: document.getElementById('peOtherDed').value,
           active: document.getElementById('peActive').value === 'Y',
           note: document.getElementById('peNote').value.trim()
         })
@@ -10776,14 +11000,14 @@
     if (emps.length === 0) {
       listWrap.innerHTML = '<p class="card-subtitle">등록된 직원이 없습니다. 상단 [+ 직원 등록] 버튼으로 등록해 주세요.</p>';
     } else {
-      var tbl = '<table class="compact-list-table"><thead><tr><th>ID</th><th>이름</th><th>직책</th><th>SIN</th><th>기본지출항목</th><th>상태</th></tr></thead><tbody>';
+      var tbl = '<table class="compact-list-table"><thead><tr><th>ID</th><th>이름</th><th>직책</th><th class="report-num">총급여</th><th class="report-num">실수령(Net)</th><th>상태</th></tr></thead><tbody>';
       emps.forEach(function (em, idx) {
         tbl += '<tr class="is-clickable" data-pe-row="' + idx + '">' +
           '<td>' + escapeHtml(em.employeeId) + '</td>' +
           '<td><strong>' + escapeHtml(em.name) + '</strong></td>' +
           '<td>' + escapeHtml(em.roleType) + '</td>' +
-          '<td>' + escapeHtml(em.sinMasked || '-') + '</td>' +
-          '<td>' + escapeHtml(em.defaultExpenseCategory || '-') + '</td>' +
+          '<td class="report-num">' + formatAmount(em.baseGross) + '</td>' +
+          '<td class="report-num"><strong style="color:var(--theme-primary);">' + formatAmount(em.expectedNet) + '</strong></td>' +
           '<td>' + (em.active ? '활성' : '비활성') + '</td>' +
         '</tr>';
       });
