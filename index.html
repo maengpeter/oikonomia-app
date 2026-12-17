@@ -2659,6 +2659,52 @@
     margin-bottom: 3px;
   }
 
+  .label-sub {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .cra-emp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .cra-emp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #dbe4ef;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    font-size: 12.5px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .cra-emp-row:hover,
+  .cra-emp-row.is-selected {
+    background: var(--theme-primary-soft);
+    border-color: var(--theme-primary);
+  }
+
+  .cra-emp-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 10px;
+    border-top: 2px solid var(--theme-primary);
+    background: #eaf2fb;
+    border-radius: 0 0 8px 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--theme-primary);
+  }
+
   .payroll-compact .form-row-tight {
     margin-bottom: 7px;
   }
@@ -3331,8 +3377,9 @@
     var closeLockBtn = document.getElementById('appLockCloseBtn');
     if (closeLockBtn) {
       closeLockBtn.addEventListener('click', function () {
-        hideAppLockOverlay();
-        logoutSession('잠금 화면에서 나갔습니다. 계속 이용하려면 다시 로그인해 주세요.');
+        // 로그인 세션은 유지한 채 앱 닫기 시도 (모바일 브라우저가 window.close()를 막으면 잠금 대기 안내 표시)
+        try { window.close(); } catch (ignore) {}
+        setAppLockStatus('로그인 세션이 유지된 상태로 잠금 대기 중입니다. 앱(탭)을 닫으셔도 됩니다.', false);
       });
     }
 
@@ -10445,7 +10492,7 @@
               '<div class="form-row form-row-tight"><label class="form-label" for="prTaxExpCat">세금지출항목</label><select id="prTaxExpCat" class="form-control">' + taxCatOpts + '</select></div>' +
             '</div>' +
             '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="prGross">총급여 (성직자수당 포함)</label><input type="number" id="prGross" inputmode="decimal" step="0.01" min="0.01" class="form-control" required placeholder="0.00"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prGross">총급여 <span class="label-sub">(수당포함)</span></label><input type="number" id="prGross" inputmode="decimal" step="0.01" min="0.01" class="form-control" required placeholder="0.00"></div>' +
               '<div class="form-row form-row-tight"><label class="form-label" for="prNetPreview">실지급 Net 급여</label><input type="text" id="prNetPreview" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
             '</div>' +
             '<input type="hidden" id="prHousing" value="0">' +
@@ -10454,8 +10501,8 @@
           '<div class="payroll-section-box">' +
             '<div class="payroll-section-title">② 세금·공제 내역 (직원관리 기준 자동연동 · 변동 시 수정)</div>' +
             '<div class="grid-2-always">' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="prFedTax">연방 소득세</label><input type="number" id="prFedTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="prProvTax">주 소득세</label><input type="number" id="prProvTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prFedTax">연방소득세 <span class="label-sub">(Federal)</span></label><input type="number" id="prFedTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="prProvTax">주 소득세 <span class="label-sub" id="prProvTaxSub">(BC)</span></label><input type="number" id="prProvTax" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
             '</div>' +
             '<div class="grid-2-always">' +
               '<div class="form-row form-row-tight"><label class="form-label" for="prEmpCpp">직원 CPP</label><input type="number" id="prEmpCpp" inputmode="decimal" step="0.01" min="0" class="form-control" value="0"></div>' +
@@ -10523,8 +10570,11 @@
     empSel.addEventListener('change', function () {
       var found = activeEmps.find(function (e) { return e.employeeId === empSel.value; });
       if (!found) return;
-      grossEl.value = found.baseGross || 0;
+      var totalGrossWithHousing = Math.round(((Number(found.baseGross) || 0) + (Number(found.housingAllowance) || 0)) * 100) / 100;
+      grossEl.value = totalGrossWithHousing;
       housingEl.value = found.housingAllowance || 0;
+      var provSubEl = document.getElementById('prProvTaxSub');
+      if (provSubEl) provSubEl.textContent = '(' + (found.province || 'BC') + ')';
       document.getElementById('prFedTax').value = found.fixedFedTax || 0;
       document.getElementById('prProvTax').value = found.fixedProvTax || 0;
       document.getElementById('prEmpCpp').value = found.fixedEmpCpp || 0;
@@ -10696,10 +10746,14 @@
     var body = document.getElementById('payrollTabBody');
     if (!body) return;
     var records = data.records || [];
+    var employees = data.employees || [];
     var remittances = data.remittances || [];
     var cats = data.expenseCategories || [];
     var defaultMonth = data.defaultMonth || '';
     var defaultCraCat = cats.find(function (c) { return c.indexOf('세금') !== -1 || c.indexOf('CRA') !== -1 || c.indexOf('부가') !== -1; }) || '';
+
+    var empMap = {};
+    employees.forEach(function (em) { empMap[em.employeeId] = em; });
 
     var catOpts = '<option value="">-- 지출항목 선택 --</option>' + cats.map(function (c) {
       return '<option value="' + escapeHtml(c) + '"' + (c === defaultCraCat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
@@ -10713,16 +10767,17 @@
             '<div class="form-row form-row-tight"><label class="form-label" for="craMonth">납부 대상 월</label><input type="month" id="craMonth" class="form-control" required value="' + escapeHtml(defaultMonth) + '"></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craPaidDate">실제 납부일</label><input type="date" id="craPaidDate" class="form-control" required value="' + escapeHtml(data.defaultPayDate || '') + '"></div>' +
           '</div>' +
-          '<div id="craMonthSummaryBox" class="alert-box" style="margin:6px 0 10px; font-size:13px; line-height:1.6;"></div>' +
+          '<div id="craMonthSummaryBox" style="margin:6px 0 10px;"></div>' +
+          '<div id="craEmpDetailSlot"></div>' +
           '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="craMethod">지급방법 (1/2/수표번호)</label><input type="text" id="craMethod" class="form-control" required value="2"></div>' +
+            '<div class="form-row form-row-tight"><label class="form-label" for="craMethod">지급방법</label><input type="text" id="craMethod" class="form-control" required value="2" placeholder="1=자동, 2=송금, 수표번호"></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craRefNo">CRA 참조번호 (Ref#)</label><input type="text" id="craRefNo" class="form-control" placeholder="선택 입력"></div>' +
           '</div>' +
           '<div class="grid-2-always">' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craExpCat">연동 지출항목</label><select id="craExpCat" class="form-control" required>' + catOpts + '</select></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craNote">비고</label><input type="text" id="craNote" class="form-control" placeholder="메모 (선택)"></div>' +
           '</div>' +
-          '<label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; margin-bottom:10px; cursor:pointer;">' +
+          '<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; margin-bottom:10px; cursor:pointer;">' +
             '<input type="checkbox" id="craAutoExpense" checked> 지출기록원장에 CRA 총납부액 자동 등록' +
           '</label>' +
           '<button type="submit" class="btn btn-primary btn-block" id="btnSaveCraRemit">CRA 납부완료 &amp; 지출 자동등록</button>' +
@@ -10735,32 +10790,122 @@
 
     var monthInput = document.getElementById('craMonth');
     var sumBox = document.getElementById('craMonthSummaryBox');
+    var detailSlot = document.getElementById('craEmpDetailSlot');
+
+    function openCraEmployeeDetail(ym, empItem, isSample) {
+      if (!detailSlot) return;
+      var mNum = (ym && ym.split('-')[1]) ? Number(ym.split('-')[1]) : '';
+      var titleStr = empItem.employeeName + ' CRA ' + (mNum ? (mNum + '월 ') : '') + '납부분' + (isSample ? ' (샘플)' : '');
+      var empSelfTotal = empItem.fedTax + empItem.provTax + empItem.empCpp + empItem.empEi;
+      var erTotal = empItem.erCpp + empItem.erEi;
+      var grandTotal = empSelfTotal + erTotal;
+      var provLabel = empItem.province || 'BC';
+
+      detailSlot.innerHTML =
+        '<div class="card detail-drawer-card" style="margin-bottom:10px;">' +
+          '<div class="card-header" style="margin-bottom:8px;">' +
+            '<h4 class="card-title" style="font-size:14px;">' + escapeHtml(titleStr) + '</h4>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnCloseCraEmpDetail">닫기</button>' +
+          '</div>' +
+          '<div class="grid-2-always" style="font-size:12.5px; margin-bottom:8px; background:#f8fafc; padding:8px; border-radius:6px; border:1px solid #e2e8f0;">' +
+            '<div><strong>Gross (총급여):</strong> $' + formatAmount(empItem.grossPay) + '</div>' +
+            '<div><strong>Net (실수령액):</strong> <strong style="color:var(--theme-primary);">$' + formatAmount(empItem.netPay) + '</strong></div>' +
+          '</div>' +
+          '<table class="compact-list-table">' +
+            '<thead><tr><th>항목</th><th class="report-num">본인</th><th class="report-num">고용주(교회)</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td>연방소득세 <span class="label-sub">(Federal)</span></td><td class="report-num">$' + formatAmount(empItem.fedTax) + '</td><td class="report-num">-</td></tr>' +
+              '<tr><td>주 소득세 <span class="label-sub">(' + escapeHtml(provLabel) + ')</span></td><td class="report-num">$' + formatAmount(empItem.provTax) + '</td><td class="report-num">-</td></tr>' +
+              '<tr><td>CPP</td><td class="report-num">$' + formatAmount(empItem.empCpp) + '</td><td class="report-num">$' + formatAmount(empItem.erCpp) + '</td></tr>' +
+              '<tr><td>EI</td><td class="report-num">$' + formatAmount(empItem.empEi) + '</td><td class="report-num">$' + formatAmount(empItem.erEi) + '</td></tr>' +
+              '<tr style="font-weight:700; background:#f8fafc;"><td>소계</td><td class="report-num">$' + formatAmount(empSelfTotal) + '</td><td class="report-num">$' + formatAmount(erTotal) + '</td></tr>' +
+              '<tr style="font-weight:800; background:#eaf2fb; color:var(--theme-primary);"><td colspan="2">개인 CRA 납부 합계</td><td class="report-num">$' + formatAmount(grandTotal) + '</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+        '</div>';
+
+      var closeBtn = document.getElementById('btnCloseCraEmpDetail');
+      if (closeBtn) closeBtn.addEventListener('click', function () { detailSlot.innerHTML = ''; });
+    }
+
     function refreshCraMonthSummary() {
       var ym = (monthInput.value || '').trim();
-      var incTax = 0, empCpp = 0, erCpp = 0, empEi = 0, erEi = 0, cnt = 0;
+      if (detailSlot) detailSlot.innerHTML = '';
+      var byEmp = {};
+      var matchedCount = 0;
+
       records.forEach(function (r) {
         if (r.status === '취소') return;
         if (!r.payDate || r.payDate.slice(0, 7) !== ym) return;
-        cnt++;
-        incTax += Number(r.fedTax || 0) + Number(r.provTax || 0);
-        empCpp += Number(r.empCpp || 0);
-        erCpp += Number(r.erCpp || 0);
-        empEi += Number(r.empEi || 0);
-        erEi += Number(r.erEi || 0);
+        matchedCount++;
+        var key = r.employeeId || r.employeeName;
+        if (!byEmp[key]) {
+          var empMeta = empMap[r.employeeId] || {};
+          byEmp[key] = {
+            employeeId: r.employeeId,
+            employeeName: r.employeeName,
+            roleType: empMeta.roleType || '',
+            province: empMeta.province || 'BC',
+            grossPay: 0, netPay: 0, fedTax: 0, provTax: 0, empCpp: 0, erCpp: 0, empEi: 0, erEi: 0
+          };
+        }
+        byEmp[key].grossPay += Number(r.grossPay || 0);
+        byEmp[key].netPay += Number(r.netPay || 0);
+        byEmp[key].fedTax += Number(r.fedTax || 0);
+        byEmp[key].provTax += Number(r.provTax || 0);
+        byEmp[key].empCpp += Number(r.empCpp || 0);
+        byEmp[key].erCpp += Number(r.erCpp || 0);
+        byEmp[key].empEi += Number(r.empEi || 0);
+        byEmp[key].erEi += Number(r.erEi || 0);
       });
-      var total = incTax + empCpp + erCpp + empEi + erEi;
-      var alreadyPaid = remittances.some(function (rm) { return rm.targetMonth === ym && rm.status === '완료'; });
-      if (cnt === 0) {
-        sumBox.innerHTML = '<strong>' + escapeHtml(ym || '-') + '</strong>에 확정된 급여 기록이 없습니다.';
-      } else {
-        sumBox.innerHTML =
-          '<strong>' + escapeHtml(ym) + ' 확정 급여 ' + cnt + '건 합산</strong> ' +
-          (alreadyPaid ? '<span class="badge badge-success">납부완료됨</span>' : '<span class="badge badge-warning">미납</span>') + '<br>' +
-          '소득세(연방+주): <strong>$' + formatAmount(incTax) + '</strong> · ' +
-          'CPP(직원+고용주): <strong>$' + formatAmount(empCpp + erCpp) + '</strong> · ' +
-          'EI(직원+고용주): <strong>$' + formatAmount(empEi + erEi) + '</strong><br>' +
-          'CRA 총 납부액: <strong style="color:var(--theme-primary); font-size:15px;">$' + formatAmount(total) + '</strong>';
-      }
+
+      var isSample = matchedCount === 0;
+      var listItems = isSample
+        ? [
+            { employeeId: 'SAMPLE-1', employeeName: '홍길동', roleType: '담임목사', province: 'BC', grossPay: 4500.00, netPay: 3826.55, fedTax: 310.00, provTax: 138.28, empCpp: 225.17, erCpp: 225.17, empEi: 0, erEi: 0 },
+            { employeeId: 'SAMPLE-2', employeeName: '심봉사', roleType: '부교역자', province: 'BC', grossPay: 3200.00, netPay: 2779.55, fedTax: 195.00, provTax: 95.00, empCpp: 130.45, erCpp: 130.45, empEi: 50.00, erEi: 70.00 }
+          ]
+        : Object.keys(byEmp).map(function (k) { return byEmp[k]; });
+
+      var alreadyPaid = !isSample && remittances.some(function (rm) { return rm.targetMonth === ym && rm.status === '완료'; });
+      var grandSelf = 0, grandEr = 0;
+
+      var headerBadge = isSample
+        ? '<span class="badge badge-warning">예시 샘플 (실제 확정 급여 없음)</span>'
+        : (alreadyPaid ? '<span class="badge badge-success">납부완료됨</span>' : '<span class="badge badge-warning">미납</span>');
+
+      var rowsHtml = listItems.map(function (it, idx) {
+        var selfSum = it.fedTax + it.provTax + it.empCpp + it.empEi;
+        var erSum = it.erCpp + it.erEi;
+        grandSelf += selfSum;
+        grandEr += erSum;
+        return '<div class="cra-emp-row" data-cra-emp-idx="' + idx + '">' +
+          '<div><strong>' + (idx + 1) + '. ' + escapeHtml(it.employeeName) + '</strong>' + (it.roleType ? (' <span class="label-sub">(' + escapeHtml(it.roleType) + ')</span>') : '') + '</div>' +
+          '<div style="text-align:right;">본인 <strong>$' + formatAmount(selfSum) + '</strong> · 교회 <strong>$' + formatAmount(erSum) + '</strong></div>' +
+        '</div>';
+      }).join('');
+
+      sumBox.innerHTML =
+        '<div style="border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; overflow:hidden;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 10px; border-bottom:1px solid #e2e8f0; flex-wrap:wrap;">' +
+            '<span style="font-size:12.5px; font-weight:700;">' + escapeHtml(ym || '-') + ' 고용자별 CRA 납부 내역 ' + (isSample ? '(항목 클릭 미리보기)' : '(항목 클릭 시 상세)') + '</span>' +
+            headerBadge +
+          '</div>' +
+          '<div class="cra-emp-list" style="padding:0 8px;">' + rowsHtml + '</div>' +
+          '<div class="cra-emp-total-row">' +
+            '<span>총 납부액 (본인 $' + formatAmount(grandSelf) + ' + 교회 $' + formatAmount(grandEr) + ')</span>' +
+            '<span>$' + formatAmount(grandSelf + grandEr) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      sumBox.querySelectorAll('[data-cra-emp-idx]').forEach(function (rowEl) {
+        rowEl.addEventListener('click', function () {
+          sumBox.querySelectorAll('.cra-emp-row.is-selected').forEach(function (r) { r.classList.remove('is-selected'); });
+          rowEl.classList.add('is-selected');
+          var item = listItems[Number(rowEl.getAttribute('data-cra-emp-idx'))];
+          if (item) openCraEmployeeDetail(ym, item, isSample);
+        });
+      });
     }
     monthInput.addEventListener('change', refreshCraMonthSummary);
     refreshCraMonthSummary();
@@ -10881,7 +11026,7 @@
                 '<div class="form-row form-row-tight"><label class="form-label" for="pePayCycle">지급 주기</label><select id="pePayCycle" class="form-control"><option value="월급"' + (e.payCycle === '월급' ? ' selected' : '') + '>월급 (Monthly)</option><option value="격주"' + (e.payCycle === '격주' ? ' selected' : '') + '>격주 (Bi-weekly)</option><option value="주급"' + (e.payCycle === '주급' ? ' selected' : '') + '>주급 (Weekly)</option></select></div>' +
               '</div>' +
               '<div class="grid-2-always">' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peBaseGross">기본 총급여 (성직자수당 포함)</label><input type="number" id="peBaseGross" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.baseGross || 0) + '"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peBaseGross">기본총급여</label><input type="number" id="peBaseGross" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.baseGross || 0) + '"></div>' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peHousing">성직자 주거수당 (월)</label><input type="number" id="peHousing" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.housingAllowance || 0) + '"></div>' +
               '</div>' +
               '<div class="grid-2-always">' +
@@ -10898,7 +11043,7 @@
               '</div>' +
               '<div class="grid-2-always">' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peOtherDed">기타 공제</label><input type="number" id="peOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedOtherDed || 0) + '"></div>' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peExpectedNet">실수령액 (Net · 급여지출 자동연동)</label><input type="text" id="peExpectedNet" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peExpectedNet">실수령액 <span class="label-sub">(Net.급여)</span></label><input type="text" id="peExpectedNet" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
               '</div>' +
               '<div class="form-row form-row-tight"><label class="form-label" for="peNote">비고</label><input type="text" id="peNote" class="form-control" value="' + escapeHtml(e.note || '') + '" placeholder="메모 (선택)"></div>' +
             '</div>' +
@@ -10911,7 +11056,7 @@
         '</div>';
 
       function updateEmpNetPreview() {
-        var g = Number(document.getElementById('peBaseGross').value) || 0;
+        var g = (Number(document.getElementById('peBaseGross').value) || 0) + (Number(document.getElementById('peHousing').value) || 0);
         var ded = (Number(document.getElementById('peFedTax').value) || 0) +
           (Number(document.getElementById('peProvTax').value) || 0) +
           (Number(document.getElementById('peEmpCpp').value) || 0) +
@@ -10919,7 +11064,7 @@
           (Number(document.getElementById('peOtherDed').value) || 0);
         document.getElementById('peExpectedNet').value = '$' + formatAmount(g - ded);
       }
-      ['peBaseGross', 'peFedTax', 'peProvTax', 'peEmpCpp', 'peEmpEi', 'peOtherDed'].forEach(function (id) {
+      ['peBaseGross', 'peHousing', 'peFedTax', 'peProvTax', 'peEmpCpp', 'peEmpEi', 'peOtherDed'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('input', updateEmpNetPreview);
       });
