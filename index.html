@@ -1478,6 +1478,71 @@
     background: var(--theme-primary-soft);
   }
 
+  .user-compact-table {
+    table-layout: fixed;
+    font-size: 11.5px;
+  }
+
+  .user-compact-table th,
+  .user-compact-table td {
+    padding: 7px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-compact-table .badge {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+
+  .donor-compact-table {
+    font-size: 11.5px;
+  }
+
+  .donor-compact-table th,
+  .donor-compact-table td {
+    padding: 7px 4px;
+  }
+
+  .donor-compact-table th:nth-child(2),
+  .donor-compact-table td:nth-child(2) {
+    padding-right: 2px;
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .donor-compact-table th:nth-child(3),
+  .donor-compact-table td:nth-child(3) {
+    padding-left: 2px;
+    max-width: 76px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .t4-list-table {
+    table-layout: fixed;
+    font-size: 11.5px;
+  }
+
+  .t4-list-table th,
+  .t4-list-table td {
+    padding: 7px 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .t4-list-table th.num,
+  .t4-list-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .t4-list-table th.chk,
+  .t4-list-table td.chk {
+    text-align: center;
+  }
+
   .detail-drawer-card {
     border: 2px solid var(--theme-primary);
     background: #fdfeff;
@@ -7966,8 +8031,8 @@
       return;
     }
 
-    var html = '<table class="compact-list-table"><thead><tr>' +
-      '<th>번호</th><th>이름</th><th>목장</th><th>가족번호</th><th>상태</th>' +
+    var html = '<table class="compact-list-table donor-compact-table"><thead><tr>' +
+      '<th style="width:13%;">번호</th><th style="width:20%;">이름</th><th style="width:23%;">목장</th><th style="width:29%;">가족번호</th><th style="width:15%;">상태</th>' +
       '</tr></thead><tbody>';
 
     filtered.forEach(function (d, idx) {
@@ -8566,14 +8631,18 @@
       container.innerHTML = '<p class="card-subtitle">' + escapeHtml(labels.emptyList) + '</p>';
       return;
     }
-    var html = '<table class="compact-list-table"><thead><tr>' +
-      '<th>이름</th><th>이메일</th><th>역할</th><th>상태</th>' +
+    var html = '<table class="compact-list-table user-compact-table"><thead><tr>' +
+      '<th style="width:30%;">이름</th><th style="width:22%;">이메일</th><th style="width:32%;">역할</th><th style="width:16%;">상태</th>' +
       '</tr></thead><tbody>';
 
     _cachedUsers.forEach(function (u, idx) {
+      var rawName = String(u.name || '').trim();
+      var shortName = rawName.length > 5 ? (rawName.slice(0, 5) + '…') : (rawName || '-');
+      var rawEmail = String(u.email || '').trim();
+      var shortEmail = rawEmail.length > 4 ? (rawEmail.slice(0, 4) + '…') : (rawEmail || '-');
       html += '<tr class="is-clickable" data-user-row="' + idx + '">' +
-        '<td><strong>' + escapeHtml(u.name) + '</strong>' + (u.isRootAdmin ? ' <span class="badge">ROOT</span>' : '') + '</td>' +
-        '<td>' + escapeHtml(u.email) + '</td>' +
+        '<td title="' + escapeHtml(rawName) + '"><strong>' + escapeHtml(shortName) + '</strong>' + (u.isRootAdmin ? ' <span class="badge">R</span>' : '') + '</td>' +
+        '<td title="' + escapeHtml(rawEmail) + '">' + escapeHtml(shortEmail) + '</td>' +
         '<td><span class="badge">' + escapeHtml(u.role) + '</span></td>' +
         '<td>' + (u.active ? '활성' : '비활성') + '</td>' +
       '</tr>';
@@ -10403,6 +10472,7 @@
           '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'RUN' ? 'is-active' : '') + '" data-pay-tab="RUN">급여지출</button>' +
           '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'CRA' ? 'is-active' : '') + '" data-pay-tab="CRA">CRA 납부</button>' +
           '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'EMP' ? 'is-active' : '') + '" data-pay-tab="EMP">직원관리</button>' +
+          '<button type="button" class="seg-tab-btn ' + (_payrollTab === 'T4' ? 'is-active' : '') + '" data-pay-tab="T4">T4 발급</button>' +
         '</div>' +
         '<div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; margin-top:8px;">' +
           '<a class="btn btn-outline btn-sm" href="' + escapeHtml(data.pdocUrl || 'https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html') + '" target="_blank" rel="noopener">CRA PDOC 계산기 ↗</a>' +
@@ -10425,6 +10495,8 @@
       paintPayrollRunTab(data);
     } else if (_payrollTab === 'CRA') {
       paintPayrollCraTab(data);
+    } else if (_payrollTab === 'T4') {
+      paintPayrollT4Tab(data);
     } else {
       paintPayrollEmpTab(data);
     }
@@ -10978,6 +11050,265 @@
       });
     }
     applyClosedYearLock(document.getElementById('craRemitForm'));
+  }
+
+  function paintPayrollT4Tab(data) {
+    var body = document.getElementById('payrollTabBody');
+    if (!body) return;
+    var emps = data.employees || [];
+    var records = data.records || [];
+    var taxYear = String(data.fiscalYear || (AppState.config && AppState.config.fiscalYear) || new Date().getFullYear());
+    var today = String(data.defaultPayDate || new Date().toISOString().slice(0, 10));
+    var churchInfo = data.churchInfo || { name: data.churchName || '', address: '', payrollBn: '' };
+
+    var empMap = {};
+    emps.forEach(function (e) { empMap[e.employeeId] = e; });
+
+    var aggMap = {};
+    records.forEach(function (r) {
+      if (r.status === '취소') return;
+      var pd = String(r.payDate || '').trim();
+      if (!pd || pd.slice(0, 4) !== taxYear || pd > today) return;
+      var id = r.employeeId;
+      if (!id) return;
+      if (!aggMap[id]) {
+        aggMap[id] = {
+          grossPay: 0,
+          housingAllowance: 0,
+          fedTax: 0,
+          provTax: 0,
+          incomeTax: 0,
+          empCpp: 0,
+          empEi: 0,
+          otherDed: 0,
+          totalDeductions: 0,
+          netPay: 0,
+          payCount: 0
+        };
+      }
+      var a = aggMap[id];
+      a.grossPay += Number(r.grossPay || 0);
+      a.housingAllowance += Number(r.housingAllowance || 0);
+      a.fedTax += Number(r.fedTax || 0);
+      a.provTax += Number(r.provTax || 0);
+      a.incomeTax += Number(r.fedTax || 0) + Number(r.provTax || 0);
+      a.empCpp += Number(r.empCpp || 0);
+      a.empEi += Number(r.empEi || 0);
+      a.otherDed += Number(r.otherDed || 0);
+      a.totalDeductions += Number(r.totalDeductions || 0);
+      a.netPay += Number(r.netPay || 0);
+      a.payCount += 1;
+    });
+
+    // 확정 급여가 1건 이상 있는 직원을 우선 표시 (없더라도 활성 직원이 있으면 목록에 표시)
+    var t4Candidates = emps.map(function (emp) {
+      var a = aggMap[emp.employeeId] || {
+        grossPay: 0, housingAllowance: 0, fedTax: 0, provTax: 0, incomeTax: 0,
+        empCpp: 0, empEi: 0, otherDed: 0, totalDeductions: 0, netPay: 0, payCount: 0
+      };
+      var round2 = function (v) { return Math.round(Number(v || 0) * 100) / 100; };
+      var gross = round2(a.grossPay);
+      var empCpp = round2(a.empCpp);
+      var empEi = round2(a.empEi);
+      return {
+        emp: emp,
+        grossPay: gross,
+        housingAllowance: round2(a.housingAllowance),
+        incomeTax: round2(a.incomeTax),
+        empCpp: empCpp,
+        empEi: empEi,
+        eiInsurable: empEi > 0 ? gross : 0,
+        cppPensionable: empCpp > 0 ? gross : 0,
+        otherDed: round2(a.otherDed),
+        totalDeductions: round2(a.totalDeductions),
+        netPay: round2(a.netPay),
+        payCount: a.payCount
+      };
+    }).filter(function (c) {
+      return c.payCount > 0 || c.emp.active;
+    });
+
+    var rowsHtml = '';
+    if (t4Candidates.length === 0) {
+      rowsHtml = '<p class="card-subtitle">T4 발급 대상 직원이 없습니다. 직원관리에서 직원을 등록하고 급여를 확정해 주세요.</p>';
+    } else {
+      rowsHtml =
+        '<table class="compact-list-table t4-list-table">' +
+          '<thead><tr>' +
+            '<th style="width:22%;">직원 이름</th>' +
+            '<th class="num" style="width:23%;">총급여합계</th>' +
+            '<th class="num" style="width:21%;">공제합계</th>' +
+            '<th class="num" style="width:22%;">Net합계</th>' +
+            '<th class="chk" style="width:12%;">발급</th>' +
+          '</tr></thead><tbody>';
+
+      t4Candidates.forEach(function (c, idx) {
+        var checkedAttr = c.payCount > 0 ? ' checked' : '';
+        rowsHtml +=
+          '<tr class="is-clickable" data-t4-idx="' + idx + '">' +
+            '<td><strong>' + escapeHtml(c.emp.name) + '</strong></td>' +
+            '<td class="num">$' + formatAmount(c.grossPay) + '</td>' +
+            '<td class="num">$' + formatAmount(c.totalDeductions) + '</td>' +
+            '<td class="num"><strong>$' + formatAmount(c.netPay) + '</strong></td>' +
+            '<td class="chk" data-t4-chk-cell="1"><input type="checkbox" class="t4-emp-chk" value="' + escapeHtml(c.emp.employeeId) + '"' + checkedAttr + ' aria-label="' + escapeHtml(c.emp.name) + ' T4 발급 선택"></td>' +
+          '</tr>';
+      });
+      rowsHtml += '</tbody></table>';
+    }
+
+    body.innerHTML =
+      '<div class="card">' +
+        '<div class="card-header" style="margin-bottom:6px;">' +
+          '<h3 class="card-title">T4 발급대상자 (' + escapeHtml(taxYear) + '년)</h3>' +
+          '<span class="card-subtitle">~ ' + escapeHtml(today) + ' 기준</span>' +
+        '</div>' +
+        '<p class="card-subtitle" style="margin:0 0 10px;">리스트를 누르면 T4에 들어갈 항목을 중앙 창에서 미리 확인할 수 있습니다.</p>' +
+        '<div id="t4CandidateListWrap" class="table-wrap">' + rowsHtml + '</div>' +
+        '<div style="margin-top:14px; padding-top:12px; border-top:2px solid var(--border-color);">' +
+          '<label class="check-chip" style="width:100%; margin:0 0 10px; padding:9px 10px; font-weight:600;">' +
+            '<input type="checkbox" id="t4SendToEmployees" checked>' +
+            '<span>T4발급을 본인에게 이메일로 보냅니다.</span>' +
+          '</label>' +
+          '<button type="button" class="btn btn-primary btn-block" id="btnIssueT4Slips">T4발급 시행</button>' +
+          '<div class="card-subtitle" style="margin-top:8px; line-height:1.45;">' +
+            '※ 발급된 T4 PDF는 <strong>15Payroll</strong> 폴더에 저장되며, <strong>재정운영자 이메일</strong>로도 동시 자동 발송됩니다.' +
+            (churchInfo.payrollBn ? ('<br>※ 적용 CRA BN (Box 54): <strong>' + escapeHtml(churchInfo.payrollBn) + '</strong>') : '') +
+          '</div>' +
+        '</div>' +
+        '<div id="t4IssueResultSlot" style="margin-top:10px;"></div>' +
+      '</div>';
+
+    function openT4PreviewModal(cand) {
+      var prev = document.getElementById('t4DetailOverlay');
+      if (prev) prev.remove();
+      var emp = cand.emp;
+      var sinDigits = String(emp.sin || '').replace(/\D/g, '');
+      var sinDisplay = sinDigits.length === 9
+        ? (sinDigits.slice(0, 3) + ' ' + sinDigits.slice(3, 6) + ' ' + sinDigits.slice(6, 9))
+        : (emp.sin || '미입력');
+
+      var ov = document.createElement('div');
+      ov.id = 't4DetailOverlay';
+      ov.className = 'dash-summary-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML =
+        '<div class="dash-summary-modal">' +
+          '<div class="dash-summary-top">' +
+            '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+              '<div>' +
+                '<div style="font-size:15px; font-weight:800;">' + escapeHtml(taxYear) + '년 T4 항목 미리보기 · ' + escapeHtml(emp.name) + '</div>' +
+                '<div style="font-size:11.5px; opacity:0.9; margin-top:2px;">' +
+                  escapeHtml(emp.englishName || emp.name) + ' · 지급 ' + cand.payCount + '회 (~' + escapeHtml(today) + ')' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-sm" id="btnCloseT4Detail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+            '</div>' +
+            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">' +
+              '<div style="background:rgba(255,255,255,0.12); border-radius:8px; padding:8px 10px;">' +
+                '<div style="font-size:11px; opacity:0.85;">Box 14 총급여</div>' +
+                '<div style="font-size:15px; font-weight:800; margin-top:2px;">$' + formatAmount(cand.grossPay) + '</div>' +
+              '</div>' +
+              '<div style="background:rgba(255,255,255,0.12); border-radius:8px; padding:8px 10px;">' +
+                '<div style="font-size:11px; opacity:0.85;">실지급 Net 합계</div>' +
+                '<div style="font-size:15px; font-weight:800; margin-top:2px;">$' + formatAmount(cand.netPay) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dash-summary-bottom">' +
+            '<div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px; line-height:1.5; background:#f8fafc; padding:8px 10px; border-radius:8px; border:1px solid var(--border-color);">' +
+              '<div><strong>고용주(교회):</strong> ' + escapeHtml(churchInfo.name || '-') + '</div>' +
+              (churchInfo.address ? '<div><strong>교회 주소:</strong> ' + escapeHtml(churchInfo.address) + '</div>' : '') +
+              '<div><strong>Box 54 (CRA BN):</strong> ' + escapeHtml(churchInfo.payrollBn || '영수증 템플릿 미확인') + '</div>' +
+              '<div style="margin-top:4px; padding-top:4px; border-top:1px dashed var(--border-color);">' +
+                '<strong>Box 12 (SIN):</strong> ' + escapeHtml(sinDisplay) + ' &nbsp;|&nbsp; <strong>Box 10 (주):</strong> ' + escapeHtml(emp.province || 'BC') +
+              '</div>' +
+              '<div><strong>직원 주소:</strong> ' + escapeHtml(emp.address || '미입력') + '</div>' +
+              '<div><strong>직원 이메일:</strong> ' + escapeHtml(emp.email || '미등록') + '</div>' +
+            '</div>' +
+            '<table class="compact-list-table" style="font-size:12px;">' +
+              '<tbody>' +
+                '<tr><td><strong>Box 14</strong> 총급여 (Employment Income)</td><td class="report-num"><strong>$' + formatAmount(cand.grossPay) + '</strong></td></tr>' +
+                '<tr><td><strong>Box 22</strong> 소득세 (Income Tax Deducted)</td><td class="report-num">$' + formatAmount(cand.incomeTax) + '</td></tr>' +
+                '<tr><td><strong>Box 16</strong> 직원 CPP (Employee CPP)</td><td class="report-num">$' + formatAmount(cand.empCpp) + '</td></tr>' +
+                '<tr><td><strong>Box 18</strong> 직원 EI (Employee EI)</td><td class="report-num">$' + formatAmount(cand.empEi) + '</td></tr>' +
+                '<tr><td><strong>Box 24</strong> EI 대상소득 (Insurable)</td><td class="report-num">$' + formatAmount(cand.eiInsurable) + '</td></tr>' +
+                '<tr><td><strong>Box 26</strong> CPP 대상소득 (Pensionable)</td><td class="report-num">$' + formatAmount(cand.cppPensionable) + '</td></tr>' +
+                (cand.housingAllowance > 0 ? '<tr><td><strong>Box 30</strong> 성직자 주거수당 (Housing)</td><td class="report-num">$' + formatAmount(cand.housingAllowance) + '</td></tr>' : '') +
+                '<tr style="background:#f8fafc; font-weight:700;"><td>총 공제합계</td><td class="report-num">$' + formatAmount(cand.totalDeductions) + '</td></tr>' +
+                '<tr style="background:#eaf2fb; font-weight:800; color:var(--theme-primary);"><td>실지급 Net 합계</td><td class="report-num">$' + formatAmount(cand.netPay) + '</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      var closeFn = function () { ov.remove(); };
+      document.getElementById('btnCloseT4Detail').addEventListener('click', closeFn);
+      ov.addEventListener('click', function (ev) { if (ev.target === ov) closeFn(); });
+    }
+
+    var listWrap = document.getElementById('t4CandidateListWrap');
+    if (listWrap) {
+      listWrap.querySelectorAll('[data-t4-idx]').forEach(function (tr) {
+        tr.addEventListener('click', function (e) {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.closest('[data-t4-chk-cell]'))) return;
+          var cand = t4Candidates[Number(tr.getAttribute('data-t4-idx'))];
+          if (cand) openT4PreviewModal(cand);
+        });
+      });
+    }
+
+    var issueBtn = document.getElementById('btnIssueT4Slips');
+    if (issueBtn) {
+      issueBtn.addEventListener('click', function () {
+        if (!confirmPastFiscalYearAction('POST_YEAR_GRACE')) return;
+        var selectedIds = [];
+        document.querySelectorAll('.t4-emp-chk:checked').forEach(function (cb) {
+          if (cb.value) selectedIds.push(cb.value);
+        });
+        if (selectedIds.length === 0) {
+          showToast('T4를 발급할 직원을 1명 이상 선택(체크)해 주세요.');
+          return;
+        }
+        var sendToEmployees = Boolean(document.getElementById('t4SendToEmployees') && document.getElementById('t4SendToEmployees').checked);
+        var confirmMsg = taxYear + '년 T4 ' + selectedIds.length + '건을 발급하시겠습니까?\n' +
+          '- 저장 폴더: 15Payroll\n' +
+          '- 직원 본인 이메일 발송: ' + (sendToEmployees ? '예' : '아니오') + '\n' +
+          '- 재정운영자 이메일: 자동 동시 발송';
+        if (!confirm(confirmMsg)) return;
+
+        setLoading(true, 'T4 PDF 생성·15Payroll 저장 및 이메일 발송 중...');
+        callGasApi('apiIssueT4Slips', {
+          employeeIds: selectedIds,
+          sendToEmployees: sendToEmployees,
+          taxYear: taxYear
+        })
+          .then(function (res) {
+            showToast(res.taxYear + '년 T4 ' + res.issuedCount + '건 발급 완료!');
+            var slot = document.getElementById('t4IssueResultSlot');
+            if (slot) {
+              var warnHtml = (res.missingEmails && res.missingEmails.length > 0)
+                ? '<div style="margin-top:4px; color:#b45309;">※ 이메일 미등록으로 본인 발송 제외: ' + escapeHtml(res.missingEmails.join(', ')) + '</div>'
+                : '';
+              var linksHtml = (res.results || []).map(function (r) {
+                return '<li><a href="' + escapeHtml(r.fileUrl) + '" target="_blank" rel="noopener">' + escapeHtml(r.fileName) + '</a>' +
+                  (r.emailedTo ? (' <span class="card-subtitle">(발송: ' + escapeHtml(r.emailedTo) + ')</span>') : '') + '</li>';
+              }).join('');
+              slot.innerHTML =
+                '<div class="alert-box is-info" style="font-size:12px;">' +
+                  '<strong>✅ ' + escapeHtml(res.taxYear) + '년 T4 ' + res.issuedCount + '건 발급 완료</strong><br>' +
+                  '저장 폴더: <strong>' + escapeHtml(res.folderName || '15Payroll') + '</strong> · 재정운영자 발송: ' + escapeHtml((res.managerEmailedTo || []).join(', ') || '완료') +
+                  warnHtml +
+                  (linksHtml ? ('<ul style="margin:6px 0 0 16px; padding:0;">' + linksHtml + '</ul>') : '') +
+                '</div>';
+            }
+          })
+          .catch(function (err) { showToast('T4 발급 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
+      });
+    }
+
+    applyClosedYearLock(body);
   }
 
   function paintPayrollEmpTab(data) {
