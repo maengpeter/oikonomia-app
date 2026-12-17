@@ -11293,9 +11293,10 @@
     } else {
       var tbl = '<table class="compact-list-table"><thead><tr><th>해당월</th><th>납부일자</th><th class="report-num">총납부액</th><th class="report-num">납부고용인수</th></tr></thead><tbody>';
       remittances.forEach(function (rm, idx) {
-        var empCount = getMonthEmployeeBreakdown(rm.targetMonth).length;
+        var ymShort = String(rm.targetMonth || '').trim().slice(0, 7);
+        var empCount = getMonthEmployeeBreakdown(ymShort).length;
         tbl += '<tr class="is-clickable" data-cra-hist-idx="' + idx + '">' +
-          '<td><strong>' + escapeHtml(rm.targetMonth) + '</strong></td>' +
+          '<td><strong>' + escapeHtml(ymShort) + '</strong></td>' +
           '<td>' + escapeHtml(rm.paidDate) + '</td>' +
           '<td class="report-num"><strong>$' + formatAmount(rm.totalRemittance) + '</strong></td>' +
           '<td class="report-num">' + empCount + '명</td>' +
@@ -11487,17 +11488,17 @@
               '<div><strong>직원 주소:</strong> ' + escapeHtml(emp.address || '미입력') + '</div>' +
               '<div><strong>직원 이메일:</strong> ' + escapeHtml(emp.email || '미등록') + '</div>' +
             '</div>' +
-            '<table class="compact-list-table" style="font-size:12px;">' +
+            '<table class="compact-list-table" style="font-size:11.5px; width:100%;">' +
               '<tbody>' +
-                '<tr><td><strong>Box 14</strong> 총급여 (Employment Income)</td><td class="report-num"><strong>$' + formatAmount(cand.grossPay) + '</strong></td></tr>' +
-                '<tr><td><strong>Box 22</strong> 소득세 (Income Tax Deducted)</td><td class="report-num">$' + formatAmount(cand.incomeTax) + '</td></tr>' +
-                '<tr><td><strong>Box 16</strong> 직원 CPP (Employee CPP)</td><td class="report-num">$' + formatAmount(cand.empCpp) + '</td></tr>' +
-                '<tr><td><strong>Box 18</strong> 직원 EI (Employee EI)</td><td class="report-num">$' + formatAmount(cand.empEi) + '</td></tr>' +
-                '<tr><td><strong>Box 24</strong> EI 대상소득 (Insurable)</td><td class="report-num">$' + formatAmount(cand.eiInsurable) + '</td></tr>' +
-                '<tr><td><strong>Box 26</strong> CPP 대상소득 (Pensionable)</td><td class="report-num">$' + formatAmount(cand.cppPensionable) + '</td></tr>' +
-                (cand.housingAllowance > 0 ? '<tr><td><strong>Box 30</strong> 성직자 주거수당 (Housing)</td><td class="report-num">$' + formatAmount(cand.housingAllowance) + '</td></tr>' : '') +
-                '<tr style="background:#f8fafc; font-weight:700;"><td>총 공제합계</td><td class="report-num">$' + formatAmount(cand.totalDeductions) + '</td></tr>' +
-                '<tr style="background:#eaf2fb; font-weight:800; color:var(--theme-primary);"><td>실지급 Net 합계</td><td class="report-num">$' + formatAmount(cand.netPay) + '</td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 14</strong> 총급여 <span style="font-size:9.5px; color:var(--text-muted);">(Employment Income)</span></td><td class="report-num" style="white-space:nowrap;"><strong>$' + formatAmount(cand.grossPay) + '</strong></td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 22</strong> 소득세 <span style="font-size:9.5px; color:var(--text-muted);">(Income Tax Deducted)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.incomeTax) + '</td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 16</strong> 직원 CPP <span style="font-size:9.5px; color:var(--text-muted);">(Employee CPP)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.empCpp) + '</td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 18</strong> 직원 EI <span style="font-size:9.5px; color:var(--text-muted);">(Employee EI)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.empEi) + '</td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 24</strong> EI 대상소득 <span style="font-size:9.5px; color:var(--text-muted);">(Insurable)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.eiInsurable) + '</td></tr>' +
+                '<tr><td style="white-space:normal;"><strong>Box 26</strong> CPP 대상소득 <span style="font-size:9.5px; color:var(--text-muted);">(Pensionable)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.cppPensionable) + '</td></tr>' +
+                (cand.housingAllowance > 0 ? '<tr><td style="white-space:normal;"><strong>Box 30</strong> 성직자 주거수당 <span style="font-size:9.5px; color:var(--text-muted);">(Housing)</span></td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.housingAllowance) + '</td></tr>' : '') +
+                '<tr style="background:#f8fafc; font-weight:700;"><td>총 공제합계</td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.totalDeductions) + '</td></tr>' +
+                '<tr style="background:#eaf2fb; font-weight:800; color:var(--theme-primary);"><td>실지급 Net 합계</td><td class="report-num" style="white-space:nowrap;">$' + formatAmount(cand.netPay) + '</td></tr>' +
               '</tbody>' +
             '</table>' +
           '</div>' +
