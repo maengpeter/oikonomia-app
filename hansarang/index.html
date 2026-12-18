@@ -1364,6 +1364,57 @@
     padding: 14px 16px;
   }
 
+  /* 앱 자체 확인 모달 (브라우저 기본 confirm 도메인 표시 제거) */
+  .app-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 220;
+    background: rgba(15, 23, 42, 0.48);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .app-confirm-card {
+    width: 100%;
+    max-width: 360px;
+    background: #ffffff;
+    border-radius: var(--radius-md);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+  }
+
+  .app-confirm-header {
+    background: var(--theme-primary);
+    color: #ffffff;
+    padding: 12px 16px;
+    font-size: 14.5px;
+    font-weight: 800;
+  }
+
+  .app-confirm-body {
+    padding: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-main);
+    white-space: pre-line;
+    word-break: keep-all;
+  }
+
+  .app-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+
+  .app-confirm-actions .btn {
+    min-width: 76px;
+    min-height: 36px;
+  }
+
   .cat-line-row:last-child {
     border-bottom: none;
     padding-bottom: 0;
@@ -3387,7 +3438,7 @@
 
   function closeAllFloatingPopups() {
     try {
-      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #t4SummaryOverlay, #payStubPreviewOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
+      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .app-confirm-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #t4SummaryOverlay, #payStubPreviewOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
       var craHost = document.getElementById('craModalHost');
@@ -3575,9 +3626,58 @@
    * @param {'STANDARD'|'EXTENDED_1Y'} [mode='STANDARD']
    * @returns {boolean} true면 계속 진행, false면 취소
    */
-  function confirmPastFiscalYearAction(mode) {
+  /**
+   * 앱 자체 확인 모달 (브라우저 기본 window.confirm의 도메인 'says' 표시 제거)
+   * @param {string} message
+   * @param {string} [titleOverride]
+   * @returns {Promise<boolean>}
+   */
+  function showAppConfirm(message, titleOverride) {
+    return new Promise(function (resolve) {
+      var prev = document.getElementById('appConfirmOverlay');
+      if (prev) prev.remove();
+      var titleText = titleOverride || (AppState.config && AppState.config.projectName) || '재정앱 관리프로그램';
+      var ov = document.createElement('div');
+      ov.id = 'appConfirmOverlay';
+      ov.className = 'app-confirm-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML =
+        '<div class="app-confirm-card">' +
+          '<div class="app-confirm-header">' + escapeHtml(titleText) + '</div>' +
+          '<div class="app-confirm-body">' + escapeHtml(String(message || '')) + '</div>' +
+          '<div class="app-confirm-actions">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnAppConfirmCancel">취소</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnAppConfirmOk">확인</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      var settled = false;
+      function finish(val) {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('keydown', onKey);
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+        resolve(Boolean(val));
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') finish(false);
+        else if (e.key === 'Enter') finish(true);
+      }
+      document.addEventListener('keydown', onKey);
+      document.getElementById('btnAppConfirmCancel').addEventListener('click', function () { finish(false); });
+      document.getElementById('btnAppConfirmOk').addEventListener('click', function () { finish(true); });
+      ov.addEventListener('click', function (ev) { if (ev.target === ov) finish(false); });
+      setTimeout(function () {
+        var okBtn = document.getElementById('btnAppConfirmOk');
+        if (okBtn) okBtn.focus();
+      }, 20);
+    });
+  }
+
+  async function confirmPastFiscalYearAction(mode) {
     if (!isPastFiscalYear(mode)) return true;
-    return confirm('지난 회계년도것입니다. 계속진행 할까요?');
+    return await showAppConfirm('지난 회계년도것입니다. 계속진행 할까요?');
   }
 
   function getOfferingBaseCutoffDay() {
@@ -6186,10 +6286,10 @@
       });
     });
 
-    document.getElementById('incomeEntryForm').addEventListener('submit', function (e) {
+    document.getElementById('incomeEntryForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (isClosedFiscalYear()) return;
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       var payload = {
         baseDate: baseDateInput.value,
         offeringDate: offeringDateInput.value,
@@ -6442,10 +6542,10 @@
         .finally(function () { setLoading(false); });
     });
 
-    document.getElementById('expenseEntryForm').addEventListener('submit', function (e) {
+    document.getElementById('expenseEntryForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (isClosedFiscalYear()) return;
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       var payload = {
         execDate: document.getElementById('exExecDate').value,
         category: document.getElementById('exCategory').value,
@@ -6731,18 +6831,18 @@
         '</div>';
 
       document.getElementById('btnCancelSrInEdit').addEventListener('click', function () { showIncomeSearchDetail(it); });
-      document.getElementById('btnSrDelIn').addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+      document.getElementById('btnSrDelIn').addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
         setLoading(true, '헌금 기록을 삭제하는 중...');
         callGasApi('apiDeleteIncomeEntry', it.entryId)
           .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('헌금 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
           .catch(function (err) { showToast('삭제 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
       });
-      document.getElementById('srEditIncomeForm').addEventListener('submit', function (e) {
+      document.getElementById('srEditIncomeForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         setLoading(true, '헌금 기록을 수정하는 중...');
         callGasApi('apiUpdateIncomeEntry', {
           entryId: it.entryId,
@@ -6796,18 +6896,18 @@
         '</div>';
 
       document.getElementById('btnCancelSrExEdit').addEventListener('click', function () { showExpenseSearchDetail(it); });
-      document.getElementById('btnSrDelEx').addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+      document.getElementById('btnSrDelEx').addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
         setLoading(true, '지출 기록을 삭제하는 중...');
         callGasApi('apiDeleteExpenseEntry', it.expenseId)
           .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
           .catch(function (err) { showToast('삭제 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
       });
-      document.getElementById('srEditExpenseForm').addEventListener('submit', function (e) {
+      document.getElementById('srEditExpenseForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         setLoading(true, '지출 기록을 수정하는 중...');
         callGasApi('apiUpdateExpenseEntry', {
           expenseId: it.expenseId,
@@ -6860,9 +6960,9 @@
       if (editBtn) editBtn.addEventListener('click', function () { openSearchIncomeEditor(it); });
       var delBtn = document.getElementById('btnSrQuickDelIn');
       if (delBtn) {
-        delBtn.addEventListener('click', function () {
-          if (!confirmPastFiscalYearAction('STANDARD')) return;
-          if (!confirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+        delBtn.addEventListener('click', async function () {
+          if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+          if (!(await showAppConfirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
           setLoading(true, '헌금 기록을 삭제하는 중...');
           callGasApi('apiDeleteIncomeEntry', it.entryId)
             .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('헌금 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
@@ -6911,9 +7011,9 @@
       if (editBtn) editBtn.addEventListener('click', function () { openSearchExpenseEditor(it); });
       var delBtn = document.getElementById('btnSrQuickDelEx');
       if (delBtn) {
-        delBtn.addEventListener('click', function () {
-          if (!confirmPastFiscalYearAction('STANDARD')) return;
-          if (!confirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+        delBtn.addEventListener('click', async function () {
+          if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+          if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
           setLoading(true, '지출 기록을 삭제하는 중...');
           callGasApi('apiDeleteExpenseEntry', it.expenseId)
             .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
@@ -7506,17 +7606,17 @@
 
     document.getElementById('btnCancelLedgerEdit').addEventListener('click', function () { slot.innerHTML = ''; });
     applyClosedYearLock(slot, '#btnCancelLedgerEdit');
-    document.getElementById('btnDeleteIncomeLedger').addEventListener('click', function () {
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
-      if (!confirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+    document.getElementById('btnDeleteIncomeLedger').addEventListener('click', async function () {
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+      if (!(await showAppConfirm('헌금 [' + it.baseDate + ' / ' + it.donorName + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
       setLoading(true, '헌금 원장을 삭제하는 중...');
       callGasApi('apiDeleteIncomeEntry', it.entryId)
         .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('헌금 원장이 삭제되었습니다.'); renderLedgerView(true); })
         .catch(function (err) { showToast('삭제 실패: ' + err.message); setLoading(false); });
     });
-    document.getElementById('editIncomeLedgerForm').addEventListener('submit', function (e) {
+    document.getElementById('editIncomeLedgerForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       setLoading(true, '헌금 원장을 수정하는 중...');
       callGasApi('apiUpdateIncomeEntry', {
         entryId: it.entryId,
@@ -7566,17 +7666,17 @@
 
     document.getElementById('btnCancelExLedgerEdit').addEventListener('click', function () { slot.innerHTML = ''; });
     applyClosedYearLock(slot, '#btnCancelExLedgerEdit');
-    document.getElementById('btnDeleteExpenseLedger').addEventListener('click', function () {
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
-      if (!confirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?')) return;
+    document.getElementById('btnDeleteExpenseLedger').addEventListener('click', async function () {
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+      if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?'))) return;
       setLoading(true, '지출 원장을 삭제하는 중...');
       callGasApi('apiDeleteExpenseEntry', it.expenseId)
         .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 원장이 삭제되었습니다.'); renderLedgerView(true); })
         .catch(function (err) { showToast('삭제 실패: ' + err.message); setLoading(false); });
     });
-    document.getElementById('editExpenseLedgerForm').addEventListener('submit', function (e) {
+    document.getElementById('editExpenseLedgerForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       setLoading(true, '지출 원장을 수정하는 중...');
       callGasApi('apiUpdateExpenseEntry', {
         expenseId: it.expenseId,
@@ -7736,16 +7836,16 @@
     applyClosedYearLock(slot, '#btnCloseChequeBox');
     var clearBtn = document.getElementById('btnChequeClear');
     if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
+      clearBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         handleUpdateChequeStatus(ch.chequeManageId, 'clear', document.getElementById('chClearDateInput').value);
       });
     }
     var cancelBtn = document.getElementById('btnChequeCancel');
     if (cancelBtn) {
-      cancelBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm('수표 [' + ch.chequeNo + ']을 취소 처리하시겠습니까?')) return;
+      cancelBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm('수표 [' + ch.chequeNo + ']을 취소 처리하시겠습니까?'))) return;
         handleUpdateChequeStatus(ch.chequeManageId, 'cancel', '');
       });
     }
@@ -8008,9 +8108,9 @@
     applyClosedYearLock(slot, '#btnCloseDonorBox');
     var delBtn = document.getElementById('btnDeleteDonor');
     if (delBtn) {
-      delBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm('헌금자 [#' + d.donorNo + ' ' + d.donorName + ']를 삭제하시겠습니까?')) return;
+      delBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm('헌금자 [#' + d.donorNo + ' ' + d.donorName + ']를 삭제하시겠습니까?'))) return;
         setLoading(true, '헌금자를 삭제하는 중...');
         callGasApi('apiDeleteDonor', d.donorId)
           .then(function () { invalidateFinanceCache('MASTER_CHANGED'); showToast('헌금자가 삭제되었습니다.'); slot.innerHTML = ''; loadDonorsList(); })
@@ -8019,9 +8119,9 @@
       });
     }
 
-    document.getElementById('donorManageForm').addEventListener('submit', function (e) {
+    document.getElementById('donorManageForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       setLoading(true, '헌금자 정보를 저장하는 중...');
       callGasApi('apiSaveDonor', {
         donorId: d.donorId,
@@ -8198,9 +8298,9 @@
       applyClosedYearLock(slot, '#btnCloseScBox');
       var delBtn = document.getElementById('btnDeleteSc');
       if (delBtn) {
-        delBtn.addEventListener('click', function () {
-          if (!confirmPastFiscalYearAction('STANDARD')) return;
-          if (!confirm('항목 [' + c.name + ']를 삭제하시겠습니까?')) return;
+        delBtn.addEventListener('click', async function () {
+          if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+          if (!(await showAppConfirm('항목 [' + c.name + ']를 삭제하시겠습니까?'))) return;
           setLoading(true, '항목을 삭제하는 중...');
           callGasApi('apiDeleteBudgetCategory', _budgetCatTab, c.categoryId)
             .then(function () { invalidateFinanceCache('MASTER_CHANGED'); showToast('항목이 삭제되었습니다.'); slot.innerHTML = ''; refreshList(true); })
@@ -8209,9 +8309,9 @@
         });
       }
 
-      document.getElementById('sharedCatForm').addEventListener('submit', function (e) {
+      document.getElementById('sharedCatForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         setLoading(true, '항목을 저장하는 중...');
         callGasApi('apiSaveBudgetCategory', _budgetCatTab, {
           categoryId: c.categoryId,
@@ -8362,9 +8462,9 @@
     applyClosedYearLock(slot, '#btnCloseVendorBox');
     var delBtn = document.getElementById('btnDeleteVendor');
     if (delBtn) {
-      delBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm('집행처 [' + v.name + ']를 삭제하시겠습니까?')) return;
+      delBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm('집행처 [' + v.name + ']를 삭제하시겠습니까?'))) return;
         setLoading(true, '집행처를 삭제하는 중...');
         callGasApi('apiDeleteVendor', v.vendorId)
           .then(function () { invalidateFinanceCache('MASTER_CHANGED'); showToast('집행처가 삭제되었습니다.'); slot.innerHTML = ''; loadVendorsList(); })
@@ -8373,9 +8473,9 @@
       });
     }
 
-    document.getElementById('vendorManageForm').addEventListener('submit', function (e) {
+    document.getElementById('vendorManageForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       setLoading(true, '집행처 정보를 저장하는 중...');
       callGasApi('apiSaveVendor', {
         vendorId: v.vendorId,
@@ -8558,9 +8658,9 @@
       });
     }
     if (cutoffSaveBtn && cutoffSel) {
-      cutoffSaveBtn.addEventListener('click', function () {
+      cutoffSaveBtn.addEventListener('click', async function () {
         if (isClosedFiscalYear()) return;
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         var nextDay = parseInt(cutoffSel.value, 10);
         setLoading(true, '헌금기준날짜 셋팅을 저장하는 중...');
         callGasApi('apiSaveOfferingBaseCutoffDay', nextDay)
@@ -8584,13 +8684,13 @@
 
     var toggleBtn = document.getElementById('btnToggleCurrentYearClose');
     if (toggleBtn) {
-      toggleBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      toggleBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
         var nextSt = toggleBtn.getAttribute('data-next-status');
         var confirmMsg = nextSt === 'CLOSED'
           ? (yr + ' 회계연도를 마감(조회 전용) 처리하시겠습니까?\n마감 후에는 헌금/지출/수표/기준정보의 모든 입력·수정이 차단됩니다.')
           : (yr + ' 회계연도의 마감을 해제하고 다시 입력·수정이 가능하도록 열겠습니까?');
-        if (!confirm(confirmMsg)) return;
+        if (!(await showAppConfirm(confirmMsg))) return;
         setLoading(true, '회계연도 상태를 변경하는 중...');
         callGasApi('apiToggleCurrentFiscalYearStatus', nextSt)
           .then(function (res) {
@@ -8679,9 +8779,9 @@
     applyClosedYearLock(slot, '#btnCloseUserBox');
     var delBtn = document.getElementById('btnDeleteUser');
     if (delBtn) {
-      delBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('STANDARD')) return;
-        if (!confirm(labels.confirmDelete + '\n(' + u.email + ')')) return;
+      delBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await showAppConfirm(labels.confirmDelete + '\n(' + u.email + ')'))) return;
         setLoading(true, '사용자를 삭제하는 중...');
         callGasApi('apiDeleteUser', u.email)
           .then(function () { invalidateFinanceCache('USERS_CHANGED'); showToast('사용자가 삭제되었습니다.'); slot.innerHTML = ''; loadRegisteredUsers(); })
@@ -8690,9 +8790,9 @@
       });
     }
 
-    document.getElementById('userAuthForm').addEventListener('submit', function (e) {
+    document.getElementById('userAuthForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('STANDARD')) return;
+      if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       setLoading(true, '사용자 권한을 시트에 저장하는 중...');
       callGasApi('apiSaveUser', {
         email: document.getElementById('uEmail').value,
@@ -9171,8 +9271,8 @@
   /**
    * 일괄/개별 발급 공통 실행 및 실패명단·관리자 이메일 결과 표시
    */
-  function executeBatchReceipts(mode, minAmount) {
-    if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+  async function executeBatchReceipts(mode, minAmount) {
+    if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
     var famNos = Object.keys(_rcFamilyChecked).filter(function (k) { return _rcFamilyChecked[k]; });
     var indNos = Object.keys(_rcIndivChecked).filter(function (k) { return _rcIndivChecked[k]; });
 
@@ -9263,8 +9363,8 @@
 
     document.getElementById('btnCloseRcHistBox').addEventListener('click', function () { slot.innerHTML = ''; });
     applyClosedYearLock(slot, '#btnCloseRcHistBox');
-    document.getElementById('btnSendReceiptEmail').addEventListener('click', function () {
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+    document.getElementById('btnSendReceiptEmail').addEventListener('click', async function () {
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       setLoading(true, 'PDF 영수증을 이메일로 발송하는 중...');
       callGasApi('apiSendCraReceiptEmail', h.receiptNo)
         .then(function (res) {
@@ -9371,8 +9471,8 @@
     }
     applyClosedYearLock(document.getElementById('appMain'));
 
-    document.getElementById('btnRunImmediateBackup').addEventListener('click', function () {
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+    document.getElementById('btnRunImmediateBackup').addEventListener('click', async function () {
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       setLoading(true, '헌금·지출 원장을 BackupFiles 폴더에 백업하는 중...');
       callGasApi('apiRunImmediateBackup')
         .then(function (res) {
@@ -9397,8 +9497,8 @@
         .finally(function () { setLoading(false); });
     });
 
-    document.getElementById('btnToggleMonthlyBackup').addEventListener('click', function () {
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+    document.getElementById('btnToggleMonthlyBackup').addEventListener('click', async function () {
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       var btn = document.getElementById('btnToggleMonthlyBackup');
       var curEnabled = btn && btn.getAttribute('data-enabled') === '1';
       setLoading(true, '월간 자동 백업 트리거를 설정하는 중...');
@@ -9423,9 +9523,9 @@
       };
     }
 
-    document.getElementById('financialReportForm').addEventListener('submit', function (e) {
+    document.getElementById('financialReportForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       setLoading(true, 'Google Sheets 재정보고서 템플릿을 생성하는 중입니다...');
       callGasApi('apiGenerateFinancialReport', getReportFormPayload())
         .then(function (snap) {
@@ -9578,8 +9678,8 @@
     scrollToElementWithOffset(slot);
   }
 
-  function exportReportPdfFlow(payload) {
-    if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+  async function exportReportPdfFlow(payload) {
+    if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
     setLoading(true, 'Google Sheets 재정보고서를 PDF로 변환하는 중...');
     callGasApi('apiExportFinancialReportPdf', payload)
       .then(function (res) {
@@ -9598,8 +9698,8 @@
       .finally(function () { setLoading(false); });
   }
 
-  function sendReportPdfFlow(payload) {
-    if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+  async function sendReportPdfFlow(payload) {
+    if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
     setLoading(true, '재정보고서 PDF를 생성해 재정운영(및 교회관리 CC) 이메일로 발송하는 중...');
     callGasApi('apiSendFinancialReportPdf', payload)
       .then(function (res) {
@@ -9885,7 +9985,7 @@
         paintRootCard();
       });
 
-      document.getElementById('btnSaveRootAdmins').addEventListener('click', function () {
+      document.getElementById('btnSaveRootAdmins').addEventListener('click', async function () {
         var nextChurch = String((document.getElementById('sysChurchRootEmail').value || '')).trim().toLowerCase();
         if (nextChurch && nextChurch.indexOf('@') === -1) {
           showToast('올바른 교회관리(Root) 이메일을 입력해 주세요.');
@@ -9895,7 +9995,7 @@
           showToast('최소 1명 이상의 Root 관리자가 필요합니다.');
           return;
         }
-        if (!confirm('교회관리(Root) 및 앱관리(Root) 설정을 저장하시겠습니까?')) return;
+        if (!(await showAppConfirm('교회관리(Root) 및 앱관리(Root) 설정을 저장하시겠습니까?'))) return;
 
         setLoading(true, 'Root 관리자 설정을 저장하는 중...');
         callGasApi('apiSaveRootAdminAccounts', AppState.adminPin, {
@@ -9989,8 +10089,8 @@
 
     var disableBtn = document.getElementById('btnDisableAppLock');
     if (disableBtn) {
-      disableBtn.addEventListener('click', function () {
-        if (!confirm('앱 로그인·잠금암호를 초기 기본값(1111)으로 복원하시겠습니까?\n복원 시 활성 사용자 전원에게 안내 이메일이 발송됩니다.')) return;
+      disableBtn.addEventListener('click', async function () {
+        if (!(await showAppConfirm('앱 로그인·잠금암호를 초기 기본값(1111)으로 복원하시겠습니까?\n복원 시 활성 사용자 전원에게 안내 이메일이 발송됩니다.'))) return;
         setLoading(true, '기본 잠금암호(1111)로 복원하고 이메일을 발송하는 중...');
         callGasApi('apiSaveAppLockPin', AppState.adminPin, '')
           .then(function (res) {
@@ -10126,13 +10226,13 @@
     }
     var repForm = document.getElementById('replaceSingleSheetForm');
     if (repForm) {
-      repForm.addEventListener('submit', function (evt) {
+      repForm.addEventListener('submit', async function (evt) {
         evt.preventDefault();
         var k = repTargetEl.value;
         var newVal = document.getElementById('repSheetNewId').value.trim();
         if (!newVal) { showToast('새 시트 ID 또는 URL을 입력해 주세요.'); return; }
         var labelTxt = repTargetEl.options[repTargetEl.selectedIndex].text;
-        if (!confirm(st.currentYear + '년 [' + labelTxt + ']를 입력하신 시트로 교체하시겠습니까?')) return;
+        if (!(await showAppConfirm(st.currentYear + '년 [' + labelTxt + ']를 입력하신 시트로 교체하시겠습니까?'))) return;
         var ys = { fiscalYear: st.currentYear };
         ys[k] = newVal;
         setLoading(true, '시트 연결을 검증하고 교체하는 중...');
@@ -10159,11 +10259,11 @@
       });
     });
 
-    document.getElementById('activeFolderConnectForm').addEventListener('submit', function (e) {
+    document.getElementById('activeFolderConnectForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var yr = afYearEl.value.trim();
       var srcId = document.getElementById('afSourceFolderId').value.trim();
-      if (!confirm(yr + '년 Active Folder를 연결하시겠습니까?\n(AppSheet 폴더인 경우 원본은 수정하지 않고 Oikonomia 표준 변환본을 자동 생성합니다.)')) return;
+      if (!(await showAppConfirm(yr + '년 Active Folder를 연결하시겠습니까?\n(AppSheet 폴더인 경우 원본은 수정하지 않고 Oikonomia 표준 변환본을 자동 생성합니다.)'))) return;
 
       setLoading(true, yr + '년 Active Folder 분석 및 데이터 변환·연결 중입니다... (데이터량에 따라 15~40초 소요)');
       callGasApi('apiConnectActiveFolder', AppState.adminPin, {
@@ -10268,9 +10368,9 @@
     });
 
     body.querySelectorAll('[data-yr-default]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', async function () {
         var yr = btn.getAttribute('data-yr-default');
-        if (!confirm(yr + '년을 모든 사용자의 기본 시작(Active) 연도로 지정하시겠습니까?')) return;
+        if (!(await showAppConfirm(yr + '년을 모든 사용자의 기본 시작(Active) 연도로 지정하시겠습니까?'))) return;
         setLoading(true, '기본 Active 연도를 변경하는 중...');
         callGasApi('apiSaveSystemSettings', AppState.adminPin, { activeYear: yr })
           .then(function (res) {
@@ -10299,13 +10399,13 @@
     });
 
     body.querySelectorAll('[data-yr-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', async function () {
         var yr = btn.getAttribute('data-yr-toggle');
         var nextSt = btn.getAttribute('data-yr-next');
         var confirmMsg = nextSt === 'CLOSED'
           ? (yr + ' 회계연도를 마감(조회 전용) 처리하시겠습니까?\n마감 후에는 헌금/지출/수표/기준정보의 모든 입력·수정이 차단됩니다.')
           : (yr + ' 회계연도의 마감을 해제하고 다시 입력·수정이 가능하도록 열겠습니까?');
-        if (!confirm(confirmMsg)) return;
+        if (!(await showAppConfirm(confirmMsg))) return;
         setLoading(true, '회계연도 상태를 변경하는 중...');
         callGasApi('apiSetFiscalYearStatus', AppState.adminPin, yr, nextSt)
           .then(function (res) {
@@ -10449,11 +10549,11 @@
       });
     });
 
-    document.getElementById('newYearRolloverForm').addEventListener('submit', function (e) {
+    document.getElementById('newYearRolloverForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var newYear = document.getElementById('nyYear').value.trim();
       var folderId = document.getElementById('nyFolderId').value.trim();
-      if (!confirm(newYear + ' 회계연도 폴더·시트·템플릿을 자동 복사하고 새 연도를 개설하시겠습니까?')) return;
+      if (!(await showAppConfirm(newYear + ' 회계연도 폴더·시트·템플릿을 자동 복사하고 새 연도를 개설하시겠습니까?'))) return;
 
       setLoading(true, newYear + ' 회계연도 템플릿 복사 및 기준정보 이월 중입니다... (약 15~30초 소요)');
       callGasApi('apiCreateNewFiscalYear', AppState.adminPin, {
@@ -10829,10 +10929,10 @@
       updatePayrollLiveCalc();
     });
 
-    document.getElementById('payrollRunForm').addEventListener('submit', function (e) {
+    document.getElementById('payrollRunForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (isClosedFiscalYear()) return;
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       var found = activeEmps.find(function (em) { return em.employeeId === empSel.value; });
       if (!found) { showToast('직원을 선택해 주세요.'); return; }
       setLoading(true, '급여지출 확정, 지출원장 등록 및 Pay Stub 발송 처리 중...');
@@ -10929,8 +11029,8 @@
 
     var pdfBtn = document.getElementById('btnMakePayStub');
     if (pdfBtn) {
-      pdfBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      pdfBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
         setLoading(true, 'Pay Stub을 불러오는 중...');
         callGasApi('apiGeneratePayStubPdf', r.payrollId, false)
           .then(function (res) {
@@ -10976,9 +11076,9 @@
 
     var mailBtn = document.getElementById('btnEmailPayStub');
     if (mailBtn) {
-      mailBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
-        if (!confirm(r.employeeName + '님의 이메일로 Pay Stub PDF를 발송하시겠습니까?')) return;
+      mailBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
+        if (!(await showAppConfirm(r.employeeName + '님의 이메일로 Pay Stub PDF를 발송하시겠습니까?'))) return;
         setLoading(true, 'Pay Stub PDF 생성 및 이메일 발송 중...');
         callGasApi('apiGeneratePayStubPdf', r.payrollId, true)
           .then(function (res) {
@@ -11298,10 +11398,10 @@
     monthInput.addEventListener('change', refreshCraMonthSummary);
     refreshCraMonthSummary();
 
-    document.getElementById('craRemitForm').addEventListener('submit', function (e) {
+    document.getElementById('craRemitForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (isClosedFiscalYear()) return;
-      if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
       var isSpecialAdj = Boolean(document.getElementById('craSpecialCheck') && document.getElementById('craSpecialCheck').checked);
       var spAmtRaw = document.getElementById('craSpecialAmount') ? String(document.getElementById('craSpecialAmount').value || '').replace(/,/g, '').trim() : '';
       var spAmtNum = Number(spAmtRaw || 0);
@@ -11584,8 +11684,8 @@
 
     var issueBtn = document.getElementById('btnIssueT4Slips');
     if (issueBtn) {
-      issueBtn.addEventListener('click', function () {
-        if (!confirmPastFiscalYearAction('POST_YEAR_GRACE')) return;
+      issueBtn.addEventListener('click', async function () {
+        if (!(await confirmPastFiscalYearAction('POST_YEAR_GRACE'))) return;
         var selectedIds = [];
         document.querySelectorAll('.t4-emp-chk:checked').forEach(function (cb) {
           if (cb.value) selectedIds.push(cb.value);
@@ -11599,7 +11699,7 @@
           '- 저장 폴더: 15Payroll\n' +
           '- 직원 본인 이메일 발송: ' + (sendToEmployees ? '예' : '아니오') + '\n' +
           '- 재정운영자 이메일: 자동 동시 발송';
-        if (!confirm(confirmMsg)) return;
+        if (!(await showAppConfirm(confirmMsg))) return;
 
         setLoading(true, 'T4 PDF 생성·15Payroll 저장 및 이메일 발송 중...');
         callGasApi('apiIssueT4Slips', {
@@ -11685,8 +11785,8 @@
               triggerBase64PdfDownload(res.pdfBase64, res.fileName);
               showToast('T4 Summary PDF를 다운로드했습니다.');
             });
-            document.getElementById('btnT4SumEmail').addEventListener('click', function () {
-              if (!confirm(res.taxYear + '년 T4 Summary PDF를 재정운영 및 교회관리(CC) 이메일로 발송하시겠습니까?')) return;
+            document.getElementById('btnT4SumEmail').addEventListener('click', async function () {
+              if (!(await showAppConfirm(res.taxYear + '년 T4 Summary PDF를 재정운영 및 교회관리(CC) 이메일로 발송하시겠습니까?'))) return;
               setLoading(true, 'T4 Summary 이메일 발송 중...');
               callGasApi('apiGenerateT4Summary', taxYear, true)
                 .then(function (mailRes) {
@@ -11855,9 +11955,9 @@
 
       var delBtn = document.getElementById('btnDeleteEmp');
       if (delBtn) {
-        delBtn.addEventListener('click', function () {
-          if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
-          if (!confirm('직원 [' + e.name + '] 정보를 삭제하시겠습니까?')) return;
+        delBtn.addEventListener('click', async function () {
+          if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
+          if (!(await showAppConfirm('직원 [' + e.name + '] 정보를 삭제하시겠습니까?'))) return;
           setLoading(true, '직원 정보를 삭제하는 중...');
           callGasApi('apiDeletePayrollEmployee', e.employeeId)
             .then(function () { showToast('직원 정보가 삭제되었습니다.'); renderPayrollView(true); })
@@ -11866,10 +11966,10 @@
         });
       }
 
-      document.getElementById('payrollEmpForm').addEventListener('submit', function (evt) {
+      document.getElementById('payrollEmpForm').addEventListener('submit', async function (evt) {
         evt.preventDefault();
         if (isClosedFiscalYear()) return;
-        if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+        if (!(await confirmPastFiscalYearAction('EXTENDED_1Y'))) return;
         setLoading(true, '직원 정보를 저장하는 중...');
         callGasApi('apiSavePayrollEmployee', {
           employeeId: e.employeeId,
