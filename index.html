@@ -3387,7 +3387,7 @@
 
   function closeAllFloatingPopups() {
     try {
-      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #t4SummaryOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
+      document.querySelectorAll('.dash-summary-overlay, .t4-summary-overlay, .help-modal-overlay, #pageHelpOverlay, #dashSummaryOverlay, #t4DetailOverlay, #t4SummaryOverlay, #payStubPreviewOverlay, #craDetailOverlay, #craHistOverlay').forEach(function (el) {
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
       var craHost = document.getElementById('craModalHost');
@@ -5298,48 +5298,53 @@
           '<li><strong>[초기셋팅 필수] 헌금기준날짜 셋팅 (<code>사용자.회계마감</code>):</strong> 앱 운영 시작 시 교회 정산 기준에 맞춰 <strong>[주일 지난 후 (월~토)요일 까지]</strong>를 설정·저장하세요. 초기 기본값은 <strong>월요일</strong>입니다.</li>' +
           '<li><strong>헌금영수증발급 (CRA):</strong> 과세연도 조회 → 가족 합산 대표자 <strong>가족발급</strong> 또는 <strong>개인발급</strong> 체크 → <strong>개별발급</strong> 또는 <strong>전체발급</strong> 실행. (모든 발송 메일은 교회관리에 자동 CC됩니다.)</li>' +
           '<li><strong>재정보고서.백업:</strong> 상단에서 ① <strong>템플릿 기반 보고서 생성</strong> → ② 5개 섹션 확인 → ③ <strong>최종 PDF 다운로드</strong> 또는 <strong>재정운영에게 발송</strong>(교회관리 CC). 하단에서 <strong>데이터 즉시 백업</strong> 및 <strong>월간 자동 백업</strong>을 관리합니다.</li>' +
-          '<li><strong>사용자.회계마감:</strong> <strong>회계년도 마감</strong>, <strong>헌금기준날짜 셋팅</strong>, <strong>사용자관리</strong>(재정운영·재정위원·재정확인 등록·수정)를 관리합니다. (교회관리·앱관리 Root 계정은 Admin 설정 전용)</li>' +
+          '<li><strong>사용자.회계마감:</strong> <strong>회계년도 마감</strong>, <strong>헌금기준날짜 셋팅</strong>, <strong>사용자관리</strong>(재정운영·재정위원·재정확인 등록·수정)를 관리합니다.</li>' +
           '<li><strong>세금.Payroll (급여 · CRA 납부 · T4 · T4 Summary):</strong> <code>CC급여세금</code> 시트와 <code>15Payroll</code> 폴더를 자동 연결해 4개 탭을 운영합니다.<br>' +
-            '· <strong>직원관리:</strong> 헌금자명단 검색으로 영문성명·주소·이메일을 자동 불러오고, SIN(9자리) 및 CRA PDOC 기준 고정 급여·주거수당·소득세·본인/교회 CPP·EI를 설정합니다.<br>' +
-            '· <strong>급여지출:</strong> 직원 선택 후 확정 시 <code>지출기록원장</code>에 실수령액(Net) 자동 등록 + 표준 영문 <strong>Pay Stub PDF</strong> 생성(<code>15Payroll</code> 저장) 및 이메일 발송(직원 + 재정운영/교회관리 CC).<br>' +
-            '· <strong>CRA 납부:</strong> 직원별 본인/교회 세금 합계를 자동 집계하며, 필요 시 <strong>조정액(+/-)</strong>으로 최종납부액을 맞춰 완료 처리 시 <code>지출기록원장</code>에 자동 등록됩니다.<br>' +
-            '· <strong>T4 발급:</strong> 오늘까지 확정된 급여를 직원별 자동 합산해 리스트 행 클릭 시 Box 10~54 항목을 미리 확인하고, <strong>T4발급 시행</strong> 시 CRA 공식 양식(Copy 2+3) PDF를 <code>15Payroll</code>에 저장·발송(본인 체크 시 + 재정운영/교회관리 CC)합니다.<br>' +
-            '· <strong>T4 Summary:</strong> 하단 <strong>T4 Summary 보기</strong>에서 연간 총급여·공제·고용주 부담액(Box 80)과 CRA 납부 합계(Box 82) 및 차액(Box 84/86)을 CRA 공식 <code>T4 SUM</code> 양식으로 확인·다운로드·이메일 발송한 뒤, <strong>2월 말까지</strong> 하단 <strong>CRA 공식 문서 바로가기 ↗</strong>를 통해 직접 제출합니다.</li>' +
-          '<li><strong>구글 드라이브 폴더·시트 2자리 코드 인식 규칙:</strong><br>' +
+            '· <strong>직원관리:</strong> 헌금자명단 검색으로 영문성명·주소·이메일을 자동 불러오고, SIN(9자리·끝 4자리 표시) 및 CRA PDOC 기준 고정 급여·주거수당·소득세·본인/교회 CPP·EI를 설정합니다.<br>' +
+            '· <strong>급여지출:</strong> 직원 선택 후 확정 시 <code>지출기록원장</code>에 실수령액(Net) 자동 등록 + 표준 영문 <strong>Pay Stub PDF</strong> 생성(<code>15Payroll</code> 저장) 및 이메일 발송(직원 + 재정운영/교회관리 CC). 리스트 클릭 시 <strong>Pay Stub 보기</strong> 팝업으로 확인·다운로드할 수 있습니다.<br>' +
+            '· <strong>CRA 납부:</strong> 직원별 본인/교회 세금 합계를 자동 집계하며, 필요 시 <strong>조정액(+/-)</strong>으로 최종납부액을 맞추거나 좌측 <strong>CRA 별도 조정 납부</strong>(전년도 정산·벌금 등) 체크로 별도 금액을 납부·지출 등록할 수 있습니다.<br>' +
+            '· <strong>T4 발급:</strong> 확정 급여를 직원별 자동 합산해 행 클릭 시 Box 10~54 항목을 미리 확인하고, <strong>T4발급 시행</strong> 시 CRA 공식 양식(Copy 2+3) PDF를 <code>15Payroll</code>에 저장·발송(본인 선택 + 재정운영/교회관리 CC)합니다.<br>' +
+            '· <strong>T4 Summary:</strong> 하단 <strong>T4 Summary 보기</strong>에서 Box 88·14·16·27·18·19·22·80·82·84/86 정산표를 확인·다운로드·이메일 발송한 뒤, <strong>2월 말까지</strong> <strong>CRA 공식 문서 바로가기 ↗</strong>를 통해 직접 제출합니다. (비-1월 회계연도는 전년도 <code>FC</code> 급여시트를 자동 합산)</li>' +
+          '<li><strong>구글 드라이브 폴더 · 시트 · 템플릿 2자리 코드 인식 규칙:</strong><br>' +
             '· <strong>하위 폴더:</strong> <code>11</code> DataBackUp · <code>12</code> CRAReceipts · <code>13</code> ExpenseReceipts · <code>14</code> Contents · <code>15</code> Payroll<br>' +
-            '· <strong>스프레드시트:</strong> <code>AA</code> 헌금기록 · <code>BB</code> 지출기록 · <code>CC</code> 급여세금</li>' +
+            '· <strong>당해 시트:</strong> <code>AA</code> 헌금기록 · <code>BB</code> 지출기록 · <code>CC</code> 급여세금<br>' +
+            '· <strong>전년도(Former) 시트 (비-1월 회계연도용):</strong> <code>FA</code> 전년도 헌금기록 · <code>FB</code> 전년도 지출기록 · <code>FC</code> 전년도 급여세금<br>' +
+            '· <strong>템플릿 문서:</strong> <code>14Contents</code> 폴더 내 <code>TP</code>로 시작하는 문서 (예: <code>TP헌금영수증_Template원본</code>)</li>' +
         '</ul>' +
       '</section>' +
 
       // 3-4. 교회관리 · 앱관리
       '<section class="manual-sec" data-manual-sec="role-super">' +
-        '<div class="manual-role-head" style="background:#7d2e46;">④ 교회관리 · 앱관리 (전체 권한 · 연도/새회기 · 잠금암호 · Root 관리 · 시스템 총괄)</div>' +
+        '<div class="manual-role-head" style="background:#7d2e46;">④ 교회관리 · 앱관리 (전체 권한 · 연도/새회기 · 잠금암호 · 시스템 총괄)</div>' +
         '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 전 메뉴 + <strong>사용자.회계마감(전 등급)</strong> + <strong>Admin 설정</strong> (Admin PIN 2차 인증)</p>' +
         MANUAL_PAGE_HELP.systemAdmin.mockHtml +
         '<ul class="manual-list">' +
-          '<li><strong>교회관리 (Root · 본 DB 소유 계정):</strong> Admin 설정의 모든 변경·마감·백업·사용자 변경 알림을 자동 수신하며, 교인·직원에게 발송되는 모든 이메일(재정보고서·PayStub·T4·헌금영수증)에 자동 CC됩니다.</li>' +
-          '<li><strong>앱관리 (Root · Config 기본 관리자):</strong> Admin 설정 전체 접근 및 Admin 작업 알림·잠금암호 변경 알림을 수신하며, 일상 재정 발급 메일(영수증·PayStub·T4 등)에서는 제외됩니다.</li>' +
-          '<li><strong>🔑 잠금암호 &amp; 👑 Root 관리:</strong> <code>Admin 설정</code> 상단에서 전 사용자 공용 4자리 잠금암호 변경(전 사용자 자동 안내) 및 <code>교회관리(Root)</code>·<code>앱관리(Root)</code> 계정 변경·삭제를 수행합니다.</li>' +
-          '<li><strong>연도 관리 · 새회기 · Active Folder:</strong> 멀티연도 전환·마감, Active Folder 연결, 선택 시트 교체, 새회기 개설 및 시스템 연결 진단을 수행합니다.</li>' +
+          '<li><strong>교회관리 (본 DB 소유 계정):</strong> Admin 설정의 모든 변경·마감·백업·사용자 변경 알림을 자동 수신하며, 교인·직원에게 발송되는 모든 이메일(재정보고서·PayStub·T4·헌금영수증)에 자동 CC됩니다.</li>' +
+          '<li><strong>앱관리 (시스템 관리자):</strong> Admin 설정 전체 접근 및 Admin 작업 알림·잠금암호 변경 알림을 수신하며, 일상 재정 발급 메일(영수증·PayStub·T4 등)에서는 제외됩니다.</li>' +
+          '<li><strong>🔑 잠금암호 설정:</strong> <code>Admin 설정</code> 상단 좌측 <strong>🔑 잠금암호</strong>에서 전 사용자 공용 4자리 로그인·잠금 암호를 변경합니다. (변경 시 등록된 활성 사용자 전원에게 자동 이메일 안내)</li>' +
+          '<li><strong>연도 관리 · 새회기 · Active Folder · 시트 점검:</strong> 멀티연도 전환·마감, Active Folder 연결(<code>AA/BB/CC</code> · <code>FA/FB/FC</code> · <code>11~15</code> · <code>TP</code> 자동 인식), 선택 시트 교체, 새회기 개설 및 <strong>시스템 설정 · 진단</strong> 상단의 11개 시트 탭·헤더 점검/초기화를 수행합니다.</li>' +
         '</ul>' +
       '</section>' +
 
       // 4. 부록: 구글 드라이브 초보자용 관리자 가이드
       '<section class="manual-sec" data-manual-sec="appendix-drive">' +
         '<h3 class="manual-sec-title">4. [부록] 구글 드라이브 초보자용 관리자 가이드</h3>' +
-        '<p class="card-subtitle" style="margin-bottom:8px;">구글 드라이브가 처음인 관리자도 그대로 따라 할 수 있도록 폴더 구조와 ID 찾는 법을 정리했습니다.</p>' +
+        '<p class="card-subtitle" style="margin-bottom:8px;">구글 드라이브가 처음인 관리자도 그대로 따라 할 수 있도록 폴더·시트·템플릿 코드 구조와 ID 찾는 법을 정리했습니다.</p>' +
 
-        '<div style="font-weight:700; font-size:12px; margin:6px 0 4px; color:var(--theme-primary);">① 연도별 구글 드라이브 폴더 구조</div>' +
+        '<div style="font-weight:700; font-size:12px; margin:6px 0 4px; color:var(--theme-primary);">① 연도별 구글 드라이브 폴더 · 시트 · 템플릿 표준 구조</div>' +
         '<div class="manual-drive-box">' +
           '📁 <strong>2026_Oikonomia (메인 폴더)</strong><br>' +
-          '&nbsp;&nbsp;├─ 📊 <strong>[AA] 헌금기록 시트</strong> (헌금기록원장 · 헌금자명단 · 헌금항목 · 사용자이메일 · 헌금영수증발급)<br>' +
-          '&nbsp;&nbsp;├─ 📊 <strong>[BB] 지출기록 시트</strong> (지출기록원장 · 지출항목 · 집행처목록 · 수표발급관리 · 재정보고서 · 시재 관리)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[AA] 헌금기록 시트</strong> (당해 연도 헌금기록원장 · 헌금자명단 · 헌금항목 · 사용자이메일 · 헌금영수증발급)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[BB] 지출기록 시트</strong> (당해 연도 지출기록원장 · 지출항목 · 집행처목록 · 수표발급관리 · 재정보고서 · 시재 관리)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[CC] 급여세금 시트</strong> (당해 연도 직원정보 · 급여지급원장 · CRA납부관리)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[FA / FB / FC] 전년도(Former) 시트</strong> (비-1월 회계연도에서 전년도 1~2월 CRA 영수증·T4 합산 시 사용)<br>' +
           '&nbsp;&nbsp;├─ 📁 <strong>[11] DataBackUp</strong> (즉시/월간 백업 파일 자동 저장)<br>' +
           '&nbsp;&nbsp;├─ 📁 <strong>[12] CRAReceipts</strong> (발급된 헌금영수증 PDF 자동 저장)<br>' +
           '&nbsp;&nbsp;├─ 📁 <strong>[13] ExpenseReceipts</strong> (카메라로 찍은 지출 전자영수증 사진 자동 저장)<br>' +
-          '&nbsp;&nbsp;└─ 📁 <strong>[14] Contents</strong> (템플릿, 이미지 등 시스템 운영에 필요한 파일들을 보관하는 폴더)<br>' +
-          '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ 📄 <strong>CRA 영수증 템플릿</strong> (Google Docs 문서 — 교회명·CRA 번호·서명 이미지 수정 가능)<br>' +
-          '&nbsp;&nbsp;<span style="color:var(--text-muted); font-size:11px;">※ 앞 2자리 코드(<code>AA/BB/CC</code>, <code>11~15</code>)를 붙이면 뒤 철자가 달라도 1순위로 자동 인식되며, 기존 이름도 그대로 호환됩니다.</span>' +
+          '&nbsp;&nbsp;├─ 📁 <strong>[14] Contents</strong> (템플릿, 이미지 등 시스템 운영 파일 보관)<br>' +
+          '&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└─ 📄 <strong>[TP] 헌금영수증 템플릿</strong> (예: <code>TP헌금영수증_Template원본</code> — 교회명·주소·CRA 번호 자동 인식)<br>' +
+          '&nbsp;&nbsp;└─ 📁 <strong>[15] Payroll</strong> (발급된 Pay Stub · T4 · T4 Summary PDF 자동 저장)<br>' +
+          '&nbsp;&nbsp;<span style="color:var(--text-muted); font-size:11px;">※ 앞 2자리 코드(<code>AA/BB/CC</code>, <code>FA/FB/FC</code>, <code>11~15</code>, <code>TP</code>)를 붙이면 뒤 철자가 달라도 1순위로 자동 인식되며, 기존 이름도 그대로 호환됩니다.</span>' +
         '</div>' +
 
         '<div style="font-weight:700; font-size:12px; margin:10px 0 4px; color:var(--theme-primary);">② 폴더 ID 찾는 법 (새회기 설정 · 템플릿 등록 시 필요)</div>' +
@@ -9655,19 +9660,10 @@
           '</form>' +
           '<div class="login-notice-box">' +
             '※ Admin PIN은 5회 연속 오류 시 5분간 자동 잠금됩니다.<br>' +
-            '※ 최초 설정: Apps Script 프로젝트 설정 &gt; 스크립트 속성에 <code>ADMIN_PIN</code>을 등록해 주세요.' +
-          '</div>' +
-          '<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border-color);">' +
-            '<button type="button" class="btn btn-soft-init btn-block" id="btnInitSheets"' + (isClosedFiscalYear() ? ' disabled' : '') + '>' + escapeHtml(uLabels.initSheetsBtn || '11개 시트 탭·헤더 점검/초기화') + '</button>' +
-            '<p class="card-subtitle" style="margin-top:6px; text-align:center;">연도 설정 및 Active 연도 등 설정이 바뀐 경우 시트 탭과 헤더를 초기화하고 시작하세요.</p>' +
+            '※ Admin PIN은 GAS Property에서 설정됩니다. 앱관리자에게 문의하세요.' +
           '</div>' +
         '</div>' +
       '</div>';
-
-    var initBtn = document.getElementById('btnInitSheets');
-    if (initBtn) {
-      initBtn.addEventListener('click', handleInitializeSheets);
-    }
 
     var inputEl = document.getElementById('adminPinInput');
     if (inputEl) {
@@ -9747,10 +9743,11 @@
     ];
     var tabBtns = tabDefs.map(function (t) {
       return '<button type="button" class="method-chip ' + (_sysAdminTab === t.key ? 'is-active' : '') + '" data-sys-tab="' + t.key + '">' + escapeHtml(t.label) + '</button>';
-    }).join('');
+    }).join('') + (isSuperAdmin
+      ? '<button type="button" class="method-chip ' + (_sysAdminTab === 'rootAdmins' ? 'is-active' : '') + '" id="btnOpenRootAdminsTab" style="opacity:0.5;">Root 관리</button>'
+      : '');
     var appLockBtnHtml = isSuperAdmin
-      ? '<button type="button" class="btn ' + (_sysAdminTab === 'appLock' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenAppLockTab">🔑 잠금암호</button>' +
-        '<button type="button" class="btn ' + (_sysAdminTab === 'rootAdmins' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenRootAdminsTab">👑 Root 관리</button>'
+      ? '<button type="button" class="btn ' + (_sysAdminTab === 'appLock' ? 'btn-primary' : 'btn-outline') + ' btn-sm" id="btnOpenAppLockTab">🔑 잠금암호</button>'
       : '';
 
     document.getElementById('appMain').innerHTML =
@@ -9773,9 +9770,19 @@
     }
     var rootAdminsTabBtn = document.getElementById('btnOpenRootAdminsTab');
     if (rootAdminsTabBtn) {
+      var _rootTapCount = 0;
+      var _rootTapTimer = null;
       rootAdminsTabBtn.addEventListener('click', function () {
-        _sysAdminTab = 'rootAdmins';
-        paintSystemAdminPanel();
+        if (_sysAdminTab === 'rootAdmins') return;
+        _rootTapCount += 1;
+        if (_rootTapTimer) clearTimeout(_rootTapTimer);
+        if (_rootTapCount >= 5) {
+          _rootTapCount = 0;
+          _sysAdminTab = 'rootAdmins';
+          paintSystemAdminPanel();
+        } else {
+          _rootTapTimer = setTimeout(function () { _rootTapCount = 0; }, 3500);
+        }
       });
     }
 
@@ -10522,23 +10529,18 @@
       }).join('') + '</div>';
     }
 
+    var uLabels = getLabels().userAdmin || {};
     body.innerHTML =
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
-          '<div><h3 class="card-title">마스터 템플릿 폴더 설정</h3><p class="card-subtitle">새해 자동 복사 시 원본으로 사용할 <code>Oikonomia_Template</code> 폴더 ID 또는 URL</p></div>' +
+          '<div><h3 class="card-title">시트 탭 · 헤더 점검 / 초기화</h3><p class="card-subtitle">연도 설정 및 Active 폴더가 바뀐 경우 11개 시트 탭과 헤더를 점검·초기화합니다.</p></div>' +
         '</div>' +
-        '<form id="tplRootForm">' +
-          '<div class="form-row form-row-tight">' +
-            '<label class="form-label" for="sysTplRootId">TEMPLATE_ROOT_FOLDER_ID</label>' +
-            '<input type="text" id="sysTplRootId" class="form-control" value="' + escapeHtml((st.templateRoot && st.templateRoot.id) || '') + '" placeholder="드라이브 폴더 URL 또는 ID 붙여넣기">' +
-          '</div>' +
-          '<button type="submit" class="btn btn-primary btn-sm">템플릿 폴더 ID 저장</button>' +
-        '</form>' +
+        '<button type="button" class="btn btn-soft-init btn-block" id="btnInitSheets"' + (isClosedFiscalYear() ? ' disabled' : '') + '>' + escapeHtml(uLabels.initSheetsBtn || '11개 시트 탭·헤더 점검/초기화') + '</button>' +
       '</div>' +
 
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
-          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 환경설정 수정</h3><p class="card-subtitle">저장 시 코드 재배포 없이 즉시 ScriptProperties에 반영됩니다.</p></div>' +
+          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 환경설정 수정</h3><p class="card-subtitle">저장 시 코드 재배포 없이 즉시 ScriptProperties에 반영됩니다. (영수증 템플릿은 <code>14Contents</code> 내 <code>TP</code> 시작 문서 자동 인식)</p></div>' +
         '</div>' +
         '<form id="curYearSettingsForm">' +
           '<div class="grid-2-always">' +
@@ -10554,8 +10556,8 @@
             '<div class="form-row form-row-tight"><label class="form-label" for="sysCurBank">기초 은행시재</label><input type="text" inputmode="decimal" id="sysCurBank" class="form-control" value="' + escapeHtml(formatAmount(curEntry.openingBankBalance || 0)) + '"></div>' +
           '</div>' +
           '<div class="form-row form-row-tight muted-optional-row">' +
-            '<label class="form-label" for="sysPrevInId">CRA용 전년도 헌금시트 ID (선택 · 중간회기에서 전년도 등록 기록이 없을 때만 입력)</label>' +
-            '<input type="text" id="sysPrevInId" class="form-control" value="' + escapeHtml(curEntry.prevYearIncomeSheetId || '') + '" placeholder="비워두면 중간회기 시 등록된 전년도 시트를 자동 연결합니다">' +
+            '<label class="form-label" for="sysPrevInId">CRA용 전년도 헌금시트 ID (선택 · <code>FA</code> 시트 자동 인식)</label>' +
+            '<input type="text" id="sysPrevInId" class="form-control" value="' + escapeHtml(curEntry.prevYearIncomeSheetId || '') + '" placeholder="비워두면 FA 전년도 시트를 자동 연결합니다">' +
           '</div>' +
           '<button type="submit" class="btn btn-primary btn-sm">현재 연도 설정 저장</button>' +
         '</form>' +
@@ -10563,7 +10565,7 @@
 
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
-          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 시트·폴더 연결 진단</h3><p class="card-subtitle">헌금/지출/급여(CC) 시트와 드라이브 폴더(15Payroll 포함)를 한 번에 점검합니다.</p></div>' +
+          '<div><h3 class="card-title">' + escapeHtml(st.currentYear) + '년 시트·폴더 연결 진단</h3><p class="card-subtitle">헌금(AA)/지출(BB)/급여(CC) 시트와 드라이브 폴더(11~15 · TP 템플릿 포함)를 한 번에 점검합니다.</p></div>' +
           '<button type="button" class="btn btn-outline btn-sm" id="btnRunDiagnostics">연결 상태 점검 실행</button>' +
         '</div>' +
         '<div class="alert-box" style="margin-bottom:8px; font-size:12px; word-break:break-all;">' +
@@ -10573,19 +10575,10 @@
         (diagHtml || '<p class="card-subtitle">우측 버튼을 눌러 현재 연도 연결 상태를 점검할 수 있습니다.</p>') +
       '</div>';
 
-    document.getElementById('tplRootForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      setLoading(true, '템플릿 폴더 ID를 검증하고 저장하는 중...');
-      callGasApi('apiSaveSystemSettings', AppState.adminPin, {
-        templateRootFolderId: document.getElementById('sysTplRootId').value.trim()
-      })
-        .then(function () {
-          showToast('템플릿 루트 폴더가 저장되었습니다.');
-          loadAndPaintSystemAdminPanel(false);
-        })
-        .catch(function (err) { showToast('저장 실패: ' + err.message); })
-        .finally(function () { setLoading(false); });
-    });
+    var initBtnInSettings = document.getElementById('btnInitSheets');
+    if (initBtnInSettings) {
+      initBtnInSettings.addEventListener('click', handleInitializeSheets);
+    }
 
     function parseFormattedAmt(val) {
       var n = Number(String(val === undefined || val === null ? '' : val).replace(/,/g, '').trim());
@@ -10768,14 +10761,14 @@
           '<div class="alert-box" id="prLiveCalcBox" style="margin:0 0 10px; font-size:12.5px; line-height:1.55;"></div>' +
           '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; font-size:12.5px; font-weight:600;">' +
             '<label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="prAutoExpense" checked> 지출기록원장에 실지급 Net 급여 자동 등록</label>' +
-            '<label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="prAutoEmailStub" checked> 확정 시 Pay Stub PDF 자동 생성 및 직원 이메일 발송</label>' +
+            '<label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="prAutoEmailStub" checked> 확정 시 Pay Stub PDF 자동 생성 및 직원 이메일로 발송</label>' +
           '</div>' +
           '<button type="submit" class="btn btn-primary btn-block">급여지출 확정 &amp; 저장</button>' +
         '</form>' +
       '</div>' +
       '<div id="payrollRecordDetailSlot"></div>' +
       '<div class="card">' +
-        '<div class="card-header" style="margin-bottom:8px;"><h3 class="card-title">급여 지급 내역 (' + records.length + '건)</h3><span class="card-subtitle">행 클릭 시 Pay Stub · 발송 · 취소</span></div>' +
+        '<div class="card-header" style="margin-bottom:8px;"><h3 class="card-title">급여 지급 내역 (' + records.length + '건)</h3><span class="card-subtitle">행 클릭 시 세부 · Pay Stub 확인</span></div>' +
         '<div id="payrollRecordListWrap" class="table-wrap"></div>' +
       '</div>';
 
@@ -10799,13 +10792,12 @@
       var erEi = Number(document.getElementById('prErEi').value) || 0;
       var totalDed = fed + prov + eCpp + eEi + other;
       var net = gross - totalDed;
-      var craPart = fed + prov + eCpp + erCpp + eEi + erEi;
       if (netPreviewEl) netPreviewEl.value = '$' + formatAmount(net);
       calcBox.innerHTML =
+        '총급여액: <strong>$' + formatAmount(gross) + '</strong> · ' +
         '총공제액: <strong>$' + formatAmount(totalDed) + '</strong> · ' +
         '실지급 Net: <strong style="color:var(--theme-primary);">$' + formatAmount(net) + '</strong>' +
-        (housing > 0 ? (' · 성직자수당(참고): <strong>$' + formatAmount(housing) + '</strong>') : '') + '<br>' +
-        'CRA 납부발생분(소득세+직원/교회 CPP·EI): <strong>$' + formatAmount(craPart) + '</strong> (Pay Stub·T4 자동 연계)';
+        (housing > 0 ? (' · 성직자수당(참고): <strong>$' + formatAmount(housing) + '</strong>') : '');
     }
 
     ['prGross', 'prFedTax', 'prProvTax', 'prEmpCpp', 'prEmpEi', 'prOtherDed', 'prErCpp', 'prErEi'].forEach(function (id) {
@@ -10881,9 +10873,8 @@
     if (records.length === 0) {
       listWrap.innerHTML = '<p class="card-subtitle">등록된 급여 지급 내역이 없습니다.</p>';
     } else {
-      var tbl = '<table class="compact-list-table"><thead><tr><th>지급일</th><th>직원</th><th>기간</th><th class="report-num">총급여</th><th class="report-num">실수령</th><th>상태</th></tr></thead><tbody>';
+      var tbl = '<table class="compact-list-table"><thead><tr><th>지급일</th><th>직원</th><th>기간</th><th class="report-num">총급여</th><th class="report-num">실수령</th></tr></thead><tbody>';
       records.forEach(function (r, idx) {
-        var badge = r.status === '취소' ? '<span class="badge badge-danger">취소</span>' : '<span class="badge badge-success">확정</span>';
         var periodYm = String(r.payPeriod || '').trim().slice(0, 7);
         tbl += '<tr class="is-clickable" data-pr-row="' + idx + '">' +
           '<td>' + escapeHtml(r.payDate) + '</td>' +
@@ -10891,7 +10882,6 @@
           '<td>' + escapeHtml(periodYm) + '</td>' +
           '<td class="report-num">' + formatAmount(r.grossPay) + '</td>' +
           '<td class="report-num"><strong>' + formatAmount(r.netPay) + '</strong></td>' +
-          '<td>' + badge + '</td>' +
         '</tr>';
       });
       tbl += '</tbody></table>';
@@ -10929,8 +10919,7 @@
           '<div><strong>지출항목:</strong> ' + escapeHtml(r.expenseCategory || '-') + '</div>' +
         '</div>' +
         '<div class="form-actions-row" style="flex-wrap:wrap;">' +
-          (r.stubLink ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(r.stubLink) + '" target="_blank" rel="noopener">Drive PDF 열기</a>' : '') +
-          (!isCancelled ? '<button type="button" class="btn btn-primary btn-sm" id="btnMakePayStub">Pay Stub PDF 생성·다운로드</button>' : '') +
+          (!isCancelled ? '<button type="button" class="btn btn-primary btn-sm" id="btnMakePayStub">Pay Stub 보기</button>' : '') +
           (!isCancelled ? '<button type="button" class="btn btn-outline btn-sm" id="btnEmailPayStub">직원 이메일 발송</button>' : '') +
         '</div>' +
       '</div>';
@@ -10942,14 +10931,45 @@
     if (pdfBtn) {
       pdfBtn.addEventListener('click', function () {
         if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
-        setLoading(true, 'Pay Stub PDF를 생성하여 15Payroll 폴더에 저장하는 중...');
+        setLoading(true, 'Pay Stub을 불러오는 중...');
         callGasApi('apiGeneratePayStubPdf', r.payrollId, false)
           .then(function (res) {
-            triggerBase64PdfDownload(res.pdfBase64, res.fileName);
-            showToast('Pay Stub PDF 생성 및 다운로드 완료!');
-            renderPayrollView(true);
+            var prev = document.getElementById('payStubPreviewOverlay');
+            if (prev) prev.remove();
+            var ov = document.createElement('div');
+            ov.id = 'payStubPreviewOverlay';
+            ov.className = 't4-summary-overlay';
+            ov.setAttribute('role', 'dialog');
+            ov.setAttribute('aria-modal', 'true');
+            ov.innerHTML =
+              '<div class="t4-summary-card" style="max-width:660px;">' +
+                '<div class="t4-summary-top" style="padding:10px 12px;">' +
+                  '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
+                    '<strong style="font-size:14px;">Pay Stub · ' + escapeHtml(r.employeeName) + ' (' + escapeHtml(r.payDate) + ')</strong>' +
+                    '<div style="display:flex; gap:6px; align-items:center;">' +
+                      '<button type="button" class="btn btn-sm" id="btnStubPopDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
+                      '<button type="button" class="btn btn-sm" id="btnStubPopClose" style="background:rgba(0,0,0,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="t4-summary-bottom" style="padding:8px; background:#f1f5f9;">' +
+                  '<div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:auto; -webkit-overflow-scrolling:touch;">' +
+                    '<iframe id="payStubPreviewFrame" style="width:100%; min-width:520px; height:60vh; border:none; display:block; background:#fff;" title="Pay Stub 미리보기"></iframe>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+            document.body.appendChild(ov);
+            var fr = document.getElementById('payStubPreviewFrame');
+            if (fr && res.html) fr.srcdoc = res.html;
+            var closeFn = function () { ov.remove(); };
+            document.getElementById('btnStubPopClose').addEventListener('click', closeFn);
+            ov.addEventListener('click', function (ev) { if (ev.target === ov) closeFn(); });
+            document.getElementById('btnStubPopDownload').addEventListener('click', function () {
+              triggerBase64PdfDownload(res.pdfBase64, res.fileName);
+              showToast('Pay Stub PDF를 다운로드했습니다.');
+            });
           })
-          .catch(function (err) { showToast('생성 실패: ' + err.message); })
+          .catch(function (err) { showToast('Pay Stub 불러오기 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
       });
     }
@@ -10992,7 +11012,7 @@
 
     body.innerHTML =
       '<div class="card">' +
-        '<h3 class="card-title" style="margin-bottom:8px;">월별 CRA 납부 기록</h3>' +
+        '<h3 class="card-title" style="margin-bottom:8px;">월별 CRA납부 금액 산정</h3>' +
         '<form id="craRemitForm">' +
           '<div id="craMonthSummaryBox" style="margin:2px 0 4px;"></div>' +
           '<hr class="cra-thick-divider">' +
@@ -11179,7 +11199,7 @@
       var grandSelf = 0, grandEr = 0;
 
       var headerBadge = isFromMaster
-        ? '<span class="badge badge-warning">급여 미확정 (직원설정 예정)</span>'
+        ? ''
         : (alreadyPaid ? '<span class="badge badge-success">납부완료됨</span>' : '<span class="badge badge-warning">미납</span>');
 
       var rowsHtml = listItems.map(function (it, idx) {
@@ -11210,22 +11230,49 @@
       var adjNum = parseAdjNum(prevAdjVal);
       var finalTotal = Math.round((baseTotal + adjNum) * 100) / 100;
 
+      var prevSpChecked = Boolean(document.getElementById('craSpecialCheck') && document.getElementById('craSpecialCheck').checked);
+      var prevSpAmt = document.getElementById('craSpecialAmount') ? document.getElementById('craSpecialAmount').value : '';
+      var prevSpYr = document.getElementById('craSpecialYear') ? document.getElementById('craSpecialYear').value : (String((Number((ym || '2026').slice(0, 4)) || 2026) - 1) + '년');
+      var prevSpMemo = document.getElementById('craSpecialMemo') ? document.getElementById('craSpecialMemo').value : '';
+
       sumBox.innerHTML =
         '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 2px 6px; border-bottom:1.5px solid #cbd5e1; flex-wrap:wrap;">' +
           '<span style="font-size:12px; font-weight:700;">' + escapeHtml(ym || '-') + ' 직원별 CRA 납부 내역 <span class="cra-hint-muted">(클릭 상세)</span></span>' +
           headerBadge +
         '</div>' +
         '<div class="cra-emp-list">' + rowsHtml + '</div>' +
-        '<div class="cra-emp-total-box" style="color:var(--text-main);">' +
-          '<div class="cra-emp-subtotal-line" style="color:var(--text-main);">본인총액 $' + formatAmount(grandSelf) + ' + 교회총액 $' + formatAmount(grandEr) + '</div>' +
-          '<div class="cra-emp-total-line" style="color:var(--text-main);">총 납부액 $' + formatAmount(baseTotal) + '</div>' +
-          '<div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:6px;">' +
-            '<label for="craAdjustAmount" style="font-size:12px; font-weight:700; color:var(--text-main); margin:0;">조정액 (+ / -)</label>' +
-            '<input type="text" inputmode="text" autocomplete="off" id="craAdjustAmount" class="form-control" style="width:118px; min-height:32px; height:32px; padding:2px 8px; text-align:right; font-variant-numeric:tabular-nums;" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch; margin-top:8px;">' +
+          '<div id="craSpecialBox" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:7px 8px; background:#f8fafc; opacity:' + (prevSpChecked ? '1' : '0.6') + '; transition:opacity 0.15s;">' +
+            '<label style="display:flex; align-items:center; gap:5px; font-size:12.5px; font-weight:800; color:var(--text-main); margin-bottom:5px; cursor:pointer;">' +
+              '<input type="checkbox" id="craSpecialCheck"' + (prevSpChecked ? ' checked' : '') + '>' +
+              '<span>CRA 별도 조정 납부</span>' +
+            '</label>' +
+            '<div style="display:grid; grid-template-columns:1.15fr 0.85fr; gap:4px; margin-bottom:4px;">' +
+              '<input type="text" inputmode="decimal" id="craSpecialAmount" class="form-control" style="min-height:28px; height:28px; padding:2px 6px; font-size:11.5px;" value="' + escapeHtml(prevSpAmt) + '" placeholder="조정금액(345.56)">' +
+              '<input type="text" id="craSpecialYear" class="form-control" style="min-height:28px; height:28px; padding:2px 6px; font-size:11.5px;" value="' + escapeHtml(prevSpYr) + '" placeholder="2025년">' +
+            '</div>' +
+            '<input type="text" id="craSpecialMemo" class="form-control" style="min-height:28px; height:28px; padding:2px 6px; font-size:11px;" value="' + escapeHtml(prevSpMemo) + '" placeholder="사유메모 (세금 별도 조정분, 벌금 등)">' +
           '</div>' +
-          '<div id="craFinalTotalLine" style="margin-top:6px; font-size:15px; font-weight:800; color:var(--theme-primary);">최종납부액 $' + formatAmount(finalTotal) + '</div>' +
+          '<div class="cra-emp-total-box" style="color:var(--text-main); margin-top:0; display:flex; flex-direction:column; justify-content:center;">' +
+            '<div class="cra-emp-subtotal-line" style="color:var(--text-main); font-size:11px;">본인 $' + formatAmount(grandSelf) + ' + 교회 $' + formatAmount(grandEr) + '</div>' +
+            '<div class="cra-emp-total-line" style="color:var(--text-main); font-size:12.5px;">총 납부액 $' + formatAmount(baseTotal) + '</div>' +
+            '<div style="display:flex; align-items:center; justify-content:flex-end; gap:5px; margin-top:4px;">' +
+              '<label for="craAdjustAmount" style="font-size:11px; font-weight:700; color:var(--text-main); margin:0;">조정액</label>' +
+              '<input type="text" inputmode="text" autocomplete="off" id="craAdjustAmount" class="form-control" style="width:88px; min-height:28px; height:28px; padding:2px 6px; text-align:right; font-size:11.5px; font-variant-numeric:tabular-nums;" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
+            '</div>' +
+            '<div id="craFinalTotalLine" style="margin-top:5px; font-size:14px; font-weight:800; color:var(--theme-primary);">최종납부액 $' + formatAmount(finalTotal) + '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="card-subtitle" style="margin-top:4px; font-size:11px; color:#64748b;">※ 직원급여지출을 먼저하고 세금납부를 하는 것이 정상입니다</div>';
+        '<div class="card-subtitle" style="margin-top:5px; font-size:11px; color:#64748b;">※ 직원급여지출을 먼저하고 세금납부를 하는 것이 정상입니다</div>';
+
+      var spChk = document.getElementById('craSpecialCheck');
+      var spBox = document.getElementById('craSpecialBox');
+      if (spChk && spBox) {
+        spChk.addEventListener('change', function () {
+          spBox.style.opacity = spChk.checked ? '1' : '0.6';
+          spBox.style.borderColor = spChk.checked ? 'var(--theme-primary)' : '#cbd5e1';
+        });
+      }
 
       var adjInput = document.getElementById('craAdjustAmount');
       var finalLineEl = document.getElementById('craFinalTotalLine');
@@ -11255,6 +11302,13 @@
       e.preventDefault();
       if (isClosedFiscalYear()) return;
       if (!confirmPastFiscalYearAction('EXTENDED_1Y')) return;
+      var isSpecialAdj = Boolean(document.getElementById('craSpecialCheck') && document.getElementById('craSpecialCheck').checked);
+      var spAmtRaw = document.getElementById('craSpecialAmount') ? String(document.getElementById('craSpecialAmount').value || '').replace(/,/g, '').trim() : '';
+      var spAmtNum = Number(spAmtRaw || 0);
+      if (isSpecialAdj && (!spAmtNum || spAmtNum <= 0)) {
+        showToast('CRA 별도 조정 납부 금액을 0보다 크게 입력해 주세요.');
+        return;
+      }
       var adjEl = document.getElementById('craAdjustAmount');
       var rawAdjStr = adjEl ? String(adjEl.value || '').replace(/,/g, '').trim() : '';
       var adjVal = (rawAdjStr && rawAdjStr !== '-' && rawAdjStr !== '+') ? Number(rawAdjStr) : 0;
@@ -11268,6 +11322,10 @@
         expenseCategory: document.getElementById('craExpCat').value,
         note: document.getElementById('craNote').value.trim(),
         adjustmentAmount: adjVal,
+        isSpecialAdjustment: isSpecialAdj,
+        specialAmount: isSpecialAdj ? spAmtNum : 0,
+        specialYear: document.getElementById('craSpecialYear') ? document.getElementById('craSpecialYear').value.trim() : '',
+        specialMemo: document.getElementById('craSpecialMemo') ? document.getElementById('craSpecialMemo').value.trim() : '',
         autoRecordExpense: Boolean(document.getElementById('craAutoExpense').checked)
       })
         .then(function () {
@@ -11286,7 +11344,7 @@
       var tbl = '<table class="compact-list-table"><thead><tr><th>해당월</th><th>납부일자</th><th class="report-num">총납부액</th><th class="report-num">납부고용인수</th></tr></thead><tbody>';
       remittances.forEach(function (rm, idx) {
         var ymShort = String(rm.targetMonth || '').trim().slice(0, 7);
-        var empCount = getMonthEmployeeBreakdown(ymShort).length;
+        var empCount = rm.isSpecialAdjustment ? 0 : getMonthEmployeeBreakdown(ymShort).length;
         tbl += '<tr class="is-clickable" data-cra-hist-idx="' + idx + '">' +
           '<td><strong>' + escapeHtml(ymShort) + '</strong></td>' +
           '<td>' + escapeHtml(rm.paidDate) + '</td>' +
@@ -11426,7 +11484,7 @@
           '</label>' +
           '<button type="button" class="btn btn-primary btn-block" id="btnIssueT4Slips">T4발급 시행</button>' +
           '<div class="card-subtitle" style="margin-top:8px; line-height:1.45;">' +
-            '※ 발급된 T4 PDF는 <strong>15Payroll</strong> 폴더에 저장되며, <strong>재정운영 및 교회관리(CC)</strong> 이메일로도 동시 자동 발송됩니다.' +
+            '발급된 T4 PDF는 재정운영자에게도 CC로 동시에 발송됩니다.' +
             (churchInfo.payrollBn ? ('<br>※ 적용 CRA BN (Box 54): <strong>' + escapeHtml(churchInfo.payrollBn) + '</strong>') : '') +
           '</div>' +
         '</div>' +
@@ -11438,7 +11496,7 @@
             '<h3 class="card-title">T4 Summary 작성하기</h3>' +
             '<span class="badge">현재 T4발급자 총 ' + issuedEmpCount + '명</span>' +
           '</div>' +
-          '<p class="card-subtitle" style="margin:0 0 10px; line-height:1.45;">T4 Summary는 2월말까지 CRA 공식 문서로 작성, 혹은 온라인에서 직접 작성 해야함.</p>' +
+          '<p class="card-subtitle" style="margin:0 0 10px; line-height:1.45;">T4 Summary는 2월말까지 CRA 공식 문서로 작성, 혹은 온라인에서 직접 작성 해야함.<br><strong>**12월 CRA 세금 납부 이전에는 해당일자까지의 내용</strong></p>' +
           '<button type="button" class="btn btn-primary btn-block" id="btnViewT4Summary" style="margin-bottom:8px;">T4 Summary 보기</button>' +
           '<a class="btn btn-outline btn-block" href="https://www.canada.ca/en/revenue-agency/services/forms-publications/forms/t4sum.html" target="_blank" rel="noopener" style="text-align:center;">CRA 공식 문서 바로가기 ↗</a>' +
         '</div>' +
@@ -11587,11 +11645,20 @@
             ov.className = 't4-summary-overlay';
             ov.setAttribute('role', 'dialog');
             ov.setAttribute('aria-modal', 'true');
+            var t4SumPeriodSuffix = '';
+            if (today < (String(res.taxYear) + '-12-31')) {
+              var tdParts = String(today || '').split('-');
+              var mStr = tdParts.length === 3 ? String(Number(tdParts[1])) : '';
+              var dStr = tdParts.length === 3 ? String(Number(tdParts[2])) : '';
+              t4SumPeriodSuffix = (mStr && dStr) ? (' (' + mStr + '월 ' + dStr + '일 현재 기준)') : (' (' + today + ' 현재 기준)');
+            } else {
+              t4SumPeriodSuffix = ' (' + res.taxYear + '년)';
+            }
             ov.innerHTML =
               '<div class="t4-summary-card" style="max-width:680px;">' +
                 '<div class="t4-summary-top" style="padding:10px 12px;">' +
                   '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
-                    '<strong style="font-size:14px;">' + escapeHtml(res.taxYear) + '년 ' + escapeHtml(churchInfo.name || data.churchName || '') + ' T4 Summary</strong>' +
+                    '<strong style="font-size:13.5px;">' + escapeHtml(churchInfo.name || data.churchName || '') + ' T4 Summary' + escapeHtml(t4SumPeriodSuffix) + '</strong>' +
                     '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
                       '<button type="button" class="btn btn-sm" id="btnT4SumDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
                       '<button type="button" class="btn btn-sm" id="btnT4SumEmail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.45); font-weight:700;">이메일보내기</button>' +
@@ -11684,20 +11751,27 @@
                 '<datalist id="peDonorDatalist">' + donorDatalistOpts + '</datalist>' +
               '</div>' +
               '<div class="grid-2-always">' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peName">직원 이름</label><input type="text" id="peName" class="form-control" required value="' + escapeHtml(e.name) + '" placeholder="한글 이름"></div>' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peEnName">영문명</label><input type="text" id="peEnName" class="form-control" value="' + escapeHtml(e.englishName || '') + '" placeholder="T4 영문 성명"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peName">직원 이름 *</label><input type="text" id="peName" class="form-control" required value="' + escapeHtml(e.name) + '" placeholder="한글 이름"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEnName">영문명 *</label><input type="text" id="peEnName" class="form-control" required value="' + escapeHtml(e.englishName || '') + '" placeholder="T4 영문 성명"></div>' +
               '</div>' +
               '<div class="grid-2-always">' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peRoleType">직책 구분</label><select id="peRoleType" class="form-control"><option value="담임목사"' + (e.roleType === '담임목사' ? ' selected' : '') + '>담임목사</option><option value="부교역자"' + (e.roleType === '부교역자' ? ' selected' : '') + '>부교역자</option><option value="일반직원"' + (e.roleType === '일반직원' ? ' selected' : '') + '>일반직원</option></select></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peRoleType">직책 구분</label><select id="peRoleType" class="form-control">' +
+                  '<option value="담임목사"' + (e.roleType === '담임목사' ? ' selected' : '') + '>담임목사</option>' +
+                  '<option value="부교역자"' + (e.roleType === '부교역자' ? ' selected' : '') + '>부교역자</option>' +
+                  '<option value="전도사"' + (e.roleType === '전도사' ? ' selected' : '') + '>전도사</option>' +
+                  '<option value="간사"' + (e.roleType === '간사' ? ' selected' : '') + '>간사</option>' +
+                  '<option value="교회직원"' + ((e.roleType === '교회직원' || e.roleType === '일반직원') ? ' selected' : '') + '>교회직원</option>' +
+                  '<option value="기타"' + (e.roleType === '기타' ? ' selected' : '') + '>기타</option>' +
+                '</select></div>' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peClergy">성직자 여부</label><select id="peClergy" class="form-control"><option value="Y"' + (e.isClergy ? ' selected' : '') + '>예 (Y)</option><option value="N"' + (!e.isClergy ? ' selected' : '') + '>아니오 (N)</option></select></div>' +
               '</div>' +
               '<div class="grid-2-always">' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peProvince">근무 주</label><input type="text" id="peProvince" class="form-control" value="' + escapeHtml(e.province || 'BC') + '" placeholder="BC"></div>' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peSin">SIN (9자리)</label><input type="text" id="peSin" class="form-control" value="' + escapeHtml(e.sin || '') + '" placeholder="000-000-001"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peSin">SIN (9자리) *</label><input type="text" id="peSin" class="form-control" required value="' + escapeHtml(e.sin || '') + '" placeholder="000-000-001"></div>' +
               '</div>' +
-              '<div class="form-row form-row-tight"><label class="form-label" for="peAddress">주소</label><input type="text" id="peAddress" class="form-control" value="' + escapeHtml(e.address || '') + '" placeholder="영문 주소 (T4용)"></div>' +
+              '<div class="form-row form-row-tight"><label class="form-label" for="peAddress">주소 *</label><input type="text" id="peAddress" class="form-control" required value="' + escapeHtml(e.address || '') + '" placeholder="영문 주소 (T4용)"></div>' +
               '<div class="grid-2-always">' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peEmail">이메일</label><input type="email" id="peEmail" class="form-control" value="' + escapeHtml(e.email || '') + '" placeholder="name@example.com"></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="peEmail">이메일 *</label><input type="email" id="peEmail" class="form-control" required value="' + escapeHtml(e.email || '') + '" placeholder="name@example.com"></div>' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peActive">고용 상태</label><select id="peActive" class="form-control"><option value="Y"' + (e.active ? ' selected' : '') + '>활성</option><option value="N"' + (!e.active ? ' selected' : '') + '>비활성</option></select></div>' +
               '</div>' +
               '<div class="card-subtitle" style="font-size:11.5px; margin-top:2px;">※ Pay Stub 및 연말 T4는 등록된 이메일로 자동 발송이 기본 적용됩니다.</div>' +
