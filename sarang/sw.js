@@ -1,5 +1,5 @@
 /**
- * 사랑의교회재정 (sarang) PWA Service Worker (v3.3.4)
+ * 사랑의교회재정 (sarang) PWA Service Worker (v3.4.0)
  * - 항상 최신 네트워크 응답을 사용(오래된 캐시 충돌 방지)하면서 홈 화면 독립 실행(PWA 설치)을 지원합니다.
  */
 self.addEventListener('install', function () {

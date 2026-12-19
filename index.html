@@ -6073,9 +6073,9 @@
 
   <!--
   @file ManualData.html
-  @description Oikonomia교회재정 운영매뉴얼 전체 문서(흐름도·공통·등급별·구글드라이브 부록), 실물 UI 미니 모형, 페이지별 🔍? 도움말 모달 및 키워드 검색
-  @version v2.6.1
-  @LastUpdate 2026-12-15 08:30
+  @description 교회재정 운영매뉴얼 전체 문서(흐름도·공통·개인PIN·5단계 등급별·구글드라이브 부록), 실물 UI 미니 모형, 페이지별 🔍? 도움말 모달 및 키워드 검색
+  @version v3.4.0
+  @LastUpdate 2026-12-19 16:05
 -->
 <script>
   /**
@@ -6085,8 +6085,8 @@
     dashboard: {
       title: '대시보드 (실시간 시재현황)',
       role: '전 등급 공용',
-      keywords: '대시보드 시재현황 집행시재 은행시재 미출금 헌금진행 지출진행 원형그래프 기준율 정수',
-      summary: '현재 회계연도의 시재(장부·은행)와 예산 대비 헌금·지출 진행률을 한눈에 확인하는 메인 화면입니다.',
+      keywords: '대시보드 시재현황 집행시재 은행시재 미출금 입금 지출 진행비교 수입진행 지출진행 원형그래프 기준율 정수',
+      summary: '현재 회계연도의 시재(장부·은행)와 예산 대비 수입·지출 진행률을 한눈에 확인하는 메인 화면입니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
@@ -6095,14 +6095,14 @@
             '<span class="mm-badge">기준45.20%</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-pill is-on">헌금진행 45,200 (45.2%)</span>' +
+            '<span class="mm-pill is-on">수입진행 45,200 (45.2%)</span>' +
             '<span class="mm-pill">지출진행 32,855 (38.1%)</span>' +
           '</div>' +
         '</div>',
       steps: [
         '<strong>집행시재(장부)</strong>는 발행된 수표까지 모두 차감된 실제 사용 가능 잔액이며, <strong>은행시재</strong>는 아직 은행에서 빠져나가지 않은 미출금 수표가 포함된 통장 잔액입니다.',
-        '대시보드 금액은 좁은 모바일 화면 가독성을 위해 <strong>반올림 정수</strong>로 표시되며, 예산이 <code>0</code>원인 항목은 자동 제외됩니다.',
-        '우측 상단 <strong>기준XX.XX%</strong>는 회계연도 경과 비율로, 현재 헌금·지출 진행률과 비교하는 기준선입니다.'
+        '<strong>입금.지출 진행비교</strong> 원형그래프 옆에서 총 입금·지출 금액과 예산 대비 진행률(%)을 함께 확인하고, 하단 <strong>수입진행 / 지출진행</strong> 탭의 각 항목을 클릭하면 상세 요약 팝업이 열립니다.',
+        '대시보드 금액은 가독성을 위해 <strong>반올림 정수</strong>로 표시되며, 예산과 실적이 모두 <code>0</code>인 항목은 자동 제외됩니다.'
       ]
     },
     income: {
@@ -6119,12 +6119,12 @@
             '<span class="mm-inp">헌금번호 (101)</span><span class="mm-inp">헌금자이름 (자동매칭)</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-btn is-primary" style="min-width:120px; text-align:center;">헌금입력하기 (70%)</span>' +
+            '<span class="mm-btn is-primary" style="min-width:120px; text-align:center;">헌금입력하기</span>' +
             '<span class="mm-btn">초기화</span>' +
           '</div>' +
         '</div>',
       steps: [
-        '<strong>헌금날짜</strong>를 바꾸면 <code>사용자.회계마감 &gt; 헌금기준날짜 셋팅</code>(기본: 주일 지난 후 월요일까지)에 맞춰 <strong>헌금기준날짜</strong>가 자동 설정되며, 달력에서 직접 변경할 수도 있습니다.',
+        '<strong>헌금날짜</strong>를 바꾸면 <code>사용자.백업 설정 &gt; 헌금기준날짜 셋팅</code>(기본: 주일 지난 후 월요일까지)에 맞춰 <strong>헌금기준날짜</strong>가 자동 설정되며, 달력에서 직접 변경할 수도 있습니다.',
         '<strong>헌금경유</strong>(<code>OffLine</code> / <code>OnLine</code> / <code>Other</code>)를 선택하고, <strong>헌금번호</strong> 또는 <strong>헌금자이름</strong> 중 하나만 입력하면 반대쪽이 자동 매칭·잠금됩니다.',
         '저장 시 <code>헌금기록원장</code>의 <strong>소속목장</strong>과 <code>헌금자명단</code>의 <strong>헌금합계</strong>가 백그라운드에서 자동 갱신되므로 바로 다음 헌금을 연속 입력할 수 있습니다.'
       ]
@@ -6132,13 +6132,13 @@
     expense: {
       title: '지출입력',
       role: '재정위원 이상',
-      keywords: '지출입력 집행일자 지출항목 집행처 자동출금 송금지출 기타지출 수표번호 전자영수증 사진 카메라',
-      summary: '자동출금(1)·송금지출(2)·수표발급 내역을 기록하고, 필요 시 스마트폰 카메라로 전자영수증을 첨부합니다.',
+      keywords: '지출입력 집행일자 지출항목 집행처 지급방법 자동출금 송금출금 기타출금 수표번호 2026123 전자영수증 사진 카메라',
+      summary: '좌측 지급방법 드롭다운(자동출금·송금출금·기타출금) 또는 우측 수표번호로 지출을 기록하고, 필요 시 전자영수증 사진을 첨부합니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-inp" style="min-width:64px;">번호입력</span>' +
-            '<span style="font-size:11px; color:#5f6c7b;">(* 수표번호:년도+번호, 26007)</span>' +
+            '<span class="mm-inp">지급방법: 자동출금 ▾</span>' +
+            '<span class="mm-inp">(수표번호: 2026123)</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
             '<span class="mm-inp">영수증보관: 전자영수증(사진)</span>' +
@@ -6146,9 +6146,9 @@
           '</div>' +
         '</div>',
       steps: [
-        '<strong>(1. 자동출금 2.송금지출 3.기타지출)</strong> 칸에 <code>1</code> 또는 <code>2</code>를 입력하면 집행일자가 은행출금일로 자동 기록됩니다.',
-        '실제 수표를 발행한 경우 <code>26007</code>처럼 수표번호를 입력하면 <strong>수표출금관리</strong>에 <code>미출금</code> 상태로 자동 등록됩니다.',
-        '영수증보관에서 <strong>전자영수증(사진)</strong>을 고르면 사진을 자동 축소해 드라이브 <code>ExpenseReceipts</code> 폴더에 저장하고 링크를 연결합니다.'
+        '<strong>지급방법 드롭다운:</strong> 좌측에서 <code>자동출금</code>·<code>송금출금</code>·<code>기타출금</code>을 선택하고 우측 수표번호란을 비워두면 선택한 지급방법으로 자동 저장됩니다. (<code>자동출금</code>·<code>송금출금</code>은 집행일자가 은행출금일로 자동 기록)',
+        '<strong>수표 발행 시:</strong> 우측 <strong>(수표번호:년도+번호)</strong> 칸에 <code>2026123</code>처럼 수표번호를 입력하면 드롭다운 대신 수표번호가 저장되며 <strong>수표출금관리</strong>에 <code>미출금</code> 상태로 자동 등록됩니다.',
+        '영수증보관에서 <strong>전자영수증(사진)</strong>을 고르면 사진을 자동 축소해 드라이브 <code>13ExpenseReceipts</code> 폴더에 저장하고 링크를 연결합니다.'
       ]
     },
     search: {
@@ -6169,13 +6169,13 @@
       steps: [
         '처음 열면 당해 연도 전체 요약과 <strong>최근 4주 기록</strong>이 표시됩니다.',
         '헌금 검색에서 <strong>기간 + 헌금종류(예: 선교헌금) + 소속목장</strong>을 조합하면 목장별 집계도 바로 확인할 수 있습니다.',
-        '결과 행을 누르면 상단 상세 박스로 자동 이동하며, 마감되지 않은 연도에서는 권한자가 바로 <strong>수정·삭제</strong>할 수 있습니다.'
+        '결과 행을 누르면 상단 고정 상세 팝업이 열리며, 마감되지 않은 연도에서는 권한자가 바로 <strong>수정·삭제</strong>할 수 있습니다.'
       ]
     },
     weekly: {
       title: '주간헌금 (주보 복사용)',
       role: '전 등급 공용',
-      keywords: '주간헌금 주보 복사 일요일 헌금기준날짜 소수점 재정확인자',
+      keywords: '주간헌금 주보 복사 일요일 헌금기준날짜 소수점 재정확인',
       summary: '일요일(헌금기준날짜)별 헌금 합계와 주보에 바로 붙여넣을 수 있는 요약 메모를 제공합니다.',
       mockHtml:
         '<div class="manual-mock">' +
@@ -6185,7 +6185,7 @@
           '</div>' +
         '</div>',
       steps: [
-        '상단 날짜 버튼(또는 달력)에서 주일 날짜를 선택하면 항목별 합계와 주보용 텍스트가 자동 생성됩니다.',
+        '상단 날짜 칩(또는 달력)에서 주일 날짜를 선택하면 항목별 합계와 주보용 텍스트가 자동 생성됩니다.',
         '<strong>주보 내용 복사하기</strong> 버튼을 눌러 카톡·문서 편집기에 그대로 붙여넣으세요.',
         '주보용 금액은 소수점이 있을 때만 표시되고 <code>.00</code>이면 깔끔하게 정수로 표기됩니다.'
       ]
@@ -6193,7 +6193,7 @@
     ledger: {
       title: '원장조회 (헌금 · 지출 원장)',
       role: '재정위원 이상',
-      keywords: '원장조회 헌금조회 지출조회 수정 삭제 재산출',
+      keywords: '원장조회 헌금조회 지출조회 수정 삭제 재산출 비고',
       summary: '헌금기록원장과 지출기록원장의 최근 내역을 1줄 목록으로 조회하고 수정·삭제합니다.',
       mockHtml:
         '<div class="manual-mock">' +
@@ -6203,8 +6203,8 @@
           '</div>' +
         '</div>',
       steps: [
-        '최근 일자가 맨 위에 정렬됩니다. 목록의 행을 누르면 상단에 수정/삭제 박스가 열립니다.',
-        '수정·삭제 시 예산 진행률, 헌금자 합계, 시재(장부·은행)가 즉시 재계산됩니다.',
+        '최근 일자가 맨 위에 정렬됩니다. 목록의 행을 누르면 상단 고정 수정/삭제 팝업이 열립니다.',
+        '수정·삭제 시 확인 창을 거친 뒤 예산 진행률, 헌금자 합계, 시재(장부·은행)가 즉시 재계산됩니다.',
         '마감(잠금)된 연도에서는 조회만 가능하며 모든 입력·수정 버튼이 비활성화됩니다.'
       ]
     },
@@ -6222,13 +6222,13 @@
         '</div>',
       steps: [
         '상단 <strong>헌금 / 지출</strong> 탭을 전환해 목록을 보고, 행을 클릭해 예산과 순서를 수정합니다.',
-        '예산이 <code>0</code>원인 항목은 대시보드와 재정보고서 목록에서 자동으로 제외됩니다.'
+        '예산이 <code>0</code>원이고 실적이 없는 항목은 대시보드와 재정보고서 목록에서 자동으로 제외됩니다.'
       ]
     },
     donors: {
       title: '헌금자명단',
       role: '재정위원 이상',
-      keywords: '헌금자명단 헌금번호 가족번호 가족대표 소속목장 헌금합계 자동채번 무명 방문자',
+      keywords: '헌금자명단 헌금번호 가족번호 가족대표 소속목장 헌금합계 자동채번 특수번호 무명 방문자 목장',
       summary: '교인별 헌금번호, 가족번호, 소속목장, 영문성명, 주소, 이메일을 등록·관리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
@@ -6238,9 +6238,9 @@
           '</div>' +
         '</div>',
       steps: [
-        '신규 등록 시 다음 <strong>헌금번호</strong>와 <strong>가족번호</strong>가 자동 채번됩니다. 가족 구성원은 <strong>가족대표 이름</strong>을 선택하면 같은 가족번호가 연결됩니다.',
-        '<strong>소속목장</strong>을 입력해 두면 헌금입력 시 원장에 자동 기록되어 목장별 검색에 활용됩니다.',
-        '시트의 <code>헌금합계</code> 열은 헌금 기록에 따라 자동 합산되며 백업 파일에도 함께 보관됩니다.'
+        '<strong>가족의 경우 <span style="color:var(--expense-color); text-decoration:underline;">가족대표 먼저 등록</span>:</strong> 가족 합산 관리가 필요한 가정은 가족대표를 먼저 등록한 뒤, 나머지 가족 구성원 등록 시 <strong>가족대표이름</strong>을 선택하면 동일한 가족번호가 자동 연결됩니다.',
+        '<strong>자동 채번 &amp; 특수번호:</strong> 신규 등록 시 다음 <strong>헌금번호</strong>와 <strong>가족번호</strong>가 자동 채번됩니다. <strong>특수번호 (방문자, 무명, 목장 등 가족번호 없음)</strong>에 해당하는 경우 특수번호 체크박스를 선택하면 가족번호 없이 등록됩니다.',
+        '<strong>소속목장 &amp; 헌금합계:</strong> <strong>소속목장</strong>을 입력해 두면 헌금입력 시 원장에 자동 기록되어 목장별 검색에 활용되며, 시트의 <code>헌금합계</code> 열은 자동 합산되어 백업 파일에도 함께 보관됩니다.'
       ]
     },
     vendors: {
@@ -6277,8 +6277,8 @@
     },
     receipt: {
       title: '헌금영수증발급 (CRA)',
-      role: '재정운영자 이상',
-      keywords: '헌금영수증 CRA 전체발급 개별발급 가족발급 Summary 이메일 PDF 과세연도',
+      role: '재정운영 이상',
+      keywords: '헌금영수증 CRA 전체발급 개별발급 가족발급 발급기록 Summary 이메일 PDF 과세연도',
       summary: '연말 CRA 세금공제용 헌금영수증 PDF를 생성하고 이메일로 일괄·개별 발송합니다.',
       mockHtml:
         '<div class="manual-mock">' +
@@ -6293,101 +6293,99 @@
       steps: [
         '가족 합산 영수증이 필요한 가정은 대표자 1명의 <strong>가족발급</strong>을 체크하면 나머지 가족 금액이 자동 합산되며, 개별 대상은 <strong>개인발급</strong>을 선택합니다.',
         '<strong>개별발급</strong>을 누르면 먼저 헌금자 영문성명·주소·이메일·합계를 확인하는 <strong>Summary 화면</strong>이 열리며, 확인 후 <strong>발송하기</strong>를 누릅니다.',
-        '발급된 PDF는 드라이브 <code>CRAReceipts</code> 폴더에 저장되고 <strong>발급기록</strong> 탭에서 재열람·재발송할 수 있으며, 발급 결과 보고는 <strong>최고관리자</strong> 이메일로 발송됩니다.'
+        '발급된 PDF는 드라이브 <code>12CRAReceipts</code> 폴더에 저장되고 <strong>발급기록</strong> 탭에서 재열람·재발송할 수 있으며, 발급 결과 보고는 <strong>교회관리</strong> 이메일로 자동 CC 발송됩니다.'
       ]
     },
     backup: {
-      title: '재정보고서 · 데이터 백업',
-      role: '재정운영자 이상',
-      keywords: '재정보고서 PDF 다운로드 백업 DataBackUp 자동백업 매월1일 헌금자명단',
-      summary: '기간별 공식 재정보고서(5개 섹션) 생성·PDF 다운로드와 원장·헌금자명단 백업을 관리합니다.',
+      title: '재정보고.회계마감',
+      role: '재정운영 이상',
+      keywords: '재정보고.회계마감 재정보고서 PDF 다운로드 회계년도 마감 감사완료마감 기본 Active',
+      summary: '기간별 공식 재정보고서(5개 섹션) 생성·PDF 변환·발송과 회계연도별 감사완료 마감 잠금을 한 화면에서 관리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-btn is-primary">템플릿 기반 보고서 생성</span>' +
+            '<span class="mm-btn is-primary">보고서 생성</span>' +
             '<span class="mm-btn">최종 PDF 변환 및 다운로드</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-btn is-primary">데이터 즉시 백업 실행</span>' +
-            '<span class="mm-btn">자동 백업 켜기</span>' +
+            '<span class="mm-badge">회계년도 마감</span>' +
+            '<span class="mm-btn is-danger">감사완료마감 잠금-시행</span>' +
           '</div>' +
         '</div>',
       steps: [
-        '<strong>재정보고서:</strong> ① 시작일·종료일 입력 후 <strong>보고서 생성</strong> → ② 화면에서 5개 섹션(개요·수입·지출·시재·은행잔액) 확인 → ③ <strong>최종 PDF 다운로드</strong> 또는 <strong>재정운영자에게 발송</strong>(최고관리자에게도 동시 발송).',
-        '<strong>데이터 백업:</strong> <code>헌금기록원장</code>, <code>헌금자명단(헌금합계 포함)</code>, <code>지출기록원장</code>을 <code>DataBackUp</code> 폴더에 통째로 저장합니다. 월간 자동 백업(매월 1일)을 켜 두는 것을 권장합니다.'
+        '<strong>재정보고서:</strong> ① 시작일·종료일 입력 후 <strong>보고서 생성</strong> → ② 화면에서 5개 섹션(개요·수입·지출·시재·은행잔액) 확인 → ③ <strong>최종 PDF 다운로드</strong> 또는 <strong>재정운영에게 발송</strong>(교회관리 자동 CC).',
+        '<strong>회계년도 마감:</strong> 등록된 전체 회계연도가 최신순으로 표시되며, 감사가 끝난 연도는 <strong>감사완료마감 잠금-시행</strong>으로 조회 전용 잠금 처리하거나 필요 시 마감 해제·기본 Active 지정을 전환할 수 있습니다.'
       ]
     },
     users: {
-      title: '사용자.회계마감 (마감 · 헌금기준날짜 · 사용자관리)',
-      role: '최고관리자 · 재정운영자',
-      keywords: '사용자.회계마감 사용자관리 마감 마감해제 헌금기준날짜 셋팅 요일 월요일 이메일 권한 최고관리자 재정운영자 재정위원 재정확인자 비활성',
-      summary: '회계년도 마감/마감해제, 헌금기준날짜 자동 계산 요일 셋팅, 앱 사용자 이메일과 등급(역할) 관리를 한 화면에서 수행합니다. (재정운영자는 최고관리자 항목 비노출)',
+      title: '사용자.백업 설정 (헌금기준날짜 · 사용자관리 · PIN 리셋 · 데이터 백업)',
+      role: '교회관리 · 앱관리 · 재정운영',
+      keywords: '사용자.백업 설정 사용자관리 PIN 리셋 1111 데이터 백업 DataBackUp 자동백업 헌금기준날짜 셋팅 이메일 권한 재정운영 재정위원 재정확인',
+      summary: '헌금기준날짜 셋팅, 사용자 권한 등록·수정 및 개인 PIN 리셋(1111), 원장·헌금자명단 데이터 백업을 통합 관리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
-          '<div class="manual-mock-row">' +
-            '<span class="mm-badge">회계년도 마감</span><span class="mm-btn is-danger">🔒 회계년도 마감</span>' +
-          '</div>' +
           '<div class="manual-mock-row">' +
             '<span class="mm-badge">헌금기준날짜 셋팅</span><span class="mm-pill is-on">주일 지난 후 [월]요일 까지</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-badge">사용자관리</span><span class="mm-badge">재정운영자</span><span class="mm-badge">재정위원</span><span class="mm-badge">재정확인자</span>' +
+            '<span class="mm-pill is-on">사용자관리</span><span class="mm-pill">데이터 백업</span>' +
+            '<span class="mm-btn" style="background:#b86b00; border-color:#b86b00; color:#fff;">PIN 리셋하기</span>' +
           '</div>' +
         '</div>',
       steps: [
-        '<strong>회계년도 마감:</strong> 상단에서 현재 조회 연도의 회계기간·기초집행·기초은행을 확인하고 버튼으로 마감(조회 전용) 또는 마감해제를 전환합니다.',
-        '<strong>헌금기준날짜 셋팅 (초기 셋팅 필수):</strong> <code>주일 지난 후 (월~토)요일 까지</code>를 선택·저장합니다. 초기 기본값은 <strong>월요일</strong>이며, 일~설정요일 헌금은 직전 주일, 그 이후~토요일 헌금은 다음 주일로 헌금입력 화면에 자동 세팅됩니다. (달력으로 개별 변경 가능)',
-        '<strong>사용자관리:</strong> 등록된 이메일만 앱에 로그인할 수 있으며, 사용 여부를 <strong>비활성(N)</strong>으로 바꾸거나 등급을 변경하면 해당 기기의 세션이 즉시 차단됩니다.'
+        '<strong>헌금기준날짜 셋팅 (초기 셋팅 필수):</strong> <code>주일 지난 후 (월~토)요일 까지</code>를 선택·저장합니다. 초기 기본값은 <strong>월요일</strong>이며, 일~설정요일 헌금은 직전 주일, 그 이후~토요일 헌금은 다음 주일로 헌금입력에 자동 세팅됩니다.',
+        '<strong>사용자관리 &amp; 개인 PIN 리셋:</strong> 등록된 이메일만 로그인 가능하며, 사용 여부를 <strong>비활성(N)</strong>으로 바꾸거나 등급을 변경하면 세션이 즉시 차단됩니다. 사용자의 개인 PIN은 암호화되어 <strong>관리자도 볼 수 없으며</strong>, 분실 요청 시 해당 사용자를 클릭해 하단 <strong>PIN 리셋하기</strong>로 초기번호(<code>1111</code>)로 초기화할 수 있습니다. (Root 관리자는 명단에서 제외되며 <code>Admin 설정 → Root 관리</code> 전용)',
+        '<strong>데이터 백업 탭:</strong> <code>헌금기록원장</code>, <code>헌금자명단(헌금합계 포함)</code>, <code>지출기록원장</code>을 <code>11DataBackUp</code> 폴더에 즉시 백업하거나 매월 1일 자동 백업을 켜고 끌 수 있습니다.'
       ]
     },
     payroll: {
       title: '세금.Payroll (급여 · Pay Stub · CRA 납부 · T4)',
       role: '교회관리 · 앱관리 · 재정운영',
-      keywords: '세금 Payroll 급여 PayStub PDOC CRA 납부 조정액 직원관리 T4 Summary 원천징수 CPP EI 지출연동',
-      summary: '메인 폴더의 CC급여세금 시트와 15Payroll 폴더를 자동 연결하여 직원관리, 급여지출 및 영문 Pay Stub 발급, 월별 CRA 납부, CRA 공식 양식 T4 및 T4 Summary 생성을 한 곳에서 처리합니다.',
+      keywords: '세금 Payroll 급여 PayStub PDOC CRA 납부 조정액 지난기록보기 직원관리 T4 Summary 원천징수 CPP EI 지출연동',
+      summary: '메인 폴더의 CC급여세금 시트와 15Payroll 폴더를 자동 연결하여 4개 스와이프 탭에서 직원관리, 급여지출·Pay Stub, CRA 납부, T4 및 T4 Summary를 처리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
             '<span class="mm-pill is-on">급여지출</span><span class="mm-pill">CRA 납부</span><span class="mm-pill">직원관리</span><span class="mm-pill">T4 발급</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-btn is-primary">급여 확정 &amp; Pay Stub</span><span class="mm-btn">T4 · T4 Summary</span>' +
+            '<span class="mm-btn is-primary">급여지출 확정·저장</span><span class="mm-btn">지난기록보기</span>' +
           '</div>' +
         '</div>',
       steps: [
-        '<strong>1. 직원관리:</strong> 담임목사·부교역자·직원의 기본정보(헌금자명단 검색 자동입력: 영문성명·주소·이메일, SIN 9자리)와 CRA PDOC 기준 월 기본총급여·주거수당·고정 소득세·본인/교회 CPP·EI를 등록합니다.',
-        '<strong>2. 급여지출:</strong> 직원을 선택하면 설정값이 자동 입력되며, 확정 시 실수령액(Net Pay)이 <code>지출기록원장</code>에 자동 등록되고 표준 캐나다 영문 <strong>Pay Stub PDF</strong>가 <code>15Payroll</code> 폴더에 저장 및 이메일 발송(직원 본인 + 재정운영/교회관리 CC)됩니다.',
-        '<strong>3. CRA 납부:</strong> 직원별 본인/교회 세금 합계가 자동 집계되며, 필요 시 <strong>조정액(+/-)</strong>으로 실제 납부액을 맞춘 뒤 완료 처리하면 <code>지출기록원장</code>에 자동 등록됩니다. (급여지출 후 납부가 정상이며, 부득이한 경우 예상세금 선납도 지원)',
-        '<strong>4. T4 발급 &amp; T4 Summary:</strong> 확정 급여를 연도별 자동 합산해 CRA 공식 양식(Copy 2+3) <strong>T4 PDF</strong>를 <code>15Payroll</code>에 저장·발송합니다. 하단 <strong>T4 Summary 보기</strong>에서 Box 88·14·16·27·18·19·22·80·82·84/86 정산표를 확인·다운로드·이메일 발송하고, <strong>2월 말까지</strong> CRA 공식 문서 또는 온라인(Web Forms)으로 제출합니다.'
+        '<strong>1. 직원관리:</strong> 헌금자명단 검색으로 영문성명·주소·이메일을 자동 불러오고, SIN(9자리) 및 CRA PDOC 기준 기본총급여·주거수당·고정 소득세·본인/교회 CPP·EI를 등록합니다. (목록 총급여 = 기본총급여 + 주거수당)',
+        '<strong>2. 급여지출:</strong> 직원과 급여지출항목을 선택하면 설정값이 자동 반영되며, 변동이 있을 때 <strong>조정필요</strong>로 즉시 재계산할 수 있습니다. 확정 시 실수령액(Net)이 <code>지출기록원장</code>에 자동 등록되고 영문 <strong>Pay Stub PDF</strong>가 <code>15Payroll</code>에 저장·발송됩니다.',
+        '<strong>3. CRA 납부:</strong> 직원별 본인/교회 세금 합계가 자동 집계되며 조정액(+/-) 및 별도 조정 납부를 지원합니다. 하단 <strong>지난기록보기</strong>로 이전 지급/납부 내역을 펼쳐 확인할 수 있습니다.',
+        '<strong>4. T4 발급 &amp; T4 Summary:</strong> 확정 급여를 연도별 자동 합산해 CRA 공식 양식(Copy 2+3) <strong>T4 PDF</strong>를 <code>15Payroll</code>에 저장·발송하고, 분리된 <strong>T4 Summary 작성하기</strong> 카드에서 정산표를 확인·다운로드·발송한 뒤 <strong>2월 말까지</strong> CRA에 제출합니다.'
       ]
     },
     systemAdmin: {
-      title: 'Admin 설정 (연도 · 잠금 · 시스템)',
-      role: '최고관리자 전용 (Admin PIN 필요)',
-      keywords: 'Admin 설정 PIN 잠금암호 연도 마감 새회기 Active Folder 템플릿 진단 시트초기화',
-      summary: '2차 Admin PIN 인증 후 멀티연도 전환·마감, Active Folder 연결, 새회기 개설, 앱 잠금암호 변경, 시스템 진단을 수행합니다.',
+      title: 'Admin 설정 (Active Folder · 새회기 · 시스템 진단 · Root 관리)',
+      role: '교회관리 · 앱관리 전용 (Admin PIN 필요)',
+      keywords: 'Admin 설정 PIN Active Folder 시트만 바꾸기 새회기 설정 시스템 설정 진단 11개 시트 연결상태 Root 관리 Root PIN 리셋',
+      summary: '2차 Admin PIN 인증 후 Active Folder 연결, 개별 시트 교체, 새회기 개설, 시스템 설정·진단 및 Root 관리자(PIN 리셋 포함)를 관리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-btn is-primary">🔑 잠금암호</span>' +
-            '<span class="mm-btn" style="margin-left:auto;">나가기</span>' +
+            '<span class="mm-pill is-on">Active Folder</span><span class="mm-pill">새회기 설정</span><span class="mm-pill">시스템 설정·진단</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
-            '<span class="mm-pill is-on">연도별 보기·마감</span><span class="mm-pill">Active Folder</span>' +
-            '<span class="mm-pill">새회기 설정</span><span class="mm-pill">시스템 설정·진단</span>' +
+            '<span class="mm-btn is-soft">11개 시트 탭·헤더 점검/초기화</span>' +
+            '<span class="mm-btn is-soft">연결 상태 점검 실행</span>' +
           '</div>' +
         '</div>',
       steps: [
-        '<strong>PIN 인증 화면 하단:</strong> 연도 설정이나 Active 연도가 바뀐 경우 <strong>11개 시트 탭·헤더 점검/초기화</strong>를 실행하세요.',
-        '<strong>🔑 잠금암호(최고관리자 전용):</strong> 로그인 및 5분 미사용 잠금 해제에 공통 사용되는 암호를 변경합니다. 암호를 변경하면 등록된 모든 활성 사용자에게 안내 이메일이 자동 발송됩니다.',
-        '<strong>연도별 보기·마감 / 새회기 설정:</strong> 여러 회계연도를 전환·마감하고, <strong>새회기 설정</strong>으로 다음 연도 폴더·시트 복제 및 미출금 수표 이월을 자동 처리합니다.'
+        '<strong>Active Folder &amp; 시트만 바꾸기:</strong> 기존 AppSheet 또는 Oikonomia 표준 폴더를 연결하거나, 선택한 시트(AA/BB/CC) 1개만 새 ID/URL로 개별 교체할 수 있습니다.',
+        '<strong>새회기 설정:</strong> 템플릿 폴더를 통째로 복사해 새 회계연도를 자동 개설하고 기준정보·미출금 수표·사용자 개인 PIN 해시를 안전하게 이월합니다.',
+        '<strong>시스템 설정·진단:</strong> 11개 시트 탭·헤더 점검/초기화, 현재 연도 환경설정 수정, 시트·폴더 연결 상태 점검을 실행합니다.',
+        '<strong>Root 관리 (상단 우측 숨김 버튼 5회 클릭):</strong> 교회관리(Root) · 앱관리(Root) 이메일을 변경·삭제하거나, Root 관리자의 개인 PIN을 초기번호(<code>1111</code>)로 리셋할 수 있습니다.'
       ]
     },
     manual: {
       title: '운영매뉴얼',
       role: '전 등급 공용',
-      keywords: '운영매뉴얼 PDF 다운로드 설명서 흐름도 구글드라이브 폴더ID',
-      summary: '전체 운영 흐름, 등급별 실무 사용법, 구글 드라이브 초보자 가이드를 한 번에 보고 PDF로 저장합니다.',
+      keywords: '운영매뉴얼 PDF 다운로드 설명서 흐름도 개인PIN 구글드라이브 폴더ID',
+      summary: '전체 운영 흐름, 개인 PIN 보안 안내, 5단계 등급별 실무 사용법, 구글 드라이브 초보자 가이드를 한 번에 보고 PDF로 저장합니다.',
       mockHtml:
         '<div class="manual-mock">' +
           '<div class="manual-mock-row"><span class="mm-btn is-primary">📄 PDF 다운로드</span></div>' +
@@ -6406,83 +6404,87 @@
       // 1. 한눈에 보는 운영 흐름도
       '<section class="manual-sec" data-manual-sec="flow">' +
         '<h3 class="manual-sec-title">1. 한눈에 보는 교회재정 운영 흐름 (Flow)</h3>' +
-        '<p class="card-subtitle" style="margin-bottom:8px;">매주 주일 헌금부터 연말 영수증·새해 이월까지 앱이 운영되는 전체 순서입니다.</p>' +
+        '<p class="card-subtitle" style="margin-bottom:8px;">매주 주일 헌금부터 연말 영수증·급여·새해 이월까지 앱이 운영되는 전체 순서입니다.</p>' +
         '<div class="manual-flow">' +
           '<div class="manual-flow-step"><strong>① 주간 헌금입력</strong><span>주일·온라인 헌금 입력<br>(목장·합계 자동기록)</span></div>' +
           '<div class="manual-flow-step"><strong>② 주간헌금 복사</strong><span>일요일별 집계 확인<br>→ 주보에 붙여넣기</span></div>' +
-          '<div class="manual-flow-step"><strong>③ 지출·수표입력</strong><span>자동·송금(1/2) 또는<br>수표번호 + 영수증사진</span></div>' +
+          '<div class="manual-flow-step"><strong>③ 지출·수표입력</strong><span>지급방법 드롭다운 또는<br>수표번호 + 영수증사진</span></div>' +
           '<div class="manual-flow-step"><strong>④ 수표출금관리</strong><span>은행 명세서 확인 후<br>미출금 → 출금완료</span></div>' +
-          '<div class="manual-flow-step"><strong>⑤ 재정보고·백업</strong><span>월·분기 보고서 PDF<br>+ 원장·명단 백업</span></div>' +
+          '<div class="manual-flow-step"><strong>⑤ 보고·백업·급여</strong><span>재정보고서·원장백업<br>+ 급여·CRA·T4 관리</span></div>' +
           '<div class="manual-flow-step"><strong>⑥ CRA 영수증</strong><span>가족/개별 Summary 확인<br>→ PDF 이메일 발송</span></div>' +
           '<div class="manual-flow-step"><strong>⑦ 마감 · 새회기</strong><span>감사 완료 연도 잠금<br>+ 다음 해 자동 개설</span></div>' +
         '</div>' +
       '</section>' +
 
-      // 2. 전 사용자 공통 안내
+      // 2. 전 사용자 공통 안내 (개인 PIN 보안 포함)
       '<section class="manual-sec" data-manual-sec="common">' +
-        '<h3 class="manual-sec-title">2. 전 사용자 공통 안내 (기본 사용법)</h3>' +
+        '<h3 class="manual-sec-title">2. 전 사용자 공통 안내 (기본 사용법 · 개인 PIN 관리)</h3>' +
         '<div class="manual-mock">' +
           '<div class="manual-mock-row">' +
             '<span class="mm-badge">상단바: ☰ 관리메뉴 · 연도선택</span>' +
-            '<span class="mm-badge">타이틀 우측: 🔍? 이 페이지 도움말</span>' +
+            '<span class="mm-badge">타이틀바: 🔄 새로고침 · A-/A+ · 🔍? 도움말</span>' +
           '</div>' +
           '<div class="manual-mock-row">' +
             '<span class="mm-pin">●</span><span class="mm-pin">●</span><span class="mm-pin">●</span><span class="mm-pin">●</span>' +
-            '<span style="font-size:11px; color:#5f6c7b;">5분 미사용 / 복귀 시 잠금암호 입력</span>' +
+            '<span class="mm-btn">🔑 개인PIN변경 (사이드바 로그아웃 위)</span>' +
           '</div>' +
         '</div>' +
         '<ul class="manual-list">' +
-          '<li><strong>첫 로그인:</strong> 등록된 본인 이메일과 암호를 입력하면 이후에는 홈 화면 아이콘에서 자동 로그인됩니다.</li>' +
-          '<li><strong>화면 보호(자동 잠금):</strong> <strong>5분 이상 미사용</strong>하거나 다른 앱을 쓰다 돌아오면 잠금 화면이 나타나며, 화면의 숫자 키패드로 바로 잠금을 해제할 수 있습니다. (암호가 변경되면 등록된 이메일로 자동 안내됩니다.)</li>' +
-          '<li><strong>메뉴 이동:</strong> 하단 5개 버튼(<code>대시보드·헌금입력·지출입력·검색·주간헌금</code>)으로 자주 쓰는 화면에 바로 이동하고, 좌측 상단 <code>☰</code> 버튼으로 관리 메뉴와 <code>로그아웃</code>을 엽니다.</li>' +
-          '<li><strong>금액 표기 규칙:</strong> 기본은 소수점 둘째 자리(<code>1,234.50</code>), 대시보드는 반올림 정수(<code>1,235</code>), 주간헌금 주보용은 <code>.00</code>일 때만 정수 표기입니다.</li>' +
-          '<li><strong>마감(잠금) 연도:</strong> 감사가 끝나 잠긴 연도는 상단에 주황색 안내 배너가 뜨며, <code>검색</code>·<code>주간헌금</code>만 조회 가능하고 모든 입력·수정 버튼은 비활성화됩니다.</li>' +
+          '<li><strong>첫 로그인 &amp; 개인별 PIN 보안 (은행 PIN 방식):</strong> 등록된 본인 이메일과 <strong>본인 개인 PIN(초기번호 <code>1111</code>)</strong>으로 로그인합니다. 한 번 로그인하면 홈 화면 아이콘에서 세션이 유지되며, <strong>5분 이상 미사용</strong>하거나 다른 앱을 쓰다 돌아오면 잠금 화면이 나타나 <strong>동일한 본인 개인 PIN</strong>으로 바로 잠금을 해제합니다. (5회 연속 오입력 시 5분간 일시 잠금)</li>' +
+          '<li><strong>개인 PIN 번호 변경 (재정확인 포함 전 사용자):</strong> 좌측 <code>☰</code> 사이드 메뉴 하단 <strong>로그아웃 바로 위의 열쇠 아이콘 [개인PIN변경]</strong> 버튼을 누르면 팝업이 열립니다. <strong>현재 PIN</strong>과 <strong>새로운 PIN(숫자 4자리)</strong>을 입력하고 <strong>[변경확인]</strong> → 최종 확인 창(<code>OK / Cancel</code>)을 누르면 즉시 반영됩니다. 개인 PIN은 <strong>SHA-256 단방향 암호화</strong>로 저장되어 <strong>관리자도 볼 수 없으며</strong>, 변경 시 본인(활성 계정)·재정운영·Root 교회관리에게 <strong>PIN 번호 없이 변경 사실만</strong> 이메일로 자동 통지됩니다.</li>' +
+          '<li><strong>개인 PIN을 잊어버린 경우 (리셋 요청):</strong> <code>재정운영</code> 이상 관리자에게 리셋을 요청하면 관리자가 <code>사용자.백업 설정 &gt; 사용자관리</code>에서 해당 사용자를 눌러 <strong>[PIN 리셋하기]</strong>로 초기번호(<code>1111</code>)로 초기화해 드립니다. (리셋 시 본인·재정운영·Root 교회관리에게 <code>1111</code> 초기화 안내 이메일 발송 · 로그인 후 즉시 본인 PIN으로 재변경 권장. Root 관리자 계정은 <code>Admin 설정 &gt; Root 관리</code>에서 리셋)</li>' +
+          '<li><strong>화면 보기 &amp; 메뉴 이동:</strong> 스마트폰은 풀폭, 태블릿·PC는 전체화면 <strong>80% 중앙 정렬</strong>로 표시됩니다. 하단 5개 버튼(<code>대시보드·헌금입력·지출입력·검색·주간헌금</code>)과 좌측 <code>☰</code> 사이드 메뉴로 이동하며, 권한 없는 메뉴는 엷은 회색으로 비활성 표시됩니다.</li>' +
+          '<li><strong>금액 표기 &amp; 마감 연도:</strong> 기본은 소수점 둘째 자리(<code>1,234.50</code>), 대시보드는 반올림 정수(<code>1,235</code>), 주간헌금 주보용은 <code>.00</code>일 때만 정수 표기입니다. 감사가 끝나 마감(잠금)된 연도는 상단에 주황색 배너가 뜨며 조회 전용으로 보호됩니다.</li>' +
         '</ul>' +
       '</section>' +
 
-      // 3-1. 재정확인자
+      // 3-1. 재정확인
       '<section class="manual-sec" data-manual-sec="role-viewer">' +
-        '<h3 class="manual-sec-title">3. 사용자 등급별 실무 가이드</h3>' +
-        '<div class="manual-role-head" style="background:#475569;">① 재정확인자 (주보 담당 · 열람 전용)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: <strong>대시보드</strong>, <strong>주간헌금</strong>, <strong>운영매뉴얼</strong></p>' +
+        '<h3 class="manual-sec-title">3. 사용자 등급별 실무 가이드 (5단계 권한 체계)</h3>' +
+        '<div class="manual-role-head" style="background:#475569;">① 재정확인 (주보 담당 · 열람 전용)</div>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: <strong>대시보드</strong>, <strong>주간헌금</strong>, <strong>운영매뉴얼</strong> (+ 사이드바 <strong>개인PIN변경</strong>)</p>' +
         MANUAL_PAGE_HELP.dashboard.mockHtml +
         '<ul class="manual-list">' +
-          '<li><strong>대시보드:</strong> 실시간 집행시재(장부)·은행시재와 헌금·지출 예산 진행률을 확인합니다.</li>' +
+          '<li><strong>대시보드:</strong> 실시간 집행시재(장부)·은행시재와 <strong>입금.지출 진행비교</strong>, 하단 <code>수입진행</code>·<code>지출진행</code> 현황을 확인합니다.</li>' +
           '<li><strong>주간헌금:</strong> 주일 날짜를 선택하고 <strong>주보 내용 복사하기</strong>를 눌러 주보 편집기에 바로 붙여넣습니다. (개인 성명 없이 헌금번호·내용·항목 합계만 표시되어 개인정보가 보호됩니다.)</li>' +
+          '<li><strong>개인 PIN 관리:</strong> 첫 로그인 후 사이드 메뉴 <strong>[개인PIN변경]</strong>에서 초기번호(<code>1111</code>)를 본인만의 4자리 PIN으로 변경해 사용하세요.</li>' +
         '</ul>' +
       '</section>' +
 
       // 3-2. 재정위원
       '<section class="manual-sec" data-manual-sec="role-committee">' +
-        '<div class="manual-role-head" style="background:#1d6fd6;">② 재정위원 (헌금·지출 입력 및 장부·수표 관리)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 하단 5메뉴 전체 + <strong>원장조회 · 항목과 예산 · 헌금자명단 · 집행처관리 · 수표출금관리</strong></p>' +
+        '<div class="manual-role-head" style="background:#1d6fd6;">② 재정위원 (헌금·지출 입력 및 장부·수표·명단 관리)</div>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 하단 5메뉴 전체 + <strong>원장조회 · 헌금.지출 항목과 예산 · 헌금자명단 · 집행처관리 · 수표출금관리</strong></p>' +
         MANUAL_PAGE_HELP.income.mockHtml +
         '<ul class="manual-list">' +
           '<li><strong>헌금입력:</strong> 경유(<code>OffLine/OnLine/Other</code>) 선택 → 헌금번호나 이름 중 하나만 입력(자동매칭) → 종류·금액 입력 후 <strong>헌금입력하기</strong>. 백그라운드 저장 중에도 바로 다음 헌금을 연속 입력할 수 있습니다.</li>' +
-          '<li><strong>지출입력:</strong> <code>1(자동출금)</code>·<code>2(송금지출)</code>은 은행출금일 자동 기록, <strong>수표번호</strong>(예: <code>26007</code>)는 <code>미출금</code>으로 수표관리에 자동 등록됩니다. 종이 영수증은 <strong>전자영수증(사진)</strong>으로 촬영해 보관합니다.</li>' +
-          '<li><strong>검색 &amp; 원장조회:</strong> 기간·항목·<strong>소속목장</strong>·검색어로 조회하고, 잘못 입력한 기록은 행을 클릭해 즉시 수정·삭제합니다.</li>' +
+          '<li><strong>지출입력:</strong> 좌측 <strong>지급방법 드롭다운</strong>(<code>자동출금</code>·<code>송금출금</code>·<code>기타출금</code>)을 선택하고 수표번호를 비우면 드롭다운 값이 자동 기록됩니다. 실제 수표를 발행한 경우 우측 <strong>(수표번호:년도+번호)</strong>에 예: <code>2026123</code>을 입력하면 <code>수표출금관리</code>에 <code>미출금</code>으로 자동 등록됩니다. 종이 영수증은 <strong>전자영수증(사진)</strong>으로 촬영해 보관합니다.</li>' +
+          '<li><strong>검색 &amp; 원장조회:</strong> 기간·항목·<strong>소속목장</strong>·검색어로 조회하고, 잘못 입력한 기록은 행을 클릭해 팝업에서 즉시 수정·삭제합니다. (지출 비고는 2줄 이상 확장 입력 지원)</li>' +
           '<li><strong>수표출금관리:</strong> <strong>미출금</strong> 필터로 통장 미인출 수표를 확인하고, 은행 출금 확인 후 출금일을 입력해 <strong>출금완료</strong> 처리합니다. (전년도 이월 미출금은 빨간색 표시)</li>' +
-          '<li><strong>기준정보 관리:</strong> <code>헌금.지출 항목과 예산</code>, <code>헌금자명단</code>(가족번호·소속목장), <code>집행처관리</code>에서 목록 행을 클릭해 수정합니다.</li>' +
+          '<li><strong>헌금자명단 등록 규칙:</strong> 가족 합산이 필요한 가정은 반드시 <strong><span style="color:var(--expense-color); text-decoration:underline;">가족대표 먼저 등록</span></strong>한 뒤, 나머지 가족 구성원 등록 시 가족대표이름을 선택해 같은 가족번호로 묶어 주세요. <strong>특수번호 (방문자, 무명, 목장 등 가족번호 없음)</strong>는 체크박스를 선택해 가족번호 없이 등록합니다.</li>' +
+          '<li><strong>기준정보 관리:</strong> <code>헌금.지출 항목과 예산</code>, <code>집행처관리</code>에서 목록 행을 클릭해 예산과 거래처 정보를 수정합니다.</li>' +
         '</ul>' +
       '</section>' +
 
       // 3-3. 재정운영
       '<section class="manual-sec" data-manual-sec="role-operator">' +
-        '<div class="manual-role-head" style="background:#1e6b52;">③ 재정운영 (초기셋팅 · 영수증 발급 · 재정보고서 · 백업 · 사용자·회계마감 · 세금.Payroll)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 재정위원 메뉴 전체 + <strong>헌금영수증발급 · 재정보고서.백업 · 사용자.회계마감 · 세금.Payroll</strong> (<code>Admin 설정</code>은 교회관리·앱관리 전용)</p>' +
+        '<div class="manual-role-head" style="background:#1e6b52;">③ 재정운영 (영수증 · 재정보고·회계마감 · 사용자·PIN리셋·백업 · 세금.Payroll)</div>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 재정위원 메뉴 전체 + <strong>헌금영수증발급 · 재정보고.회계마감 · 사용자.백업 설정 · 세금.Payroll</strong> (<code>Admin 설정</code>은 교회관리·앱관리 전용)</p>' +
         MANUAL_PAGE_HELP.receipt.mockHtml +
         MANUAL_PAGE_HELP.backup.mockHtml +
         '<ul class="manual-list">' +
-          '<li><strong>[초기셋팅 필수] 헌금기준날짜 셋팅 (<code>사용자.회계마감</code>):</strong> 앱 운영 시작 시 교회 정산 기준에 맞춰 <strong>[주일 지난 후 (월~토)요일 까지]</strong>를 설정·저장하세요. 초기 기본값은 <strong>월요일</strong>입니다.</li>' +
-          '<li><strong>헌금영수증발급 (CRA):</strong> 과세연도 조회 → 가족 합산 대표자 <strong>가족발급</strong> 또는 <strong>개인발급</strong> 체크 → <strong>개별발급</strong> 또는 <strong>전체발급</strong> 실행. (모든 발송 메일은 교회관리에 자동 CC됩니다.)</li>' +
-          '<li><strong>재정보고서.백업:</strong> 상단에서 ① <strong>템플릿 기반 보고서 생성</strong> → ② 5개 섹션 확인 → ③ <strong>최종 PDF 다운로드</strong> 또는 <strong>재정운영에게 발송</strong>(교회관리 CC). 하단에서 <strong>데이터 즉시 백업</strong> 및 <strong>월간 자동 백업</strong>을 관리합니다.</li>' +
-          '<li><strong>사용자.회계마감:</strong> <strong>회계년도 마감</strong>, <strong>헌금기준날짜 셋팅</strong>, <strong>사용자관리</strong>(재정운영·재정위원·재정확인 등록·수정)를 관리합니다.</li>' +
-          '<li><strong>세금.Payroll (급여 · CRA 납부 · T4 · T4 Summary):</strong> <code>CC급여세금</code> 시트와 <code>15Payroll</code> 폴더를 자동 연결해 4개 탭을 운영합니다.<br>' +
-            '· <strong>직원관리:</strong> 헌금자명단 검색으로 영문성명·주소·이메일을 자동 불러오고, SIN(9자리·끝 4자리 표시) 및 CRA PDOC 기준 고정 급여·주거수당·소득세·본인/교회 CPP·EI를 설정합니다.<br>' +
-            '· <strong>급여지출:</strong> 직원 선택 후 확정 시 <code>지출기록원장</code>에 실수령액(Net) 자동 등록 + 표준 영문 <strong>Pay Stub PDF</strong> 생성(<code>15Payroll</code> 저장) 및 이메일 발송(직원 + 재정운영/교회관리 CC). 리스트 클릭 시 <strong>Pay Stub 보기</strong> 팝업으로 확인·다운로드할 수 있습니다.<br>' +
-            '· <strong>CRA 납부:</strong> 직원별 본인/교회 세금 합계를 자동 집계하며, 필요 시 <strong>조정액(+/-)</strong>으로 최종납부액을 맞추거나 좌측 <strong>CRA 별도 조정 납부</strong>(전년도 정산·벌금 등) 체크로 별도 금액을 납부·지출 등록할 수 있습니다.<br>' +
-            '· <strong>T4 발급:</strong> 확정 급여를 직원별 자동 합산해 행 클릭 시 Box 10~54 항목을 미리 확인하고, <strong>T4발급 시행</strong> 시 CRA 공식 양식(Copy 2+3) PDF를 <code>15Payroll</code>에 저장·발송(본인 선택 + 재정운영/교회관리 CC)합니다.<br>' +
-            '· <strong>T4 Summary:</strong> 하단 <strong>T4 Summary 보기</strong>에서 Box 88·14·16·27·18·19·22·80·82·84/86 정산표를 확인·다운로드·이메일 발송한 뒤, <strong>2월 말까지</strong> <strong>CRA 공식 문서 바로가기 ↗</strong>를 통해 직접 제출합니다. (비-1월 회계연도는 전년도 <code>FC</code> 급여시트를 자동 합산)</li>' +
+          '<li><strong>[초기셋팅 필수] 헌금기준날짜 셋팅 (<code>사용자.백업 설정</code>):</strong> 앱 운영 시작 시 교회 정산 기준에 맞춰 <strong>[주일 지난 후 (월~토)요일 까지]</strong>를 설정·저장하세요. 초기 기본값은 <strong>월요일</strong>입니다.</li>' +
+          '<li><strong>헌금영수증발급 (CRA):</strong> 과세연도 조회 → 가족 합산 대표자 <strong>가족발급</strong> 또는 <strong>개인발급</strong> 체크 → <strong>개별발급</strong> 또는 <strong>전체발급</strong> 실행 → <strong>발급기록</strong> 탭에서 재열람·재발송합니다. (모든 발송 메일은 교회관리에 자동 CC됩니다.)</li>' +
+          '<li><strong>재정보고.회계마감:</strong> 상단 <strong>재정보고서</strong>에서 ① <strong>보고서 생성</strong> → ② 5개 섹션 확인 → ③ <strong>최종 PDF 다운로드</strong> 또는 <strong>재정운영에게 발송</strong>(교회관리 CC). 하단 <strong>회계년도 마감</strong>에서 최신순 연도별 마감(<code>감사완료마감 잠금-시행</code>)·마감해제·기본 Active 지정을 관리합니다.</li>' +
+          '<li><strong>사용자.백업 설정 (사용자관리 · PIN 리셋 · 데이터 백업):</strong><br>' +
+            '· <strong>사용자관리 탭:</strong> 재정운영·재정위원·재정확인 이메일과 권한을 등록·수정·삭제합니다. (Root 관리자는 명단에서 제외)<br>' +
+            '· <strong>개인 PIN 리셋하기:</strong> PIN을 잊은 사용자를 클릭해 권한 수정 팝업 하단의 주황색 <strong>[PIN 리셋하기]</strong> 버튼을 누르면 확인 창 후 초기번호(<code>1111</code>)로 초기화되며, <strong>"(사용자이름)의 PIN이 1111로 리셋되었습니다."</strong> 안내와 함께 본인·재정운영·Root 교회관리에게 이메일이 발송됩니다. (기존 PIN 번호는 열람 불가)<br>' +
+            '· <strong>데이터 백업 탭:</strong> <strong>데이터 즉시 백업 실행</strong> 및 <strong>월간 자동 백업(매월 1일)</strong>을 관리합니다.</li>' +
+          '<li><strong>세금.Payroll (4탭 좌우 스와이프: 급여지출 · CRA 납부 · 직원관리 · T4 발급):</strong> <code>CC급여세금</code> 시트와 <code>15Payroll</code> 폴더를 자동 연결해 운영합니다.<br>' +
+            '· <strong>직원관리:</strong> 헌금자명단 검색으로 영문성명·주소·이메일을 자동 불러오고, SIN(9자리) 및 CRA PDOC 기준 기본총급여·주거수당·고정 소득세·본인/교회 CPP·EI를 설정합니다.<br>' +
+            '· <strong>급여지출:</strong> 직원·급여지출항목 선택(변동 시 <strong>조정필요</strong>로 즉시 재계산) → <strong>급여지출 확정·저장</strong> 시 <code>지출기록원장</code> 자동 등록 + 영문 <strong>Pay Stub PDF</strong> 저장·발송(직원 + 재정운영/교회관리 CC). 하단 <strong>지난기록보기</strong>로 이력을 확인합니다.<br>' +
+            '· <strong>CRA 납부:</strong> 직원·교회 세금 합계 자동 집계, 조정액(+/-) 및 별도 조정 납부, <strong>지난기록보기</strong> 토글 지원.<br>' +
+            '· <strong>T4 발급 &amp; T4 Summary:</strong> 연도별 확정 급여를 자동 합산해 CRA 공식 양식(Copy 2+3) <strong>T4 PDF</strong> 저장·발송 및 하단 분리 카드의 <strong>T4 Summary 작성하기</strong> 정산표 확인·다운로드·발송 후 <strong>2월 말까지</strong> CRA에 제출합니다. (비-1월 회계연도는 전년도 <code>FC</code> 급여시트 자동 합산)</li>' +
           '<li><strong>구글 드라이브 폴더 · 시트 · 템플릿 2자리 코드 인식 규칙:</strong><br>' +
             '· <strong>하위 폴더:</strong> <code>11</code> DataBackUp · <code>12</code> CRAReceipts · <code>13</code> ExpenseReceipts · <code>14</code> Contents · <code>15</code> Payroll<br>' +
             '· <strong>당해 시트:</strong> <code>AA</code> 헌금기록 · <code>BB</code> 지출기록 · <code>CC</code> 급여세금<br>' +
@@ -6493,14 +6495,17 @@
 
       // 3-4. 교회관리 · 앱관리
       '<section class="manual-sec" data-manual-sec="role-super">' +
-        '<div class="manual-role-head" style="background:#7d2e46;">④ 교회관리 · 앱관리 (전체 권한 · 연도/새회기 · 잠금암호 · 시스템 총괄)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 전 메뉴 + <strong>사용자.회계마감(전 등급)</strong> + <strong>Admin 설정</strong> (Admin PIN 2차 인증)</p>' +
+        '<div class="manual-role-head" style="background:#7d2e46;">④ 교회관리 · 앱관리 (전체 권한 · Active Folder · 새회기 · Root 관리)</div>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 전 메뉴 + <strong>사용자.백업 설정(전 등급)</strong> + <strong>Admin 설정</strong> (Admin PIN 2차 인증)</p>' +
         MANUAL_PAGE_HELP.systemAdmin.mockHtml +
         '<ul class="manual-list">' +
-          '<li><strong>교회관리 (본 DB 소유 계정):</strong> Admin 설정의 모든 변경·마감·백업·사용자 변경 알림을 자동 수신하며, 교인·직원에게 발송되는 모든 이메일(재정보고서·PayStub·T4·헌금영수증)에 자동 CC됩니다.</li>' +
-          '<li><strong>앱관리 (시스템 관리자):</strong> Admin 설정 전체 접근 및 Admin 작업 알림·잠금암호 변경 알림을 수신하며, 일상 재정 발급 메일(영수증·PayStub·T4 등)에서는 제외됩니다.</li>' +
-          '<li><strong>🔑 잠금암호 설정:</strong> <code>Admin 설정</code> 상단 좌측 <strong>🔑 잠금암호</strong>에서 전 사용자 공용 4자리 로그인·잠금 암호를 변경합니다. (변경 시 등록된 활성 사용자 전원에게 자동 이메일 안내)</li>' +
-          '<li><strong>연도 관리 · 새회기 · Active Folder · 시트 점검:</strong> 멀티연도 전환·마감, Active Folder 연결(<code>AA/BB/CC</code> · <code>FA/FB/FC</code> · <code>11~15</code> · <code>TP</code> 자동 인식), 선택 시트 교체, 새회기 개설 및 <strong>시스템 설정 · 진단</strong> 상단의 11개 시트 탭·헤더 점검/초기화를 수행합니다.</li>' +
+          '<li><strong>교회관리 (본 DB 소유 계정 · Root):</strong> Admin 설정의 모든 변경·마감·백업·사용자 변경·개인 PIN 변경/리셋 알림을 자동 수신하며, 교인·직원에게 발송되는 모든 이메일(재정보고서·PayStub·T4·헌금영수증)에 자동 CC됩니다.</li>' +
+          '<li><strong>앱관리 (시스템 관리자 · Root):</strong> Admin 설정 전체 접근 및 Admin 작업 알림을 수신하며, 일상 재정 발급 메일(영수증·PayStub·T4 등)에서는 제외됩니다. 초기 기본 앱관리자 이메일은 <code>Config.gs</code>의 <code>ROOT_ADMINS</code>에 설정되며, 운영 중에는 <code>Admin 설정 &gt; Root 관리</code>에서 코드 수정 없이 변경·삭제할 수 있습니다.</li>' +
+          '<li><strong>Admin 설정 3탭 (좌우 스와이프):</strong><br>' +
+            '· <strong>Active Folder:</strong> 기존 AppSheet·표준 폴더 자동 변환 연결 및 하단 <strong>시트만 바꾸기</strong>로 AA/BB/CC 개별 시트 교체.<br>' +
+            '· <strong>새회기 설정:</strong> 템플릿 폴더 복사, 기준정보·미출금 수표·사용자 개인 PIN 해시 자동 이월 및 새 연도 개설.<br>' +
+            '· <strong>시스템 설정·진단:</strong> <strong>11개 시트 탭·헤더 점검/초기화</strong>, 현재 연도 환경설정(타이틀·테마색·회계기간·기초시재) 수정, <strong>연결 상태 점검 실행</strong>.</li>' +
+          '<li><strong>Root 관리 (Admin 상단 우측 숨김 버튼 5회 클릭):</strong> <code>교회관리(Root)</code>·<code>앱관리(Root)</code> 계정을 관리하며, Root 계정의 개인 PIN을 잊은 경우 여기에서 <strong>[PIN 리셋]</strong>으로 초기번호(<code>1111</code>)로 초기화할 수 있습니다. (Root 계정은 일반 <code>사용자관리</code> 명단에서 자동 제외됩니다.)</li>' +
         '</ul>' +
       '</section>' +
 
@@ -6511,10 +6516,10 @@
 
         '<div style="font-weight:700; font-size:12px; margin:6px 0 4px; color:var(--theme-primary);">① 연도별 구글 드라이브 폴더 · 시트 · 템플릿 표준 구조</div>' +
         '<div class="manual-drive-box">' +
-          '📁 <strong>2026_Oikonomia (메인 폴더)</strong><br>' +
-          '&nbsp;&nbsp;├─ 📊 <strong>[AA] 헌금기록 시트</strong> (당해 연도 헌금기록원장 · 헌금자명단 · 헌금항목 · 사용자이메일 · 헌금영수증발급)<br>' +
-          '&nbsp;&nbsp;├─ 📊 <strong>[BB] 지출기록 시트</strong> (당해 연도 지출기록원장 · 지출항목 · 집행처목록 · 수표발급관리 · 재정보고서 · 시재 관리)<br>' +
-          '&nbsp;&nbsp;├─ 📊 <strong>[CC] 급여세금 시트</strong> (당해 연도 직원정보 · 급여지급원장 · CRA납부관리)<br>' +
+          '📁 <strong>2026_교회재정 (메인 폴더)</strong><br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[AA] 헌금기록 시트</strong> (헌금기록원장 · 헌금자명단 · 헌금항목 · 사용자이메일[PIN해시 포함] · 헌금영수증발급)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[BB] 지출기록 시트</strong> (지출기록원장 · 지출항목 · 집행처목록 · 수표발급관리 · 재정보고서 · 시재 관리)<br>' +
+          '&nbsp;&nbsp;├─ 📊 <strong>[CC] 급여세금 시트</strong> (직원정보 · 급여지급원장 · CRA납부관리)<br>' +
           '&nbsp;&nbsp;├─ 📊 <strong>[FA / FB / FC] 전년도(Former) 시트</strong> (비-1월 회계연도에서 전년도 1~2월 CRA 영수증·T4 합산 시 사용)<br>' +
           '&nbsp;&nbsp;├─ 📁 <strong>[11] DataBackUp</strong> (즉시/월간 백업 파일 자동 저장)<br>' +
           '&nbsp;&nbsp;├─ 📁 <strong>[12] CRAReceipts</strong> (발급된 헌금영수증 PDF 자동 저장)<br>' +
@@ -6525,7 +6530,7 @@
           '&nbsp;&nbsp;<span style="color:var(--text-muted); font-size:11px;">※ 앞 2자리 코드(<code>AA/BB/CC</code>, <code>FA/FB/FC</code>, <code>11~15</code>, <code>TP</code>)를 붙이면 뒤 철자가 달라도 1순위로 자동 인식되며, 기존 이름도 그대로 호환됩니다.</span>' +
         '</div>' +
 
-        '<div style="font-weight:700; font-size:12px; margin:10px 0 4px; color:var(--theme-primary);">② 폴더 ID 찾는 법 (새회기 설정 · 템플릿 등록 시 필요)</div>' +
+        '<div style="font-weight:700; font-size:12px; margin:10px 0 4px; color:var(--theme-primary);">② 폴더 ID 찾는 법 (새회기 설정 · Active Folder 연결 시 필요)</div>' +
         '<div class="manual-drive-box">' +
           '1) PC 브라우저에서 구글 드라이브(drive.google.com)에 들어가 해당 폴더를 더블클릭해 엽니다.<br>' +
           '2) 화면 맨 위 <strong>인터넷 주소창</strong>을 보면 아래와 같은 주소가 표시됩니다:<br>' +
@@ -6536,14 +6541,14 @@
 
         '<div style="font-weight:700; font-size:12px; margin:10px 0 4px; color:var(--theme-primary);">③ 구글 시트 커스텀 열 보호 &amp; 안전 수칙</div>' +
         '<ul class="manual-list">' +
-          '<li><strong>직접 수정 주의:</strong> 시트 1행의 <strong>제목(헤더) 이름</strong>을 임의로 바꾸거나 삭제하면 앱이 열을 찾지 못합니다.</li>' +
+          '<li><strong>직접 수정 주의:</strong> 시트 1행의 <strong>제목(헤더) 이름</strong>을 임의로 바꾸거나 삭제하면 앱이 열을 찾지 못합니다. <code>사용자이메일</code> 시트의 <code>PIN해시</code> 열은 암호화 값이므로 직접 수정하지 마세요.</li>' +
           '<li><strong>커스텀 탭·우측 수식 열 보호:</strong> 앱은 설계된 컬럼만 읽고 쓰므로, 관리자가 따로 만든 <strong>추가 탭</strong>이나 <strong>오른쪽 끝 수식 열</strong>은 안전하게 보존됩니다.</li>' +
           '<li><strong>공유 권한 (역할별 범위 및 설정 방법):</strong><br>' +
-            '① <strong>앱 배포용 구글 계정(시스템 실행 계정):</strong> 앱이 구글 시트와 PDF 폴더에 데이터를 자동 기록하려면, 연도별 메인 폴더(및 하위 폴더·시트 전체)에 이 계정이 <strong>소유자 또는 편집자(Editor)</strong>로 공유되어 있어야 합니다.<br>' +
-            '② <strong>설정 방법:</strong> 구글 드라이브에서 메인 폴더 우클릭 → <em>공유(Share)</em> → 앱 배포용 구글 이메일 입력 → 권한을 <strong>편집자</strong>로 선택 후 저장하면 하위 시트와 폴더(DataBackUp, CRAReceipts, ExpenseReceipts, Contents)에 자동으로 상속됩니다.<br>' +
-            '③ <strong>일반 앱 사용자(재정운영자·재정위원·재정확인자):</strong> 구글 드라이브 폴더를 별도로 공유할 필요가 없습니다. 앱의 <code>사용자.회계마감</code> 메뉴에 이메일과 등급만 등록하면 앱을 통해 안전하게 권한별 기능을 이용할 수 있습니다.<br>' +
-            '④ <strong>시트/영수증 직접 열람이 필요한 관리자:</strong> 백업 파일이나 시트를 구글 드라이브에서 직접 열어야 하는 최고관리자·재정운영자만 필요에 따라 해당 폴더에 <strong>뷰어(보기 전용)</strong> 또는 <strong>편집자</strong>로 추가 공유하세요.</li>' +
-          '<li><strong>비상 시 영수증 참조:</strong> <code>DataBackUp</code> 폴더의 백업 파일에는 <code>헌금기록원장</code>뿐 아니라 <strong><code>헌금자명단</code>(개인별 <code>헌금합계</code> 자동 계산 포함)</strong>이 함께 백업되므로, 비상 상황에서도 연말 영수증 금액을 바로 참조할 수 있습니다.</li>' +
+            '① <strong>앱 배포용 구글 계정(교회관리 DB 계정):</strong> 앱이 구글 시트와 PDF 폴더에 데이터를 자동 기록하려면, 연도별 메인 폴더(및 하위 폴더·시트 전체)에 이 계정이 <strong>소유자 또는 편집자(Editor)</strong>로 공유되어 있어야 합니다.<br>' +
+            '② <strong>설정 방법:</strong> 구글 드라이브에서 메인 폴더 우클릭 → <em>공유(Share)</em> → 앱 배포용 구글 이메일 입력 → 권한을 <strong>편집자</strong>로 선택 후 저장하면 하위 시트와 폴더(11~15)에 자동으로 상속됩니다.<br>' +
+            '③ <strong>일반 앱 사용자(재정운영·재정위원·재정확인):</strong> 구글 드라이브 폴더를 별도로 공유할 필요가 없습니다. 앱의 <code>사용자.백업 설정 &gt; 사용자관리</code>에 이메일과 등급만 등록하면 앱을 통해 안전하게 권한별 기능을 이용할 수 있습니다.<br>' +
+            '④ <strong>시트/영수증 직접 열람이 필요한 관리자:</strong> 백업 파일이나 시트를 구글 드라이브에서 직접 열어야 하는 교회관리·재정운영자만 필요에 따라 해당 폴더에 <strong>뷰어(보기 전용)</strong> 또는 <strong>편집자</strong>로 추가 공유하세요.</li>' +
+          '<li><strong>비상 시 영수증 참조:</strong> <code>11DataBackUp</code> 폴더의 백업 파일에는 <code>헌금기록원장</code>뿐 아니라 <strong><code>헌금자명단</code>(개인별 <code>헌금합계</code> 자동 계산 포함)</strong>이 함께 백업되므로, 비상 상황에서도 연말 영수증 금액을 바로 참조할 수 있습니다.</li>' +
         '</ul>' +
       '</section>';
   }
@@ -6553,18 +6558,19 @@
    */
   function renderManualView() {
     var bodyHtml = buildFullManualBodyHtml();
-    var mailHref = 'mailto:bymaeng@gmail.com?subject=' + encodeURIComponent('[Oikonomia교회재정] 문의');
+    var projName = (AppState.config && AppState.config.projectName) || 'Oikonomia교회재정';
+    var mailHref = 'mailto:bymaeng@gmail.com?subject=' + encodeURIComponent('[' + projName + '] 문의');
     document.getElementById('appMain').innerHTML =
       '<div class="card manual-top-bar">' +
         '<div class="card-header" style="margin-bottom:0; align-items:flex-start;">' +
           '<div>' +
-            '<h2 class="card-title">Oikonomia교회재정 운영매뉴얼</h2>' +
-            '<p class="card-subtitle">운영 흐름 · 공통 사용법 · 등급별 실무 · 구글 드라이브 가이드</p>' +
+            '<h2 class="card-title">' + escapeHtml(projName) + ' 운영매뉴얼</h2>' +
+            '<p class="card-subtitle">운영 흐름 · 개인 PIN 보안 · 5단계 등급별 실무 · 구글 드라이브 가이드</p>' +
           '</div>' +
           '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px; margin-left:auto;">' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">' +
-              '<button type="button" class="btn btn-primary btn-sm" id="btnDownloadManualPdf">📄 PDF 다운로드</button>' +
-              '<a href="' + mailHref + '" class="btn btn-outline btn-sm" style="text-decoration:none;">✉️ 개발자에게 이메일</a>' +
+              '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" id="btnDownloadManualPdf">📄 PDF 다운로드</button>' +
+              '<a href="' + mailHref + '" class="btn btn-outline btn-sm v3-pill-btn-sm" style="text-decoration:none;">✉️ 개발자에게 이메일</a>' +
             '</div>' +
             '<span class="card-subtitle" style="margin:0;">프로그램 개발자 : Peter Maeng</span>' +
           '</div>' +
@@ -6577,7 +6583,7 @@
       callGasApi('apiExportManualPdf', bodyHtml)
         .then(function (res) {
           if (res && res.pdfBase64) {
-            triggerBase64PdfDownload(res.pdfBase64, res.fileName || 'Oikonomia_Manual.pdf');
+            triggerBase64PdfDownload(res.pdfBase64, res.fileName || (projName + '_운영매뉴얼.pdf'));
             showToast('운영매뉴얼 PDF가 다운로드되었습니다.');
           } else {
             showToast('PDF 데이터를 생성하지 못했습니다.');
@@ -6641,7 +6647,7 @@
       bodyEl.innerHTML =
         renderPageHelpCardHtml(item) +
         '<div style="margin-top:10px; text-align:right;">' +
-          '<button type="button" class="btn btn-outline btn-sm" id="btnHelpOpenFullManual">📖 전체 운영매뉴얼 보기</button>' +
+          '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" id="btnHelpOpenFullManual">📖 전체 운영매뉴얼 보기</button>' +
         '</div>';
       var fullBtn = document.getElementById('btnHelpOpenFullManual');
       if (fullBtn) {
@@ -6655,7 +6661,7 @@
 
     bodyEl.innerHTML =
       '<div class="form-row form-row-tight">' +
-        '<input type="search" id="helpKeywordInput" class="form-control" placeholder="키워드 입력 (예: 수표, 목장, 잠금, 영수증, 폴더ID)">' +
+        '<input type="search" id="helpKeywordInput" class="form-control" placeholder="키워드 입력 (예: PIN, 리셋, 가족대표, 수표, 목장, 영수증, 폴더ID)">' +
       '</div>' +
       '<div id="helpSearchResults"></div>';
 
@@ -6675,16 +6681,29 @@
         }
       });
 
-      // 구글 드라이브 부록 키워드도 검색 결과에 포함
+      // 구글 드라이브 부록 및 개인 PIN 공통 키워드도 검색 결과에 포함
+      var pinHay = 'pin 핀 비밀번호 암호 개인pin변경 리셋 1111 잠금 5분 분실 초기화';
+      var showPinTip = Boolean(q && pinHay.indexOf(q) !== -1);
       var driveHay = '구글 드라이브 폴더 id 주소창 공유 권한 백업 커스텀 열 수식 databackup crareceipts expensereceipts';
       var showDriveTip = Boolean(q && driveHay.indexOf(q) !== -1);
 
-      if (matches.length === 0 && !showDriveTip) {
+      if (matches.length === 0 && !showDriveTip && !showPinTip) {
         resSlot.innerHTML = '<p class="card-subtitle" style="padding:8px 0;">일치하는 설명이 없습니다. 다른 단어로 검색해 보세요.</p>';
         return;
       }
 
       var html = '';
+      if (showPinTip) {
+        html +=
+          '<div class="help-item-card">' +
+            '<div class="card-header" style="margin-bottom:4px;">' +
+              '<h4 class="card-title" style="font-size:14px; color:var(--theme-primary);">개인 PIN 변경 · 리셋 안내</h4>' +
+              '<span class="badge">전 등급 공용</span>' +
+            '</div>' +
+            '<p class="card-subtitle" style="margin-bottom:6px;">초기 PIN은 <code>1111</code>이며, 사이드바 <strong>로그아웃 위 [개인PIN변경]</strong>에서 누구나 직접 변경할 수 있습니다. 분실 시 재정운영 이상 관리자에게 리셋을 요청하세요. (PIN은 암호화되어 관리자도 열람 불가)</p>' +
+            '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-jump-manual-common>공통 안내 바로 보기</button>' +
+          '</div>';
+      }
       if (showDriveTip) {
         html +=
           '<div class="help-item-card">' +
@@ -6692,12 +6711,24 @@
               '<h4 class="card-title" style="font-size:14px; color:var(--theme-primary);">[부록] 구글 드라이브 폴더 ID · 구조 가이드</h4>' +
               '<span class="badge">관리자 부록</span>' +
             '</div>' +
-            '<p class="card-subtitle" style="margin-bottom:6px;">드라이브 폴더 주소창의 <code>folders/</code> 뒤 문자열이 폴더 ID입니다. 자세한 그림 안내는 전체 운영매뉴얼 뒷편을 확인하세요.</p>' +
-            '<button type="button" class="btn btn-outline btn-sm" data-jump-manual-drive>부록 바로 보기</button>' +
+            '<p class="card-subtitle" style="margin-bottom:6px;">드라이브 폴더 주소창의 <code>folders/</code> 뒤 문자열이 폴더 ID입니다. 자세한 안내는 전체 운영매뉴얼 뒷편을 확인하세요.</p>' +
+            '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-jump-manual-drive>부록 바로 보기</button>' +
           '</div>';
       }
       html += matches.slice(0, 8).map(renderPageHelpCardHtml).join('');
       resSlot.innerHTML = html;
+
+      var jumpCommon = resSlot.querySelector('[data-jump-manual-common]');
+      if (jumpCommon) {
+        jumpCommon.addEventListener('click', function () {
+          closePageHelpModal();
+          navigateTo('admin', 'manual');
+          setTimeout(function () {
+            var sec = document.querySelector('[data-manual-sec="common"]');
+            if (sec) scrollToElementWithOffset(sec);
+          }, 120);
+        });
+      }
 
       var jumpBtn = resSlot.querySelector('[data-jump-manual-drive]');
       if (jumpBtn) {
@@ -9148,7 +9179,7 @@
     slot.innerHTML =
       '<div class="card detail-drawer-card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
-          '<h3 class="card-title">' + (isEdit ? '헌금자 수정 (#' + escapeHtml(d.donorNo) + ')' : '새 헌금자 등록 (번호·가족번호 자동생성)') + '</h3>' +
+          '<h3 class="card-title">' + (isEdit ? '헌금자 수정 (#' + escapeHtml(d.donorNo) + ')' : '새 헌금자 등록 <span style="font-size:13px; font-weight:700;">(가족의 경우 <span style="color:var(--expense-color); text-decoration:underline; text-underline-offset:3px;">가족대표 먼저 등록</span>)</span>') + '</h3>' +
           '<button type="button" class="btn btn-outline btn-sm" id="btnCloseDonorBox">닫기</button>' +
         '</div>' +
         '<form id="donorManageForm">' +
@@ -9165,7 +9196,7 @@
             '<div class="form-row form-row-tight" style="display:flex; align-items:flex-end; padding-bottom:6px;">' +
               '<label class="check-chip" style="width:100%; margin:0; padding:7px 10px;">' +
                 '<input type="checkbox" id="dnIsSpecial"' + (isSpecialChecked ? ' checked' : '') + '>' +
-                '<span>특수번호 (방문자·무명 등 가족번호 없음)</span>' +
+                '<span>특수번호 (방문자, 무명, 목장 등 가족번호 없음)</span>' +
               '</label>' +
             '</div>' +
           '</div>' +
