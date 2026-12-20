@@ -1388,10 +1388,37 @@
 
   .app-confirm-header {
     background: var(--theme-primary);
-    color: #ffffff;
-    padding: 12px 16px;
+    color: var(--theme-on-primary, #ffffff);
+    padding: 11px 14px;
     font-size: 14.5px;
     font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .app-modal-close-x {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--theme-on-primary, #ffffff);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease;
+  }
+
+  .app-modal-close-x:hover {
+    background: rgba(255, 255, 255, 0.28);
   }
 
   .app-confirm-body {
@@ -1405,14 +1432,18 @@
 
   .app-confirm-actions {
     display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 0 16px 14px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 16px 15px;
   }
 
   .app-confirm-actions .btn {
-    min-width: 76px;
+    min-width: 92px;
     min-height: 36px;
+    border-radius: 999px !important;
+    padding: 6px 18px;
+    font-weight: 700;
   }
 
   .cat-line-row:last-child {
@@ -3858,18 +3889,18 @@
 
   .pin-change-overlay {
     position: fixed !important;
-    top: var(--v3-popup-top) !important;
+    top: 0 !important;
     bottom: 0 !important;
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
     width: 100% !important;
     max-width: var(--v3-frame-max) !important;
-    z-index: 78 !important;
-    background: rgba(15, 28, 46, 0.48);
-    padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 145 !important;
+    background: rgba(15, 23, 42, 0.48);
+    padding: 18px;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     overflow-y: auto;
     animation: v3FadeIn 0.15s ease-out;
@@ -3878,13 +3909,13 @@
   .pin-change-card {
     position: relative;
     width: 100%;
-    max-width: 420px;
+    max-width: 360px;
     background: #ffffff;
     border: 1px solid var(--border-color);
-    border-top: 4px solid var(--theme-primary);
-    border-radius: 14px;
-    padding: 16px;
-    box-shadow: 0 18px 44px rgba(15, 28, 46, 0.26);
+    border-radius: var(--radius-md);
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
   }
 
   .pin-change-hint {
@@ -3976,17 +4007,18 @@
     min-height: 28px;
     padding: 4px 13px;
     border-radius: 999px;
-    border: 1.5px solid #cbd5e1;
+    border: 1px solid #cbd5e1;
     background: #f8fafc;
-    color: var(--text-main);
-    font-size: 12.5px;
-    font-weight: 800;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .cra-special-trigger-pill:hover {
     background: #eef4fa;
     border-color: var(--theme-primary);
+    color: var(--theme-primary);
   }
   .cra-special-modal-overlay {
     position: fixed;
@@ -4004,15 +4036,21 @@
     padding: 18px;
   }
   .cra-special-modal-card {
-    position: relative;
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
     background: #ffffff;
     border: 1px solid var(--border-color);
-    border-top: 4px solid var(--theme-primary);
-    border-radius: 14px;
-    padding: 16px;
-    box-shadow: 0 18px 42px rgba(15, 28, 46, 0.28);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+  }
+  .dash-summary-card.has-theme-header {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .dash-summary-card.has-theme-header .app-confirm-body {
+    padding: 14px 16px 16px;
+    white-space: normal;
   }
   .cra-confirmed-box {
     min-height: 38px;
@@ -4202,7 +4240,7 @@
     <div class="help-modal-card">
       <div class="help-modal-header">
         <div class="help-modal-title">도움말 · 설명서 찾아보기</div>
-        <button type="button" id="helpModalCloseBtn" class="btn btn-outline btn-sm">닫기</button>
+        <button type="button" id="helpModalCloseBtn" class="app-modal-close-x" aria-label="닫기">×</button>
       </div>
       <div class="seg-tabs" id="helpModalTabs" style="margin:10px 14px 0;">
         <button type="button" class="seg-tab-btn is-active" data-help-tab="PAGE">이 페이지 설명서</button>
@@ -4876,7 +4914,7 @@
     return new Promise(function (resolve) {
       var prev = document.getElementById('appConfirmOverlay');
       if (prev) prev.remove();
-      var titleText = titleOverride || (AppState.config && AppState.config.projectName) || '재정앱 관리프로그램';
+      var titleText = titleOverride || getChurchLockDisplayName(AppState.config) || '재정앱 관리프로그램';
       var cancelLabel = (btnOpts && btnOpts.cancelText) || '취소';
       var okLabel = (btnOpts && btnOpts.okText) || '확인';
       var ov = document.createElement('div');
@@ -7366,21 +7404,23 @@
 
     host.innerHTML =
       '<div class="dash-summary-overlay" id="dashSummaryOverlay" role="dialog" aria-modal="true" aria-label="항목 요약">' +
-        '<div class="dash-summary-card">' +
-          '<div class="card-header" style="margin-bottom:4px;">' +
+        '<div class="dash-summary-card has-theme-header">' +
+          '<div class="app-confirm-header">' +
             '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">' +
-              '<span class="badge" style="background:' + accentColor + '; color:#fff;">' + escapeHtml(kindBadge) + '</span>' +
-              '<strong style="font-size:15px; color:var(--text-main);">' + escapeHtml(item.name || '-') + ' 요약</strong>' +
+              '<span class="badge" style="background:rgba(255,255,255,0.22); color:#fff; border:1px solid rgba(255,255,255,0.35);">' + escapeHtml(kindBadge) + '</span>' +
+              '<span style="font-size:14.5px; font-weight:800;">' + escapeHtml(item.name || '-') + ' 요약</span>' +
             '</div>' +
-            '<button type="button" class="v3-circle-close-x" id="btnCloseDashSummary" aria-label="닫기">×</button>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseDashSummary" aria-label="닫기">×</button>' +
           '</div>' +
-          '<div class="dash-summary-grid">' +
-            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">항목번호 (ID)</span><span class="dash-summary-val">' + escapeHtml(item.categoryId || '-') + '</span></div>' +
-            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">예산금액</span><span class="dash-summary-val">$' + formatAmount(budget) + '</span></div>' +
-            '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">전체 예산대비 편성비중</span><span class="dash-summary-val">' + escapeHtml(budgetSharePct) + '</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">진행 (진행율)</span><span class="dash-summary-val" style="color:' + (item.isOverBudget ? 'var(--danger-color)' : accentColor) + ';">$' + formatAmount(actual) + ' (' + rateText + ')</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">예산대비 남은 차액</span><span class="dash-summary-val">' + diffHtml + '</span></div>' +
-            '<div class="dash-summary-row"><span class="dash-summary-label">' + escapeHtml(shareTitle) + '</span><span class="dash-summary-val" style="color:var(--theme-primary);">' + escapeHtml(sharePct) + '</span></div>' +
+          '<div class="app-confirm-body">' +
+            '<div class="dash-summary-grid" style="margin-top:0;">' +
+              '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">항목번호 (ID)</span><span class="dash-summary-val">' + escapeHtml(item.categoryId || '-') + '</span></div>' +
+              '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">예산금액</span><span class="dash-summary-val">$' + formatAmount(budget) + '</span></div>' +
+              '<div class="dash-summary-row is-budget-group"><span class="dash-summary-label">전체 예산대비 편성비중</span><span class="dash-summary-val">' + escapeHtml(budgetSharePct) + '</span></div>' +
+              '<div class="dash-summary-row"><span class="dash-summary-label">진행 (진행율)</span><span class="dash-summary-val" style="color:' + (item.isOverBudget ? 'var(--danger-color)' : accentColor) + ';">$' + formatAmount(actual) + ' (' + rateText + ')</span></div>' +
+              '<div class="dash-summary-row"><span class="dash-summary-label">예산대비 남은 차액</span><span class="dash-summary-val">' + diffHtml + '</span></div>' +
+              '<div class="dash-summary-row"><span class="dash-summary-label">' + escapeHtml(shareTitle) + '</span><span class="dash-summary-val" style="color:var(--theme-primary);">' + escapeHtml(sharePct) + '</span></div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -12846,8 +12886,8 @@
                   '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
                     '<strong style="font-size:14px;">Pay Stub · ' + escapeHtml(r.employeeName) + ' (' + escapeHtml(r.payDate) + ')</strong>' +
                     '<div style="display:flex; gap:6px; align-items:center;">' +
-                      '<button type="button" class="btn btn-sm" id="btnStubPopDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
-                      '<button type="button" class="btn btn-sm" id="btnStubPopClose" style="background:rgba(0,0,0,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+                      '<button type="button" class="btn btn-sm v3-pill-btn-sm" id="btnStubPopDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
+                      '<button type="button" class="app-modal-close-x" id="btnStubPopClose" aria-label="닫기">×</button>' +
                     '</div>' +
                   '</div>' +
                 '</div>' +
@@ -13036,19 +13076,24 @@
       wrap.setAttribute('aria-label', 'CRA 별도 조정납부');
       wrap.innerHTML =
         '<div class="cra-special-modal-card">' +
-          '<button type="button" class="v3-popup-close-x" id="btnCloseCraSpModal" aria-label="닫기">×</button>' +
-          '<h4 class="card-title" style="font-size:15px; color:var(--theme-primary); margin:0 0 3px;">CRA 별도 조정납부</h4>' +
-          '<p class="card-subtitle" style="font-size:11.5px; margin:0 0 12px;">*정기세금이외 별도의 금액 납부</p>' +
-          '<div class="form-row form-row-tight">' +
-            '<label class="form-label" for="craSpModalAmt">납부금액</label>' +
-            '<input type="text" inputmode="decimal" id="craSpModalAmt" class="form-control" autocomplete="off" placeholder="예: 123.45" value="' + escapeHtml(initAmt) + '">' +
+          '<div class="app-confirm-header">' +
+            '<span>CRA 별도 조정납부</span>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseCraSpModal" aria-label="닫기">×</button>' +
           '</div>' +
-          '<div class="form-row form-row-tight">' +
-            '<label class="form-label" for="craSpModalMemo">메모</label>' +
-            '<input type="text" id="craSpModalMemo" class="form-control" autocomplete="off" placeholder="비고란에 기재될 내용 입력" value="' + escapeHtml(initMemo) + '">' +
+          '<div class="app-confirm-body" style="white-space:normal;">' +
+            '<p class="card-subtitle" style="font-size:11.5px; color:#64748b; margin:0 0 12px;">*정기세금이외 별도의 금액 납부</p>' +
+            '<div class="form-row form-row-tight">' +
+              '<label class="form-label" for="craSpModalAmt">납부금액</label>' +
+              '<input type="text" inputmode="decimal" id="craSpModalAmt" class="form-control" autocomplete="off" placeholder="예: 123.45" value="' + escapeHtml(initAmt) + '">' +
+            '</div>' +
+            '<div class="form-row form-row-tight" style="margin-bottom:0;">' +
+              '<label class="form-label" for="craSpModalMemo">메모</label>' +
+              '<input type="text" id="craSpModalMemo" class="form-control" autocomplete="off" placeholder="비고란에 기재될 내용 입력" value="' + escapeHtml(initMemo) + '">' +
+            '</div>' +
           '</div>' +
-          '<div style="display:flex; justify-content:center; gap:8px; margin-top:12px;">' +
-            '<button type="button" class="btn btn-primary v3-pill-btn-sm" id="btnCraSpModalOk" style="min-width:96px; padding:7px 18px; font-size:13px;">확인</button>' +
+          '<div class="app-confirm-actions">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnCraSpModalCancel">취소</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnCraSpModalOk">확인</button>' +
           '</div>' +
         '</div>';
 
@@ -13059,11 +13104,13 @@
       }
 
       var closeBtn = document.getElementById('btnCloseCraSpModal');
+      var cancelBtn = document.getElementById('btnCraSpModalCancel');
       var okBtn = document.getElementById('btnCraSpModalOk');
       var amtEl = document.getElementById('craSpModalAmt');
       var memoEl = document.getElementById('craSpModalMemo');
 
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
       wrap.addEventListener('click', function (evt) {
         if (evt.target === wrap) closeModal();
       });
@@ -13144,26 +13191,28 @@
 
       modalHost.innerHTML =
         '<div class="dash-summary-overlay" id="craDetailOverlay" role="dialog" aria-modal="true" aria-label="CRA 납부 상세">' +
-          '<div class="dash-summary-card">' +
-            '<div class="card-header" style="margin-bottom:8px;">' +
-              '<h4 class="card-title" style="font-size:14px;">' + escapeHtml(titleStr) + '</h4>' +
-              '<button type="button" class="btn btn-outline btn-sm" id="btnCloseCraModal">닫기</button>' +
+          '<div class="dash-summary-card has-theme-header">' +
+            '<div class="app-confirm-header">' +
+              '<span>' + escapeHtml(titleStr) + '</span>' +
+              '<button type="button" class="app-modal-close-x" id="btnCloseCraModal" aria-label="닫기">×</button>' +
             '</div>' +
-            '<div class="grid-2-always" style="font-size:12.5px; margin-bottom:8px; background:#f8fafc; padding:8px; border-radius:6px; border:1px solid #e2e8f0;">' +
-              '<div><strong>Gross (총급여):</strong> $' + formatAmount(empItem.grossPay) + '</div>' +
-              '<div><strong>Net (실수령액):</strong> <strong style="color:var(--theme-primary);">$' + formatAmount(empItem.netPay) + '</strong></div>' +
+            '<div class="app-confirm-body">' +
+              '<div class="grid-2-always" style="font-size:12.5px; margin-bottom:8px; background:#f8fafc; padding:8px; border-radius:6px; border:1px solid #e2e8f0;">' +
+                '<div><strong>Gross (총급여):</strong> $' + formatAmount(empItem.grossPay) + '</div>' +
+                '<div><strong>Net (실수령액):</strong> <strong style="color:var(--theme-primary);">$' + formatAmount(empItem.netPay) + '</strong></div>' +
+              '</div>' +
+              '<table class="compact-list-table">' +
+                '<thead><tr><th>항목</th><th class="report-num">본인</th><th class="report-num">교회</th></tr></thead>' +
+                '<tbody>' +
+                  '<tr><td>연방소득세 <span class="label-sub">(Federal)</span></td><td class="report-num">$' + formatAmount(empItem.fedTax) + '</td><td class="report-num">-</td></tr>' +
+                  '<tr><td>주 소득세 <span class="label-sub">(' + escapeHtml(provLabel) + ')</span></td><td class="report-num">$' + formatAmount(empItem.provTax) + '</td><td class="report-num">-</td></tr>' +
+                  '<tr><td>CPP</td><td class="report-num">$' + formatAmount(empItem.empCpp) + '</td><td class="report-num">$' + formatAmount(empItem.erCpp) + '</td></tr>' +
+                  '<tr><td>EI</td><td class="report-num">$' + formatAmount(empItem.empEi) + '</td><td class="report-num">$' + formatAmount(empItem.erEi) + '</td></tr>' +
+                  '<tr style="font-weight:700; background:#f8fafc;"><td>소계</td><td class="report-num">$' + formatAmount(empSelfTotal) + '</td><td class="report-num">$' + formatAmount(erTotal) + '</td></tr>' +
+                  '<tr style="font-weight:800; background:#eaf2fb; color:var(--theme-primary);"><td colspan="2">개인 CRA 납부 합계</td><td class="report-num">$' + formatAmount(grandTotal) + '</td></tr>' +
+                '</tbody>' +
+              '</table>' +
             '</div>' +
-            '<table class="compact-list-table">' +
-              '<thead><tr><th>항목</th><th class="report-num">본인</th><th class="report-num">교회</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>연방소득세 <span class="label-sub">(Federal)</span></td><td class="report-num">$' + formatAmount(empItem.fedTax) + '</td><td class="report-num">-</td></tr>' +
-                '<tr><td>주 소득세 <span class="label-sub">(' + escapeHtml(provLabel) + ')</span></td><td class="report-num">$' + formatAmount(empItem.provTax) + '</td><td class="report-num">-</td></tr>' +
-                '<tr><td>CPP</td><td class="report-num">$' + formatAmount(empItem.empCpp) + '</td><td class="report-num">$' + formatAmount(empItem.erCpp) + '</td></tr>' +
-                '<tr><td>EI</td><td class="report-num">$' + formatAmount(empItem.empEi) + '</td><td class="report-num">$' + formatAmount(empItem.erEi) + '</td></tr>' +
-                '<tr style="font-weight:700; background:#f8fafc;"><td>소계</td><td class="report-num">$' + formatAmount(empSelfTotal) + '</td><td class="report-num">$' + formatAmount(erTotal) + '</td></tr>' +
-                '<tr style="font-weight:800; background:#eaf2fb; color:var(--theme-primary);"><td colspan="2">개인 CRA 납부 합계</td><td class="report-num">$' + formatAmount(grandTotal) + '</td></tr>' +
-              '</tbody>' +
-            '</table>' +
           '</div>' +
         '</div>';
 
@@ -13190,20 +13239,22 @@
 
       modalHost.innerHTML =
         '<div class="dash-summary-overlay" id="craHistOverlay" role="dialog" aria-modal="true" aria-label="CRA 납부 요약">' +
-          '<div class="dash-summary-card">' +
-            '<div class="card-header" style="margin-bottom:8px;">' +
-              '<h4 class="card-title" style="font-size:14.5px; color:var(--theme-primary);">' + escapeHtml(titleStr) + '</h4>' +
-              '<button type="button" class="btn btn-outline btn-sm" id="btnCloseCraHistModal">닫기</button>' +
+          '<div class="dash-summary-card has-theme-header">' +
+            '<div class="app-confirm-header">' +
+              '<span>' + escapeHtml(titleStr) + '</span>' +
+              '<button type="button" class="app-modal-close-x" id="btnCloseCraHistModal" aria-label="닫기">×</button>' +
             '</div>' +
-            '<div class="dash-summary-grid" style="margin-top:4px; margin-bottom:10px;">' +
-              '<div class="dash-summary-row"><span class="dash-summary-label">해당월</span><span class="dash-summary-val">' + escapeHtml(rm.targetMonth) + '</span></div>' +
-              '<div class="dash-summary-row"><span class="dash-summary-label">납부일자</span><span class="dash-summary-val">' + escapeHtml(rm.paidDate || '-') + '</span></div>' +
-              '<div class="dash-summary-row"><span class="dash-summary-label">총납부액</span><span class="dash-summary-val" style="color:var(--theme-primary);">$' + formatAmount(rm.totalRemittance) + '</span></div>' +
-              '<div class="dash-summary-row"><span class="dash-summary-label">납부고용인수</span><span class="dash-summary-val">' + monthEmps.length + '명</span></div>' +
-              (rm.note ? '<div class="dash-summary-row" style="grid-column:1 / -1;"><span class="dash-summary-label">비고</span><span class="dash-summary-val" style="font-size:12px;">' + escapeHtml(rm.note) + '</span></div>' : '') +
+            '<div class="app-confirm-body">' +
+              '<div class="dash-summary-grid" style="margin-top:0; margin-bottom:10px;">' +
+                '<div class="dash-summary-row"><span class="dash-summary-label">해당월</span><span class="dash-summary-val">' + escapeHtml(rm.targetMonth) + '</span></div>' +
+                '<div class="dash-summary-row"><span class="dash-summary-label">납부일자</span><span class="dash-summary-val">' + escapeHtml(rm.paidDate || '-') + '</span></div>' +
+                '<div class="dash-summary-row"><span class="dash-summary-label">총납부액</span><span class="dash-summary-val" style="color:var(--theme-primary);">$' + formatAmount(rm.totalRemittance) + '</span></div>' +
+                '<div class="dash-summary-row"><span class="dash-summary-label">납부고용인수</span><span class="dash-summary-val">' + monthEmps.length + '명</span></div>' +
+                (rm.note ? '<div class="dash-summary-row" style="grid-column:1 / -1;"><span class="dash-summary-label">비고</span><span class="dash-summary-val" style="font-size:12px;">' + escapeHtml(rm.note) + '</span></div>' : '') +
+              '</div>' +
+              '<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">직원별 납부 내역 (본인 / 교회)</div>' +
+              '<div>' + empLinesHtml + '</div>' +
             '</div>' +
-            '<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">직원별 납부 내역 (본인 / 교회)</div>' +
-            '<div>' + empLinesHtml + '</div>' +
           '</div>' +
         '</div>';
 
@@ -13305,14 +13356,14 @@
 
       sumBox.innerHTML =
         '<div class="cra-emp-list">' + rowsHtml + '</div>' +
-        '<div class="cra-emp-total-box" style="color:var(--text-main); margin-top:8px;">' +
-          '<div class="cra-emp-subtotal-line" style="color:var(--text-main); font-size:11px; text-align:right;">직원 $' + formatAmount(grandSelf) + ' + 교회 $' + formatAmount(grandEr) + '</div>' +
+        '<div class="cra-emp-total-box" style="color:#64748b; margin-top:8px;">' +
+          '<div class="cra-emp-subtotal-line" style="color:#64748b; font-size:11px; font-weight:500; text-align:right;">직원 $' + formatAmount(grandSelf) + ' + 교회 $' + formatAmount(grandEr) + '</div>' +
           '<div class="cra-summary-row">' +
             '<span class="cra-adj-inline">' +
-              '<label for="craAdjustAmount" style="font-size:11px; font-weight:700; color:var(--text-main); margin:0;">조정액</label>' +
+              '<label for="craAdjustAmount" style="font-size:11px; font-weight:600; color:#64748b; margin:0;">조정액</label>' +
               '<input type="text" inputmode="text" autocomplete="off" id="craAdjustAmount" class="form-control cra-adj-input-compact" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
             '</span>' +
-            '<div class="cra-emp-total-line" style="color:var(--text-main); font-size:12.5px; margin:0;">총 납부액 $' + formatAmount(baseTotal) + '</div>' +
+            '<div class="cra-emp-total-line" style="color:#64748b; font-size:12px; font-weight:600; margin:0;">총 납부액 $' + formatAmount(baseTotal) + '</div>' +
           '</div>' +
           '<div class="cra-summary-row" style="margin-top:5px;">' +
             '<button type="button" id="btnConfirmCraMonth" class="btn btn-primary btn-sm cra-month-confirm-pill">(' + escapeHtml(monthLabelShort) + ') 확정</button>' +
@@ -13662,7 +13713,7 @@
                   escapeHtml(emp.englishName || emp.name) + ' · 지급 ' + cand.payCount + '회 (~' + escapeHtml(today) + ')' +
                 '</div>' +
               '</div>' +
-              '<button type="button" class="btn btn-sm" id="btnCloseT4Detail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+              '<button type="button" class="app-modal-close-x" id="btnCloseT4Detail" aria-label="닫기">×</button>' +
             '</div>' +
             '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">' +
               '<div style="background:rgba(255,255,255,0.14); border-radius:8px; padding:8px 10px;">' +
@@ -13796,9 +13847,9 @@
                   '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
                     '<strong style="font-size:13.5px;">' + escapeHtml(churchInfo.name || data.churchName || '') + ' T4 Summary' + escapeHtml(t4SumPeriodSuffix) + '</strong>' +
                     '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
-                      '<button type="button" class="btn btn-sm" id="btnT4SumDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
-                      '<button type="button" class="btn btn-sm" id="btnT4SumEmail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.45); font-weight:700;">이메일보내기</button>' +
-                      '<button type="button" class="btn btn-sm" id="btnT4SumClose" style="background:rgba(0,0,0,0.2); color:#fff; border:1px solid rgba(255,255,255,0.35);">닫기</button>' +
+                      '<button type="button" class="btn btn-sm v3-pill-btn-sm" id="btnT4SumDownload" style="background:#ffffff; color:var(--theme-primary); font-weight:700;">다운로드</button>' +
+                      '<button type="button" class="btn btn-sm v3-pill-btn-sm" id="btnT4SumEmail" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.45); font-weight:700;">이메일보내기</button>' +
+                      '<button type="button" class="app-modal-close-x" id="btnT4SumClose" aria-label="닫기">×</button>' +
                     '</div>' +
                   '</div>' +
                 '</div>' +
@@ -15306,27 +15357,33 @@
       host.innerHTML =
         '<div class="pin-change-overlay" id="personalPinOverlay" role="dialog" aria-modal="true" aria-label="개인 PIN 변경">' +
           '<div class="pin-change-card">' +
-            '<button type="button" class="v3-popup-close-x" id="btnClosePersonalPinModal" aria-label="팝업 닫기">×</button>' +
-            '<h3 class="card-title" style="margin:0 0 12px; display:flex; align-items:center; gap:7px;">' +
-              '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                '<circle cx="7.5" cy="15.5" r="4.5"></circle>' +
-                '<path d="M21 2l-9.6 9.6"></path>' +
-                '<path d="M15.5 7.5l3 3L22 7l-3-3"></path>' +
-              '</svg>' +
-              '<span>개인PIN변경</span>' +
-            '</h3>' +
-            '<form id="personalPinChangeForm" novalidate>' +
-              '<div class="form-row">' +
-                '<label class="form-label" for="myCurrentPinInput">현재 PIN</label>' +
-                '<input type="password" id="myCurrentPinInput" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="현재 PIN 입력" required>' +
-              '</div>' +
-              '<div class="form-row">' +
-                '<label class="form-label" for="myNewPinInput">새로운 PIN</label>' +
-                '<input type="password" id="myNewPinInput" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="새 PIN 4자리 숫자 입력" required>' +
-              '</div>' +
-              '<div class="pin-change-hint">현재 PIN을 모르면 재정운영자에게 리셋을 요청하세요.</div>' +
-              '<button type="submit" class="btn btn-primary action-pill" id="btnConfirmPersonalPin">변경확인</button>' +
-            '</form>' +
+            '<div class="app-confirm-header">' +
+              '<span style="display:inline-flex; align-items:center; gap:7px;">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<circle cx="7.5" cy="15.5" r="4.5"></circle>' +
+                  '<path d="M21 2l-9.6 9.6"></path>' +
+                  '<path d="M15.5 7.5l3 3L22 7l-3-3"></path>' +
+                '</svg>' +
+                '<span>개인PIN변경</span>' +
+              '</span>' +
+              '<button type="button" class="app-modal-close-x" id="btnClosePersonalPinModal" aria-label="팝업 닫기">×</button>' +
+            '</div>' +
+            '<div class="app-confirm-body" style="white-space:normal;">' +
+              '<form id="personalPinChangeForm" novalidate>' +
+                '<div class="form-row">' +
+                  '<label class="form-label" for="myCurrentPinInput">현재 PIN</label>' +
+                  '<input type="password" id="myCurrentPinInput" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="현재 PIN 입력" required>' +
+                '</div>' +
+                '<div class="form-row">' +
+                  '<label class="form-label" for="myNewPinInput">새로운 PIN</label>' +
+                  '<input type="password" id="myNewPinInput" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="새 PIN 4자리 숫자 입력" required>' +
+                '</div>' +
+                '<div class="pin-change-hint">현재 PIN을 모르면 재정운영자에게 리셋을 요청하세요.</div>' +
+                '<div style="display:flex; justify-content:center;">' +
+                  '<button type="submit" class="btn btn-primary action-pill" id="btnConfirmPersonalPin">변경확인</button>' +
+                '</div>' +
+              '</form>' +
+            '</div>' +
           '</div>' +
         '</div>';
 
