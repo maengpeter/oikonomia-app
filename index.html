@@ -3918,6 +3918,97 @@
     font-weight: 700 !important;
     box-shadow: 0 3px 10px rgba(25, 85, 136, 0.12);
   }
+
+  /* CRA 복수달(분기별 등) 납부 산정 상단 월 선택 & 확정 월 누적 박스 */
+  .cra-calc-month-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 2px 2px 6px;
+    border-bottom: 1.5px solid #cbd5e1;
+    margin-bottom: 4px;
+  }
+  .cra-inline-month-input {
+    width: 128px !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 2px 6px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    flex: 0 0 auto;
+  }
+  .cra-month-confirm-pill {
+    min-height: 28px !important;
+    padding: 3px 12px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 8px var(--theme-primary-border);
+  }
+  .cra-confirmed-box {
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cra-confirmed-empty {
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    padding: 2px 0;
+  }
+  .cra-confirmed-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+  .cra-confirmed-amt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .cra-confirmed-del {
+    border: none;
+    background: #e2e8f0;
+    color: #475569;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cra-confirmed-del:hover {
+    background: #ef4444;
+    color: #ffffff;
+  }
+  .cra-confirmed-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 3px;
+    padding-top: 4px;
+    border-top: 1px solid #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--theme-primary);
+  }
 </style>
 
 </head>
@@ -4484,16 +4575,52 @@
     } catch (ignore) {}
   }
 
+  function getChurchTitleStorageKey() {
+    return getChurchStoragePrefix() + '_church_display_title';
+  }
+
+  function getChurchLockDisplayName(cfg, preferCached) {
+    cfg = cfg || AppState.config || {};
+    var rawAppTitle = String(cfg.appTitle || '').trim();
+    var stripped = rawAppTitle.replace(/^\d{4}\s+/, '').trim();
+    var cachedTitle = '';
+    try {
+      cachedTitle = String(window.localStorage.getItem(getChurchTitleStorageKey()) || '').trim();
+    } catch (ignore) {}
+    if (preferCached && cachedTitle) return cachedTitle;
+    if (stripped) return stripped;
+    if (cachedTitle) return cachedTitle;
+    if (cfg.projectName) return String(cfg.projectName).trim();
+    if (window.OIKONOMIA_CHURCH_NAME) return String(window.OIKONOMIA_CHURCH_NAME).trim();
+    return '교회재정';
+  }
+
+  function syncAppLockTitle(cfg, isServerConfig) {
+    var titleEl = document.getElementById('appLockTitle');
+    if (isServerConfig) {
+      AppState._serverConfigLoaded = true;
+    }
+    var preferCached = !AppState._serverConfigLoaded;
+    var displayName = getChurchLockDisplayName(cfg, preferCached);
+    if (isServerConfig && cfg && cfg.appTitle) {
+      var stripped = String(cfg.appTitle).trim().replace(/^\d{4}\s+/, '').trim();
+      if (stripped) {
+        try { window.localStorage.setItem(getChurchTitleStorageKey(), stripped); } catch (ignore) {}
+        displayName = stripped;
+      }
+    }
+    if (titleEl && displayName) {
+      titleEl.textContent = displayName;
+    }
+  }
+
   function showAppLockOverlay(statusMsg) {
     var overlay = document.getElementById('appLockOverlay');
     if (!overlay) return;
     closeAllFloatingPopups();
     AppState.isAppLocked = true;
     _appLockVerifying = false;
-    var titleEl = document.getElementById('appLockTitle');
-    if (titleEl && AppState.config && AppState.config.projectName) {
-      titleEl.textContent = AppState.config.projectName;
-    }
+    syncAppLockTitle(AppState.config);
     overlay.classList.remove('is-hidden');
     blurActiveKeyboard();
     setAppLockStatus(statusMsg || '', false);
@@ -4988,6 +5115,9 @@
     if (warmup.receiptData && warmup.receiptData.taxYear && !d.receiptData) {
       AppState.cache.receiptData[String(warmup.receiptData.taxYear)] = warmup.receiptData;
     }
+    if (warmup.payrollData && !d.payrollData) {
+      AppState.cache.payrollData = warmup.payrollData;
+    }
   }
 
   /**
@@ -5065,6 +5195,7 @@
       d.expenseCatsList = true;
       d.receiptData = true;
       d.ledgerData = true;
+      d.payrollData = true;
       AppState.cache.searchResults = {};
     } else if (reason === 'RECEIPT_ISSUED') {
       d.receiptData = true;
@@ -5501,6 +5632,7 @@
 
     document.title = cfg.appTitle || 'Oikonomia교회재정';
     document.getElementById('headerAppTitle').textContent = cfg.appTitle || 'Oikonomia교회재정';
+    syncAppLockTitle(cfg, Boolean(AppState.user && AppState.user.authorized));
 
     // 상단 연도 선택 드롭다운 (등록 연도가 2개 이상이거나 로그인 상태일 때 표시)
     var yearSel = document.getElementById('headerYearSelect');
@@ -8620,7 +8752,7 @@
             '<td title="' + escapeHtml(it.donorName) + '" style="white-space:nowrap; max-width:78px; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(truncateDisplayText(it.donorName, 5)) + '</td>' +
             '<td><strong style="color:var(--income-color);">' + escapeHtml(it.category) + '</strong></td>' +
             '<td><strong>' + formatCurrency(it.amount) + '</strong></td>' +
-            '<td>' + escapeHtml(it.note || '') + '</td>' +
+            '<td title="' + escapeHtml(it.note || '') + '" style="white-space:nowrap; max-width:108px; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(truncateDisplayText(it.note || '', 10)) + '</td>' +
             '<td>' + escapeHtml(it.recorderId || '') + '</td>' +
           '</tr>';
         }).join('') +
@@ -10559,7 +10691,7 @@
       }
 
       var html = '<table class="compact-list-table"><thead><tr>' +
-        '<th>번호</th><th>이름</th><th>개인합계</th><th>가족발급</th><th>개인발급</th>' +
+        '<th>번호</th><th style="width:82px; max-width:82px;">이름</th><th>개인합계</th><th>가족발급</th><th>개인발급</th>' +
         '</tr></thead><tbody>';
 
       candidates.forEach(function (c) {
@@ -10575,12 +10707,15 @@
         if (!isFamOwner && !isMergedIntoOther && _rcIndivChecked[c.donorNo]) indChkAttr += ' checked';
 
         var nameSub = isFamOwner
-          ? (' <span class="badge" style="font-size:10px;">가족합산 ' + formatCurrency(c.familyTotal) + '</span>')
-          : (isMergedIntoOther ? (' <span class="card-subtitle" style="font-size:11px;">(→' + escapeHtml(owner.donorName) + ' 합산)</span>') : '');
+          ? ('<span class="badge" style="font-size:10px;">가족합산 ' + formatCurrency(c.familyTotal) + '</span>')
+          : (isMergedIntoOther ? ('<span class="card-subtitle" style="font-size:10.5px;">(→' + escapeHtml(truncateDisplayText(owner.donorName, 5)) + ' 합산)</span>') : '');
 
         html += '<tr>' +
           '<td><strong>' + escapeHtml(c.donorNo) + '</strong></td>' +
-          '<td>' + escapeHtml(c.donorName) + nameSub + '</td>' +
+          '<td style="max-width:86px;" title="' + escapeHtml(c.donorName) + '">' +
+            '<div style="white-space:nowrap; max-width:74px; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(truncateDisplayText(c.donorName, 5)) + '</div>' +
+            (nameSub ? '<div style="margin-top:2px;">' + nameSub + '</div>' : '') +
+          '</td>' +
           '<td>' + formatCurrency(c.individualTotal) + '</td>' +
           '<td style="text-align:center;"><input type="checkbox" class="rc-chk" data-rc-fam="' + escapeHtml(c.donorNo) + '"' + famChkAttr + '></td>' +
           '<td style="text-align:center;"><input type="checkbox" class="rc-chk" data-rc-ind="' + escapeHtml(c.donorNo) + '"' + indChkAttr + '></td>' +
@@ -12298,13 +12433,41 @@
     if (cached && !forceServer) {
       _payrollData = cached;
       paintPayrollView();
+      if (AppState.cache && AppState.cache.dirty && AppState.cache.dirty.payrollData) {
+        callGasApi('apiGetPayrollOverview', false)
+          .then(function (fresh) {
+            if (!AppState.user || !AppState.user.authorized) return;
+            _payrollData = fresh;
+            if (AppState.cache) {
+              AppState.cache.payrollData = fresh;
+              if (AppState.cache.dirty) AppState.cache.dirty.payrollData = false;
+            }
+            if (AppState.activeRoute && AppState.activeRoute.scope === 'admin' && AppState.activeRoute.key === 'payroll') {
+              paintPayrollView();
+            }
+          })
+          .catch(function () {});
+      }
       return;
     }
-    setLoading(true, '급여·세금 시트(CC)와 15Payroll 폴더를 확인하는 중...');
-    callGasApi('apiGetPayrollOverview', true)
+
+    setLoading(true, '급여·세금 데이터를 불러오는 중...');
+    var runner = (!forceServer && typeof waitWarmupIfRunning === 'function')
+      ? waitWarmupIfRunning().then(function () {
+          if (AppState.cache && AppState.cache.payrollData) {
+            return AppState.cache.payrollData;
+          }
+          return callGasApi('apiGetPayrollOverview', true);
+        })
+      : callGasApi('apiGetPayrollOverview', true);
+
+    runner
       .then(function (data) {
         _payrollData = data;
-        if (AppState.cache) AppState.cache.payrollData = data;
+        if (AppState.cache) {
+          AppState.cache.payrollData = data;
+          if (AppState.cache.dirty) AppState.cache.dirty.payrollData = false;
+        }
         paintPayrollView();
       })
       .catch(function (err) {
@@ -12670,14 +12833,24 @@
       return '<option value="' + escapeHtml(c) + '"' + (c === defaultCraCat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
     }).join('');
 
+    var confirmedMonths = [];
+
     body.innerHTML =
       '<div class="card">' +
         '<h3 class="card-title" style="margin-bottom:8px;">월별 CRA납부 금액 산정</h3>' +
         '<form id="craRemitForm">' +
+          '<div class="cra-calc-month-bar">' +
+            '<input type="month" id="craCalcMonth" class="form-control cra-inline-month-input" value="' + escapeHtml(defaultMonth) + '" aria-label="산정 대상 월 선택">' +
+            '<span style="font-size:12px; font-weight:700;">직원별 CRA 납부 내역 <span class="cra-hint-muted">(클릭 상세)</span></span>' +
+            '<span id="craMonthStatusBadge" style="margin-left:auto;"></span>' +
+          '</div>' +
           '<div id="craMonthSummaryBox" style="margin:2px 0 4px;"></div>' +
           '<hr class="cra-thick-divider">' +
-          '<div class="grid-2-always">' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="craMonth">납부 대상 월</label><input type="month" id="craMonth" class="form-control" required value="' + escapeHtml(defaultMonth) + '"></div>' +
+          '<div class="grid-2-always" style="align-items:start;">' +
+            '<div class="form-row form-row-tight">' +
+              '<label class="form-label">납부 대상 월</label>' +
+              '<div id="craConfirmedMonthsBox" class="cra-confirmed-box"></div>' +
+            '</div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craPaidDate">실제 납부일</label><input type="date" id="craPaidDate" class="form-control" required value="' + escapeHtml(data.defaultPayDate || '') + '"></div>' +
           '</div>' +
           '<div class="grid-2-always">' +
@@ -12686,7 +12859,7 @@
           '</div>' +
           '<div class="grid-2-always">' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craExpCat">연동 지출항목</label><select id="craExpCat" class="form-control" required>' + catOpts + '</select></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="craNote">비고</label><input type="text" id="craNote" class="form-control" placeholder="메모 (선택)"></div>' +
+            '<div class="form-row form-row-tight"><label class="form-label" for="craNote">비고</label><input type="text" id="craNote" class="form-control" placeholder="복수달 내역 자동기재 · 추가메모 선택"></div>' +
           '</div>' +
           '<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; margin-bottom:10px; cursor:pointer;">' +
             '<input type="checkbox" id="craAutoExpense" checked> 지출기록원장에 CRA 최종납부액 자동 등록' +
@@ -12700,9 +12873,52 @@
       '</div>' +
       '<div id="craModalHost"></div>';
 
-    var monthInput = document.getElementById('craMonth');
+    var monthInput = document.getElementById('craCalcMonth');
+    var statusBadgeSlot = document.getElementById('craMonthStatusBadge');
     var sumBox = document.getElementById('craMonthSummaryBox');
+    var confirmedBox = document.getElementById('craConfirmedMonthsBox');
     var modalHost = document.getElementById('craModalHost');
+
+    function getMonthLabelShort(ym) {
+      var parts = String(ym || '').split('-');
+      if (parts.length === 2 && Number(parts[1])) return Number(parts[1]) + '월';
+      return ym || '-';
+    }
+
+    function renderConfirmedMonthsBox() {
+      if (!confirmedBox) return;
+      if (confirmedMonths.length === 0) {
+        var curLabel = getMonthLabelShort(monthInput ? monthInput.value : '');
+        confirmedBox.innerHTML = '<div class="cra-confirmed-empty">위에서 월 선택 후 (' + escapeHtml(curLabel) + ') 확정 클릭</div>';
+        return;
+      }
+      var sumAmt = 0;
+      var html = confirmedMonths.map(function (it) {
+        sumAmt += Number(it.amount || 0);
+        return '<div class="cra-confirmed-row">' +
+          '<span>' + escapeHtml(getMonthLabelShort(it.targetMonth)) + '</span>' +
+          '<span class="cra-confirmed-amt">$' + formatAmount(it.amount) +
+            '<button type="button" class="cra-confirmed-del" data-cra-del-ym="' + escapeHtml(it.targetMonth) + '" aria-label="제거" title="제거">×</button>' +
+          '</span>' +
+        '</div>';
+      }).join('');
+
+      if (confirmedMonths.length >= 2) {
+        html += '<div class="cra-confirmed-total-row">' +
+          '<span>합계</span>' +
+          '<span>$' + formatAmount(Math.round(sumAmt * 100) / 100) + '</span>' +
+        '</div>';
+      }
+      confirmedBox.innerHTML = html;
+
+      confirmedBox.querySelectorAll('[data-cra-del-ym]').forEach(function (delBtn) {
+        delBtn.addEventListener('click', function () {
+          var delYm = delBtn.getAttribute('data-cra-del-ym');
+          confirmedMonths = confirmedMonths.filter(function (x) { return x.targetMonth !== delYm; });
+          renderConfirmedMonthsBox();
+        });
+      });
+    }
 
     function getMonthEmployeeBreakdown(ym) {
       var byEmp = {};
@@ -12799,6 +13015,7 @@
               '<div class="dash-summary-row"><span class="dash-summary-label">납부일자</span><span class="dash-summary-val">' + escapeHtml(rm.paidDate || '-') + '</span></div>' +
               '<div class="dash-summary-row"><span class="dash-summary-label">총납부액</span><span class="dash-summary-val" style="color:var(--theme-primary);">$' + formatAmount(rm.totalRemittance) + '</span></div>' +
               '<div class="dash-summary-row"><span class="dash-summary-label">납부고용인수</span><span class="dash-summary-val">' + monthEmps.length + '명</span></div>' +
+              (rm.note ? '<div class="dash-summary-row" style="grid-column:1 / -1;"><span class="dash-summary-label">비고</span><span class="dash-summary-val" style="font-size:12px;">' + escapeHtml(rm.note) + '</span></div>' : '') +
             '</div>' +
             '<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">직원별 납부 내역 (본인 / 교회)</div>' +
             '<div>' + empLinesHtml + '</div>' +
@@ -12851,16 +13068,19 @@
       }
 
       if (listItems.length === 0) {
+        if (statusBadgeSlot) statusBadgeSlot.innerHTML = '';
         sumBox.innerHTML = '<div class="alert-box is-info" style="font-size:12px;">' + escapeHtml(ym || '-') + '월 확정 급여 또는 등록된 활성 직원이 없습니다. 먼저 [직원관리]와 [급여지출]을 입력해 주세요.</div>';
+        renderConfirmedMonthsBox();
         return;
       }
 
-      var alreadyPaid = !isFromMaster && remittances.some(function (rm) { return rm.targetMonth === ym && rm.status === '완료'; });
+      var alreadyPaid = !isFromMaster && remittances.some(function (rm) { return !rm.isSpecialAdjustment && rm.targetMonth === ym && rm.status === '완료'; });
       var grandSelf = 0, grandEr = 0;
 
       var headerBadge = isFromMaster
         ? ''
         : (alreadyPaid ? '<span class="badge badge-success">납부완료됨</span>' : '<span class="badge badge-warning">미납</span>');
+      if (statusBadgeSlot) statusBadgeSlot.innerHTML = headerBadge;
 
       var rowsHtml = listItems.map(function (it, idx) {
         var selfSum = it.fedTax + it.provTax + it.empCpp + it.empEi;
@@ -12873,13 +13093,15 @@
         '</div>';
       }).join('');
 
-      var craAdjStorageKey = (typeof getChurchStoragePrefix === 'function' ? getChurchStoragePrefix() : 'oikonomia') + '_cra_adjust_amount';
+      var craAdjStorageKey = (typeof getChurchStoragePrefix === 'function' ? getChurchStoragePrefix() : 'oikonomia') + '_cra_adjust_amount_' + (ym || 'default');
       var savedAdjVal = '';
       try {
         savedAdjVal = window.localStorage.getItem(craAdjStorageKey) || '';
       } catch (ignore) {}
-      var existingAdjEl = document.getElementById('craAdjustAmount');
-      var prevAdjVal = existingAdjEl ? existingAdjEl.value : savedAdjVal;
+      var prevConfirmedForYm = confirmedMonths.find(function (x) { return x.targetMonth === ym; });
+      var prevAdjVal = prevConfirmedForYm && prevConfirmedForYm.adjustmentAmount
+        ? String(prevConfirmedForYm.adjustmentAmount)
+        : savedAdjVal;
       var parseAdjNum = function (raw) {
         var cleaned = String(raw === undefined || raw === null ? '' : raw).replace(/,/g, '').trim();
         if (!cleaned || cleaned === '-' || cleaned === '+') return 0;
@@ -12889,6 +13111,7 @@
       var baseTotal = Math.round((grandSelf + grandEr) * 100) / 100;
       var adjNum = parseAdjNum(prevAdjVal);
       var finalTotal = Math.round((baseTotal + adjNum) * 100) / 100;
+      var monthLabelShort = getMonthLabelShort(ym);
 
       var prevSpChecked = Boolean(document.getElementById('craSpecialCheck') && document.getElementById('craSpecialCheck').checked);
       var prevSpAmt = document.getElementById('craSpecialAmount') ? document.getElementById('craSpecialAmount').value : '';
@@ -12896,10 +13119,6 @@
       var prevSpMemo = document.getElementById('craSpecialMemo') ? document.getElementById('craSpecialMemo').value : '';
 
       sumBox.innerHTML =
-        '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 2px 6px; border-bottom:1.5px solid #cbd5e1; flex-wrap:wrap;">' +
-          '<span style="font-size:12px; font-weight:700;">' + escapeHtml(ym || '-') + ' 직원별 CRA 납부 내역 <span class="cra-hint-muted">(클릭 상세)</span></span>' +
-          headerBadge +
-        '</div>' +
         '<div class="cra-emp-list">' + rowsHtml + '</div>' +
         '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch; margin-top:8px;">' +
           '<div id="craSpecialBox" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:7px 8px; background:#f8fafc; opacity:' + (prevSpChecked ? '1' : '0.6') + '; transition:opacity 0.15s;">' +
@@ -12921,6 +13140,9 @@
               '<input type="text" inputmode="text" autocomplete="off" id="craAdjustAmount" class="form-control" style="width:88px; min-height:28px; height:28px; padding:2px 6px; text-align:right; font-size:11.5px; font-variant-numeric:tabular-nums;" value="' + escapeHtml(prevAdjVal) + '" placeholder="0.00">' +
             '</div>' +
             '<div id="craFinalTotalLine" style="margin-top:5px; font-size:14px; font-weight:800; color:var(--theme-primary);">최종납부액 $' + formatAmount(finalTotal) + '</div>' +
+            '<div style="margin-top:6px; display:flex; justify-content:flex-end;">' +
+              '<button type="button" id="btnConfirmCraMonth" class="btn btn-primary btn-sm cra-month-confirm-pill">(' + escapeHtml(monthLabelShort) + ') 확정</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="card-subtitle" style="margin-top:5px; font-size:11px; color:#64748b;">※ 직원급여지출을 먼저하고 세금납부를 하는 것이 정상입니다</div>';
@@ -12946,6 +13168,41 @@
         });
       }
 
+      var confirmMonthBtn = document.getElementById('btnConfirmCraMonth');
+      if (confirmMonthBtn) {
+        confirmMonthBtn.addEventListener('click', function () {
+          if (!/^\d{4}-\d{2}$/.test(ym)) {
+            showToast('먼저 상단에서 월을 선택해 주세요.');
+            return;
+          }
+          if (alreadyPaid) {
+            showToast(monthLabelShort + '은 이미 CRA 납부 완료된 월입니다.');
+            return;
+          }
+          var vAdj = adjInput ? parseAdjNum(adjInput.value) : 0;
+          var calcAmt = Math.round((baseTotal + vAdj) * 100) / 100;
+          if (calcAmt <= 0) {
+            showToast(monthLabelShort + ' 최종납부액이 0원 이하입니다.');
+            return;
+          }
+          var existingIdx = confirmedMonths.findIndex(function (x) { return x.targetMonth === ym; });
+          var entryObj = {
+            targetMonth: ym,
+            amount: calcAmt,
+            adjustmentAmount: vAdj,
+            isFromMaster: isFromMaster
+          };
+          if (existingIdx >= 0) {
+            confirmedMonths[existingIdx] = entryObj;
+          } else {
+            confirmedMonths.push(entryObj);
+          }
+          confirmedMonths.sort(function (a, b) { return a.targetMonth.localeCompare(b.targetMonth); });
+          renderConfirmedMonthsBox();
+          showToast(monthLabelShort + ' ($' + formatAmount(calcAmt) + ') 확정되었습니다.');
+        });
+      }
+
       sumBox.querySelectorAll('[data-cra-emp-idx]').forEach(function (rowEl) {
         rowEl.addEventListener('click', function () {
           sumBox.querySelectorAll('.cra-emp-row.is-selected').forEach(function (r) { r.classList.remove('is-selected'); });
@@ -12954,6 +13211,8 @@
           if (item) openCraEmployeeDetailModal(ym, item, isFromMaster);
         });
       });
+
+      renderConfirmedMonthsBox();
     }
     monthInput.addEventListener('change', refreshCraMonthSummary);
     refreshCraMonthSummary();
@@ -12969,13 +13228,39 @@
         showToast('CRA 별도 조정 납부 금액을 0보다 크게 입력해 주세요.');
         return;
       }
+
+      var submitTargetMonth = (monthInput.value || '').trim();
+      var submitConfirmedPayload = [];
+      if (!isSpecialAdj) {
+        if (confirmedMonths.length === 0) {
+          showToast('먼저 위에서 (' + getMonthLabelShort(submitTargetMonth) + ') 확정 버튼을 눌러 납부 대상 월을 확정해 주세요.');
+          return;
+        }
+        submitConfirmedPayload = confirmedMonths.map(function (it) {
+          return { targetMonth: it.targetMonth, adjustmentAmount: Number(it.adjustmentAmount || 0) };
+        });
+        submitTargetMonth = confirmedMonths[confirmedMonths.length - 1].targetMonth;
+        var sumAmt = confirmedMonths.reduce(function (acc, it) { return acc + Number(it.amount || 0); }, 0);
+        var confirmLines = confirmedMonths.map(function (it) {
+          return getMonthLabelShort(it.targetMonth) + ' $' + formatAmount(it.amount);
+        }).join(', ');
+        var confirmMsg = confirmLines +
+          (confirmedMonths.length >= 2 ? ('\n합계: $' + formatAmount(Math.round(sumAmt * 100) / 100)) : '') +
+          '\n납부대상월: ' + submitTargetMonth +
+          '\n\nCRA 납부를 확정·저장하시겠습니까?';
+        if (!(await showAppConfirm(confirmMsg, null, { okText: '예', cancelText: '아니오' }))) return;
+      } else {
+        if (!(await showAppConfirm(submitTargetMonth + ' CRA 별도 조정 납부 ($' + formatAmount(spAmtNum) + ')를 저장하시겠습니까?', null, { okText: '예', cancelText: '아니오' }))) return;
+      }
+
       var adjEl = document.getElementById('craAdjustAmount');
       var rawAdjStr = adjEl ? String(adjEl.value || '').replace(/,/g, '').trim() : '';
       var adjVal = (rawAdjStr && rawAdjStr !== '-' && rawAdjStr !== '+') ? Number(rawAdjStr) : 0;
       if (isNaN(adjVal)) adjVal = 0;
       setLoading(true, 'CRA 납부 완료 및 지출기록원장 반영 중...');
       callGasApi('apiSaveCraRemittance', {
-        targetMonth: monthInput.value,
+        targetMonth: submitTargetMonth,
+        confirmedMonths: submitConfirmedPayload,
         paidDate: document.getElementById('craPaidDate').value,
         methodCode: document.getElementById('craMethod').value.trim(),
         refNo: document.getElementById('craRefNo').value.trim(),
@@ -12989,6 +13274,13 @@
         autoRecordExpense: Boolean(document.getElementById('craAutoExpense').checked)
       })
         .then(function () {
+          try {
+            confirmedMonths.forEach(function (it) {
+              var k = (typeof getChurchStoragePrefix === 'function' ? getChurchStoragePrefix() : 'oikonomia') + '_cra_adjust_amount_' + it.targetMonth;
+              window.localStorage.removeItem(k);
+            });
+          } catch (ignore) {}
+          confirmedMonths = [];
           invalidateFinanceCache('LEDGER_CHANGED');
           showToast('CRA 납부가 완료 처리되었습니다.');
           renderPayrollView(true);
