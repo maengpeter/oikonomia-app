@@ -4123,6 +4123,116 @@
     font-weight: 800;
     color: var(--theme-primary);
   }
+
+  /* 전역 커스텀 드롭다운 펼침 리스트 팝업 (타이틀 바 아래 시작 · 좌우 3% 축소 중앙정렬 · 2pt 축소 콤팩트 폰트) */
+  .v3-select-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 950 !important;
+    background: rgba(15, 28, 46, 0.42);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 108px 0 18px;
+    box-sizing: border-box;
+  }
+  .v3-select-sheet {
+    position: relative;
+    width: calc(97% - 16px);
+    max-width: 440px;
+    max-height: calc(100dvh - 130px);
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 16px 38px rgba(15, 28, 46, 0.24);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0 auto;
+  }
+  @media (min-width: 641px) {
+    .v3-select-sheet {
+      width: min(77vw, 440px);
+    }
+  }
+  .v3-select-header {
+    position: relative;
+    background: var(--theme-primary);
+    color: #ffffff;
+    padding: 9px 42px 9px 14px;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    flex-shrink: 0;
+  }
+  .v3-select-close-x {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .v3-select-close-x:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .v3-select-list {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 3px 0;
+  }
+  .v3-select-opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px;
+    min-height: 29px;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 11.5px;
+    line-height: 1.28;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .v3-select-opt:last-child {
+    border-bottom: none;
+  }
+  .v3-select-opt:hover:not(:disabled) {
+    background: #f5f8fc;
+  }
+  .v3-select-opt.is-selected {
+    background: var(--theme-primary-soft);
+    color: var(--theme-text-accent);
+    font-weight: 700;
+  }
+  .v3-select-opt:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .v3-select-check {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--theme-primary);
+  }
 </style>
 
 </head>
@@ -4295,7 +4405,7 @@
         cheque: '수표출금관리',
         receipt: '헌금영수증발급',
         backup: '재정보고.회계마감',
-        users: '사용자.백업 설정',
+        users: '사용자.데이타백업',
         payroll: '세금.Payroll',
         systemAdmin: 'Admin 설정',
         manual: '운영매뉴얼'
@@ -4323,7 +4433,7 @@
 
       // 사용자 권한 관리 화면
       userAdmin: {
-        title: '사용자.백업 설정',
+        title: '사용자.데이타백업',
         subtitle: '추가·수정·삭제 내용은 헌금 워크시트의 [사용자이메일] 탭에 즉시 동기화됩니다.',
         initSheetsBtn: '11개 시트 탭·헤더 점검/초기화',
         formTitle: '사용자 등록 / 권한 수정',
@@ -6394,7 +6504,7 @@
           '</div>' +
         '</div>',
       steps: [
-        '<strong>헌금날짜</strong>를 바꾸면 <code>사용자.백업 설정 &gt; 헌금기준날짜 셋팅</code>(기본: 주일 지난 후 월요일까지)에 맞춰 <strong>헌금기준날짜</strong>가 자동 설정되며, 달력에서 직접 변경할 수도 있습니다.',
+        '<strong>헌금날짜</strong>를 바꾸면 <code>사용자.데이타백업 &gt; 헌금기준날짜 셋팅</code>(기본: 주일 지난 후 월요일까지)에 맞춰 <strong>헌금기준날짜</strong>가 자동 설정되며, 달력에서 직접 변경할 수도 있습니다.',
         '<strong>헌금경유</strong>(<code>OffLine</code> / <code>OnLine</code> / <code>Other</code>)를 선택하고, <strong>헌금번호</strong> 또는 <strong>헌금자이름</strong> 중 하나만 입력하면 반대쪽이 자동 매칭·잠금됩니다.',
         '저장 시 <code>헌금기록원장</code>의 <strong>소속목장</strong>과 <code>헌금자명단</code>의 <strong>헌금합계</strong>가 백그라운드에서 자동 갱신되므로 바로 다음 헌금을 연속 입력할 수 있습니다.'
       ]
@@ -6588,9 +6698,9 @@
       ]
     },
     users: {
-      title: '사용자.백업 설정 (헌금기준날짜 · 사용자관리 · PIN 리셋 · 데이터 백업)',
+      title: '사용자.데이타백업 (헌금기준날짜 · 사용자관리 · PIN 리셋 · 데이터 백업)',
       role: '교회관리 · 앱관리 · 재정운영',
-      keywords: '사용자.백업 설정 사용자관리 PIN 리셋 1111 데이터 백업 DataBackUp 자동백업 헌금기준날짜 셋팅 이메일 권한 재정운영 재정위원 재정확인',
+      keywords: '사용자.데이타백업 사용자관리 PIN 리셋 1111 데이터 백업 DataBackUp 자동백업 헌금기준날짜 셋팅 이메일 권한 재정운영 재정위원 재정확인',
       summary: '헌금기준날짜 셋팅, 사용자 권한 등록·수정 및 개인 PIN 리셋(1111), 원장·헌금자명단 데이터 백업을 통합 관리합니다.',
       mockHtml:
         '<div class="manual-mock">' +
@@ -6702,7 +6812,7 @@
         '<ul class="manual-list">' +
           '<li><strong>첫 로그인 &amp; 개인별 PIN 보안 (은행 PIN 방식):</strong> 등록된 본인 이메일과 <strong>본인 개인 PIN(초기번호 <code>1111</code>)</strong>으로 로그인합니다. 한 번 로그인하면 홈 화면 아이콘에서 세션이 유지되며, <strong>5분 이상 미사용</strong>하거나 다른 앱을 쓰다 돌아오면 잠금 화면이 나타나 <strong>동일한 본인 개인 PIN</strong>으로 바로 잠금을 해제합니다. (5회 연속 오입력 시 5분간 일시 잠금)</li>' +
           '<li><strong>개인 PIN 번호 변경 (재정확인 포함 전 사용자):</strong> 좌측 <code>☰</code> 사이드 메뉴 하단 <strong>로그아웃 바로 위의 열쇠 아이콘 [개인PIN변경]</strong> 버튼을 누르면 팝업이 열립니다. <strong>현재 PIN</strong>과 <strong>새로운 PIN(숫자 4자리)</strong>을 입력하고 <strong>[변경확인]</strong> → 최종 확인 창(<code>OK / Cancel</code>)을 누르면 즉시 반영됩니다. 개인 PIN은 <strong>SHA-256 단방향 암호화</strong>로 저장되어 <strong>관리자도 볼 수 없으며</strong>, 변경 시 본인(활성 계정)·재정운영·Root 교회관리에게 <strong>PIN 번호 없이 변경 사실만</strong> 이메일로 자동 통지됩니다.</li>' +
-          '<li><strong>개인 PIN을 잊어버린 경우 (리셋 요청):</strong> <code>재정운영</code> 이상 관리자에게 리셋을 요청하면 관리자가 <code>사용자.백업 설정 &gt; 사용자관리</code>에서 해당 사용자를 눌러 <strong>[PIN 리셋하기]</strong>로 초기번호(<code>1111</code>)로 초기화해 드립니다. (리셋 시 본인·재정운영·Root 교회관리에게 <code>1111</code> 초기화 안내 이메일 발송 · 로그인 후 즉시 본인 PIN으로 재변경 권장. Root 관리자 계정은 <code>Admin 설정 &gt; Root 관리</code>에서 리셋)</li>' +
+          '<li><strong>개인 PIN을 잊어버린 경우 (리셋 요청):</strong> <code>재정운영</code> 이상 관리자에게 리셋을 요청하면 관리자가 <code>사용자.데이타백업 &gt; 사용자관리</code>에서 해당 사용자를 눌러 <strong>[PIN 리셋하기]</strong>로 초기번호(<code>1111</code>)로 초기화해 드립니다. (리셋 시 본인·재정운영·Root 교회관리에게 <code>1111</code> 초기화 안내 이메일 발송 · 로그인 후 즉시 본인 PIN으로 재변경 권장. Root 관리자 계정은 <code>Admin 설정 &gt; Root 관리</code>에서 리셋)</li>' +
           '<li><strong>화면 보기 · 메뉴 이동 · 기기별 연도 전환:</strong> 스마트폰은 풀폭, 태블릿·PC는 전체화면 <strong>80% 중앙 정렬</strong>로 표시됩니다. 하단 5개 버튼(<code>대시보드·헌금입력·지출입력·검색·주간헌금</code>)과 좌측 <code>☰</code> 사이드 메뉴로 이동하며, 권한 없는 메뉴는 엷은 회색으로 비활성 표시됩니다. 상단 바의 <strong>연도 선택</strong>은 서버 기본 연도를 바꾸지 않고 <strong>내 기기에서만 독립적으로 전환</strong>되어 다른 사용자 화면에 영향을 주지 않습니다.</li>' +
           '<li><strong>금액 표기 &amp; 마감 연도:</strong> 기본은 소수점 둘째 자리(<code>1,234.50</code>), 대시보드는 반올림 정수(<code>1,235</code>), 주간헌금 주보용은 <code>.00</code>일 때만 정수 표기입니다. 감사가 끝나 마감(잠금)된 연도는 상단에 주황색 배너가 뜨며 조회 전용으로 보호됩니다.</li>' +
         '</ul>' +
@@ -6739,18 +6849,18 @@
       // 3-3. 재정운영
       '<section class="manual-sec" data-manual-sec="role-operator">' +
         '<div class="manual-role-head" style="background:#1e6b52;">③ 재정운영 (영수증 · 재정보고·회계마감 · 사용자·PIN리셋·백업 · 세금.Payroll)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 재정위원 메뉴 전체 + <strong>헌금영수증발급 · 재정보고.회계마감 · 사용자.백업 설정 · 세금.Payroll</strong> (<code>Admin 설정</code>은 교회관리·앱관리 전용)</p>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 재정위원 메뉴 전체 + <strong>헌금영수증발급 · 재정보고.회계마감 · 사용자.데이타백업 · 세금.Payroll</strong> (<code>Admin 설정</code>은 교회관리·앱관리 전용)</p>' +
         MANUAL_PAGE_HELP.receipt.mockHtml +
         MANUAL_PAGE_HELP.backup.mockHtml +
         '<ul class="manual-list">' +
-          '<li><strong>[초기셋팅 필수] 헌금기준날짜 셋팅 (<code>사용자.백업 설정</code>):</strong> 앱 운영 시작 시 교회 정산 기준에 맞춰 <strong>[주일 지난 후 (월~토)요일 까지]</strong>를 설정·저장하세요. 초기 기본값은 <strong>월요일</strong>입니다.</li>' +
+          '<li><strong>[초기셋팅 필수] 헌금기준날짜 셋팅 (<code>사용자.데이타백업</code>):</strong> 앱 운영 시작 시 교회 정산 기준에 맞춰 <strong>[주일 지난 후 (월~토)요일 까지]</strong>를 설정·저장하세요. 초기 기본값은 <strong>월요일</strong>입니다.</li>' +
           '<li><strong>새예산 일괄 업데이트 (<code>헌금.지출 항목과 예산 &gt; [새예산 업데이트]</code>):</strong> 새 회계연도 예산을 엑셀(<code>.xlsx</code>)로 한 번에 반영합니다.<br>' +
             '· <strong>1단계 (양식 받기):</strong> <strong>다운로드</strong> 또는 본인 계정 <strong>이메일로 발송</strong>으로 전년도 항목이 담긴 2탭 엑셀(<code>AE헌금예산</code> · <code>BE지출예산</code>)을 받습니다.<br>' +
             '· <strong>작성 주의:</strong> 시트(탭) 이름(<code>AE</code>/<code>BE</code>)과 컬럼 제목(<code>aa항목ID</code>, <code>bb항목명</code>, <code>ff예산금액</code>)은 절대 변경하지 말고, 항목번호·항목이름·예산금액을 수정하거나 추가한 뒤 <code>.xlsx</code>로 저장합니다.<br>' +
             '· <strong>2단계 (업로드·반영):</strong> 반영할 <strong>예산연도</strong>를 입력하고 파일을 올리면 변경 비교표와 총예산 미리보기가 표시되며, 확인 후 <strong>예산 일괄 반영하기</strong>로 헌금항목·지출항목 시트에 일괄 적용됩니다. (일부 항목 수정은 반영 후 헌금/지출 리스트에서 개별 클릭해 수정 가능)</li>' +
           '<li><strong>헌금영수증발급 (CRA):</strong> 과세연도 조회 → 가족 합산 대표자 <strong>가족발급</strong> 또는 <strong>개인발급</strong> 체크 → <strong>개별발급</strong> 또는 <strong>전체발급</strong> 실행 → <strong>발급기록</strong> 탭에서 재열람·재발송합니다. (모든 발송 메일은 교회관리에 자동 CC됩니다.)</li>' +
           '<li><strong>재정보고.회계마감:</strong> 상단 <strong>재정보고서</strong>에서 ① <strong>보고서 생성</strong> → ② 5개 섹션 확인 → ③ <strong>최종 PDF 변환 및 다운로드</strong> 또는 <strong>재정운영에게 발송</strong>(교회관리 CC). 하단 <strong>회계년도 마감</strong>에서 최신순 연도별 마감(<code>감사완료마감 잠금-시행</code>)·마감해제·기본 Active 지정을 관리합니다.</li>' +
-          '<li><strong>사용자.백업 설정 (사용자관리 · PIN 리셋 · 데이터 백업):</strong><br>' +
+          '<li><strong>사용자.데이타백업 (사용자관리 · PIN 리셋 · 데이터 백업):</strong><br>' +
             '· <strong>사용자관리 탭:</strong> 재정운영·재정위원·재정확인 이메일과 권한을 등록·수정·삭제합니다. (Root 관리자는 명단에서 제외)<br>' +
             '· <strong>개인 PIN 리셋하기:</strong> PIN을 잊은 사용자를 클릭해 권한 수정 팝업 하단의 주황색 <strong>[PIN 리셋하기]</strong> 버튼을 누르면 확인 창 후 초기번호(<code>1111</code>)로 초기화되며, <strong>"(사용자이름)의 PIN이 1111로 리셋되었습니다."</strong> 안내와 함께 본인·재정운영·Root 교회관리에게 이메일이 발송됩니다. (기존 PIN 번호는 열람 불가)<br>' +
             '· <strong>데이터 백업 탭:</strong> <strong>데이터 즉시 백업 실행</strong> 및 <strong>월간 자동 백업(매월 1일)</strong>을 관리합니다.</li>' +
@@ -6770,7 +6880,7 @@
       // 3-4. 교회관리 · 앱관리
       '<section class="manual-sec" data-manual-sec="role-super">' +
         '<div class="manual-role-head" style="background:#7d2e46;">④ 교회관리 · 앱관리 (전체 권한 · Active Folder · 새회기 · Root 관리)</div>' +
-        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 전 메뉴 + <strong>사용자.백업 설정(전 등급)</strong> + <strong>Admin 설정</strong> (Admin PIN 2차 인증)</p>' +
+        '<p class="card-subtitle" style="margin-bottom:6px;">접근 메뉴: 전 메뉴 + <strong>사용자.데이타백업(전 등급)</strong> + <strong>Admin 설정</strong> (Admin PIN 2차 인증)</p>' +
         MANUAL_PAGE_HELP.systemAdmin.mockHtml +
         '<ul class="manual-list">' +
           '<li><strong>교회관리 (본 DB 소유 계정 · Root):</strong> Admin 설정의 모든 변경·마감·백업·사용자 변경·개인 PIN 변경/리셋 알림을 자동 수신하며, 교인·직원에게 발송되는 모든 이메일(재정보고서·PayStub·T4·헌금영수증)에 자동 CC됩니다.</li>' +
@@ -11991,7 +12101,11 @@
         '</form>' +
       '</div>' +
 
-      '<div class="card">' +
+      '<div style="margin-top:4px; margin-bottom:10px;">' +
+        '<button type="button" class="btn btn-soft-init action-pill" id="btnToggleAiMigrateCard">외부 시트 변환 AI 도움받기</button>' +
+      '</div>' +
+
+      '<div class="card" id="aiMigrateCardPanel" style="display:none;">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
           '<div>' +
             '<h3 class="card-title">외부 시트 변환용 AI(제미나이) 명령어</h3>' +
@@ -12066,6 +12180,16 @@
           })
           .catch(function (err) { showToast('시트 교체 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
+      });
+    }
+
+    var toggleAiBtn = document.getElementById('btnToggleAiMigrateCard');
+    var aiPanel = document.getElementById('aiMigrateCardPanel');
+    if (toggleAiBtn && aiPanel) {
+      toggleAiBtn.addEventListener('click', function () {
+        var willShow = aiPanel.style.display === 'none';
+        aiPanel.style.display = willShow ? 'block' : 'none';
+        if (willShow) scrollToElementWithOffset(aiPanel);
       });
     }
 
@@ -15579,6 +15703,154 @@
         setTimeout(function () { try { curEl.focus(); } catch (e) {} }, 60);
       }
     };
+
+    /* ========================================================================
+     * 전역 커스텀 드롭다운 펼침 리스트 (타이틀 바 아래 위치 · 2pt 축소 콤팩트 · 좌우 3% 축소)
+     * - 상단 헤더 연도선택(#headerYearSelect) 제외 모든 <select>에 자동 적용
+     * ======================================================================== */
+    function closeAppSelectPopup() {
+      var existing = document.getElementById('v3SelectOverlay');
+      if (existing) existing.remove();
+      syncBodyModalLock();
+    }
+
+    function openAppSelectPopup(selectEl) {
+      if (!selectEl || selectEl.disabled) return;
+      closeAppSelectPopup();
+
+      var titleText = '항목 선택';
+      if (selectEl.id) {
+        var lbl = document.querySelector('label[for="' + selectEl.id + '"]');
+        if (lbl && (lbl.textContent || '').trim()) {
+          titleText = (lbl.textContent || '').trim().replace(/\s*\*\s*$/, '');
+        }
+      }
+      if (titleText === '항목 선택' && selectEl.getAttribute('aria-label')) {
+        titleText = selectEl.getAttribute('aria-label');
+      }
+
+      var topBound = 104;
+      var titleBar = document.querySelector('.page-title-bar') || document.getElementById('topSubStack') || document.querySelector('.app-header');
+      if (titleBar) {
+        var rect = titleBar.getBoundingClientRect();
+        if (rect && rect.bottom > 40) {
+          topBound = Math.ceil(rect.bottom) + 8;
+        }
+      }
+      var maxSheetH = Math.max(180, window.innerHeight - topBound - 18);
+
+      var overlay = document.createElement('div');
+      overlay.id = 'v3SelectOverlay';
+      overlay.className = 'v3-select-overlay';
+      overlay.style.paddingTop = topBound + 'px';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+
+      var opts = Array.prototype.slice.call(selectEl.options || []);
+      var curIdx = selectEl.selectedIndex;
+      var itemsHtml = opts.map(function (opt, idx) {
+        var isSel = idx === curIdx;
+        var isDis = Boolean(opt.disabled);
+        return '<button type="button" class="v3-select-opt' + (isSel ? ' is-selected' : '') + '"' +
+          ' data-opt-idx="' + idx + '"' + (isDis ? ' disabled' : '') + '>' +
+          '<span>' + escapeHtml(opt.textContent || opt.label || '') + '</span>' +
+          (isSel ? '<span class="v3-select-check">✓</span>' : '') +
+        '</button>';
+      }).join('');
+
+      overlay.innerHTML =
+        '<div class="v3-select-sheet" style="max-height:' + maxSheetH + 'px;">' +
+          '<div class="v3-select-header">' +
+            '<span>' + escapeHtml(titleText) + '</span>' +
+            '<button type="button" class="v3-select-close-x" id="v3SelectCloseBtn" aria-label="닫기">×</button>' +
+          '</div>' +
+          '<div class="v3-select-list" id="v3SelectList">' + itemsHtml + '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+      syncBodyModalLock();
+
+      var closeBtn = document.getElementById('v3SelectCloseBtn');
+      if (closeBtn) closeBtn.addEventListener('click', closeAppSelectPopup);
+      overlay.addEventListener('click', function (ev) {
+        if (ev.target === overlay) closeAppSelectPopup();
+      });
+
+      var listEl = document.getElementById('v3SelectList');
+      if (listEl) {
+        listEl.addEventListener('click', function (ev) {
+          var btn = ev.target.closest('.v3-select-opt');
+          if (!btn || btn.disabled) return;
+          var idx = Number(btn.getAttribute('data-opt-idx'));
+          if (!isNaN(idx) && idx >= 0 && idx < selectEl.options.length) {
+            var changed = selectEl.selectedIndex !== idx;
+            selectEl.selectedIndex = idx;
+            closeAppSelectPopup();
+            if (changed) {
+              selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          } else {
+            closeAppSelectPopup();
+          }
+        });
+        var selBtn = listEl.querySelector('.v3-select-opt.is-selected');
+        if (selBtn) {
+          setTimeout(function () {
+            try { selBtn.scrollIntoView({ block: 'center' }); } catch (e) {}
+          }, 0);
+        }
+      }
+    }
+
+    function isCustomSelectTarget(el) {
+      if (!el || el.tagName !== 'SELECT') return false;
+      if (el.id === 'headerYearSelect' || el.multiple || el.size > 1 || el.disabled) return false;
+      return true;
+    }
+
+    var _selTouchStartY = 0;
+    var _selTouchTarget = null;
+    document.addEventListener('touchstart', function (e) {
+      var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+      if (!isCustomSelectTarget(sel) || !e.touches || !e.touches[0]) {
+        _selTouchTarget = null;
+        return;
+      }
+      _selTouchTarget = sel;
+      _selTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+      if (!_selTouchTarget) return;
+      var sel = _selTouchTarget;
+      _selTouchTarget = null;
+      var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : _selTouchStartY;
+      if (Math.abs(endY - _selTouchStartY) < 8) {
+        e.preventDefault();
+        openAppSelectPopup(sel);
+      }
+    }, { passive: false });
+
+    document.addEventListener('mousedown', function (e) {
+      var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+      if (!isCustomSelectTarget(sel)) return;
+      e.preventDefault();
+      openAppSelectPopup(sel);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && document.getElementById('v3SelectOverlay')) {
+        e.preventDefault();
+        closeAppSelectPopup();
+        return;
+      }
+      var sel = document.activeElement;
+      if (!isCustomSelectTarget(sel)) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        openAppSelectPopup(sel);
+      }
+    });
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startV333Observers);
