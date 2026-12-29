@@ -15,10 +15,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="재정체험판">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-  <script src="./pwa-config.js"></script>
+  <link rel="manifest" href="./manifest.json?v=demo-v4.1.2t_test">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=demo-v4.1.2t_test">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=demo-v4.1.2t_test">
+  <script src="./pwa-config.js?v=demo-v4.1.2t_test"></script>
   <title>2026 재정체험판</title>
   <!--
   @file Styles.html
@@ -16392,7 +16392,7 @@
   <!--
   File: DemoSandbox.html
   Version: v4.1.2t_test
-  Updated: 2026-12-29 10:32
+  Updated: 2026-12-29 10:50
 -->
 <script>
 (function () {
@@ -16493,10 +16493,10 @@
       ribbon.id = 'demoModeRibbon';
       ribbon.style.cssText =
         'background:#e0f2fe; color:#0c4a6e; border-bottom:1px solid #7dd3fc;' +
-        'padding:5px 10px; font-size:11.5px; font-weight:700; text-align:center;' +
-        'display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;';
+        'padding:4px 8px; font-size:11px; font-weight:700; text-align:center;' +
+        'white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
       ribbon.innerHTML =
-        '<span>🧪 <strong>' + DEMO_APP_NAME + '</strong> (' + DEMO_VER + ') — 수정 내용은 창을 닫으면 처음 상태로 돌아갑니다</span>';
+        '🧪 <strong>' + DEMO_APP_NAME + '</strong>-수정내용은 프로그램이 닫히면 처음상태로 돌아감.';
       stack.insertBefore(ribbon, stack.firstChild);
     }
   }
@@ -16742,11 +16742,102 @@
         });
       }
       if (fnName === 'apiGetSystemAdminStatus') {
-        if (DemoMem.adminStatus) return Promise.resolve(deepClone(DemoMem.adminStatus));
-        return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.adminStatus = deepClone(d);
-          return d;
-        });
+        var reqPin = String(args[0] || '').trim();
+        var wantDiag = Boolean(args[1]);
+        if (reqPin !== DEMO_ADMIN_PIN) {
+          return Promise.reject(new Error('체험판 Admin 암호는 ' + DEMO_ADMIN_PIN + ' 입니다.'));
+        }
+        if (!DemoMem.adminStatus) {
+          var cfg = AppState.config || {};
+          var curYr = String(cfg.fiscalYear || '2026');
+          var avail = Array.isArray(cfg.availableYears) && cfg.availableYears.length > 0
+            ? cfg.availableYears
+            : [{ year: curYr, appTitle: curYr + ' ' + DEMO_APP_NAME, themeHex: cfg.themeHex || '#195588', fiscalStartMmdd: cfg.fiscalStartMmdd || '01-01', fiscalEndMmdd: cfg.fiscalEndMmdd || '12-31', status: 'OPEN', isDefault: true, openingCashBalance: cfg.openingCashBalance || 0, openingBankBalance: cfg.openingBankBalance || 0 }];
+          var cf = (DemoMem.dashboard && DemoMem.dashboard.cashflow) || (AppState.cache && AppState.cache.dashboard && AppState.cache.dashboard.cashflow) || {};
+          DemoMem.adminStatus = {
+            activeYear: (avail.find(function (y) { return y.isDefault; }) || avail[0]).year || curYr,
+            currentYear: curYr,
+            fromProperties: true,
+            updatedAt: AppState.serverNowYmdHm || '2026-12-29 10:48',
+            gasWebAppUrl: window.OIKONOMIA_GAS_API_URL || '',
+            templateRoot: { configured: true, id: 'DEMO-TEMPLATE-FOLDER', name: '재정체험판 템플릿 폴더 (가상)', url: '', error: '' },
+            years: avail.map(function (y) {
+              return {
+                fiscalYear: String(y.year || curYr),
+                appTitle: String(y.appTitle || (y.year + ' ' + DEMO_APP_NAME)),
+                themeHex: String(y.themeHex || '#195588'),
+                fiscalStartMmdd: String(y.fiscalStartMmdd || '01-01'),
+                fiscalEndMmdd: String(y.fiscalEndMmdd || '12-31'),
+                status: (y.isClosed || y.status === 'CLOSED') ? 'CLOSED' : 'OPEN',
+                closedAt: String(y.closedAt || ''),
+                closedBy: String(y.closedBy || ''),
+                openingCashBalance: Number(y.openingCashBalance) || 0,
+                openingBankBalance: Number(y.openingBankBalance) || 0,
+                mainFolderId: 'DEMO-MAIN-FOLDER-' + (y.year || curYr),
+                incomeSheetId: 'DEMO-AA-INCOME-' + (y.year || curYr),
+                expenseSheetId: 'DEMO-BB-EXPENSE-' + (y.year || curYr),
+                payrollSheetId: 'DEMO-CC-PAYROLL-' + (y.year || curYr),
+                prevYearIncomeSheetId: '',
+                prevYearExpenseSheetId: '',
+                prevYearPayrollSheetId: '',
+                nextYearIncomeSheetId: '',
+                backupFolderId: 'DEMO-11-BACKUP',
+                receiptTemplateDocId: 'DEMO-TP-RECEIPT',
+                receiptOutputFolderId: 'DEMO-12-RECEIPTS',
+                eReceiptFolderId: 'DEMO-13-ERECEIPTS',
+                contentsFolderId: 'DEMO-14-CONTENTS',
+                payrollFolderId: 'DEMO-15-PAYROLL',
+                isDefault: Boolean(y.isDefault)
+              };
+            }),
+            closingPreview: {
+              executionBalance: Number(cf.executionBalance) || 0,
+              bankBalance: Number(cf.bankBalance) || 0,
+              pendingChequeCount: 0,
+              pendingChequeTotal: Number(cf.pendingChequeTotal) || 0
+            },
+            nextYearSuggestion: String((parseInt(curYr, 10) || 2026) + 1),
+            themePresets: [
+              { name: '클래식 네이비', hex: '#195588' },
+              { name: '포레스트 그린', hex: '#2f6f4e' },
+              { name: '버건디 와인', hex: '#7d2e46' },
+              { name: '딥 슬레이트', hex: '#37474f' },
+              { name: '코발트 블루', hex: '#1d4ed8' },
+              { name: '틸 그린', hex: '#0f766e' },
+              { name: '인디고 퍼플', hex: '#4338ca' },
+              { name: '웜 브라운', hex: '#7c4a21' }
+            ],
+            appLockEnabled: true,
+            appLockCustomSet: true,
+            skipPastYearWarn: false,
+            rootAdmins: {
+              churchAdminRootEmail: DEMO_EMAIL,
+              defaultChurchAdminEmail: DEMO_EMAIL,
+              appAdminRootEmails: [DEMO_EMAIL],
+              defaultAppAdminRootEmails: [DEMO_EMAIL]
+            },
+            diagnostics: null,
+            aiMigrationPrompt: '(가상 체험판) 기존 구글 시트를 Oikonomia 형식으로 변환할 때 사용하는 AI 안내 문구 예시입니다.'
+          };
+        }
+        var outSt = deepClone(DemoMem.adminStatus);
+        if (wantDiag) {
+          outSt.diagnostics = {
+            ok: true,
+            checks: [
+              { label: '메인 폴더', ok: true, detail: '2026_재정체험판 (가상 정상 연결)' },
+              { label: '헌금 시트 (AA)', ok: true, detail: 'AA2026헌금기록 (가상 정상)' },
+              { label: '지출 시트 (BB)', ok: true, detail: 'BB2026지출기록 (가상 정상)' },
+              { label: '급여세금 시트 (CC)', ok: true, detail: 'CC2026급여세금 (가상 정상)' },
+              { label: '백업 폴더 (11)', ok: true, detail: '11DataBackUp (가상 정상)' },
+              { label: '헌금 영수증 폴더 (12)', ok: true, detail: '12DonationReceipts (가상 정상)' },
+              { label: '헌금 영수증 템플릿 (TP)', ok: true, detail: 'TP헌금영수증_Template (가상 정상)' },
+              { label: '지출 영수증 폴더 (13)', ok: true, detail: '13ExpenseReceipts (가상 정상)' },
+              { label: '급여명세·세금서류 폴더 (15)', ok: true, detail: '15Payroll (가상 정상)' }
+            ]
+          };
+        }
+        return Promise.resolve(outSt);
       }
 
       /* 4. 헌금 입력 / 수정 / 삭제 (메모리 반영) */
