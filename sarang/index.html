@@ -16389,6 +16389,647 @@
   }
 </script>
 
+  <!--
+  File: DemoSandbox.html
+  Version: v4.1.2t_test
+  Updated: 2026-12-29 10:24
+-->
+<script>
+(function () {
+  var DEMO_CFG = (typeof window !== 'undefined' && window.OIKONOMIA_DEMO_CONFIG && window.OIKONOMIA_DEMO_CONFIG.enabled)
+    ? window.OIKONOMIA_DEMO_CONFIG
+    : null;
+  if (!DEMO_CFG) return;
+
+  var EMAIL_SKIP_MSG = '(현재 프로그램은 가상프로그램이라 실제 이메일 발송은 생략되었습니다)';
+  var DEMO_VER = DEMO_CFG.version || 'v4.1.2t_test';
+  var DEMO_APP_NAME = DEMO_CFG.appName || '재정체험판';
+  var DEMO_EMAIL = String(DEMO_CFG.email || 'oiko@demo.com').toLowerCase();
+  var DEMO_PIN = String(DEMO_CFG.pin || '1111');
+  var DEMO_ADMIN_PIN = String(DEMO_CFG.adminPin || '2222');
+
+  /* 브라우저 탭 메모리 안에서만 유지되는 가상 데이터 저장소 (창 닫으면 100% 원복) */
+  var DemoMem = {
+    currentPin: DEMO_PIN,
+    dashboard: null,
+    ledger: null,
+    donors: null,
+    vendors: null,
+    budgetCats: null,
+    users: null,
+    cheques: null,
+    payroll: null,
+    adminStatus: null,
+    backupStatus: null,
+    weeklyDates: null,
+    incomeMeta: null,
+    expenseMeta: null,
+    searchMeta: null,
+    carryMap: null,
+    seq: 90001
+  };
+
+  function deepClone(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
+  }
+  function nextId(prefix) {
+    DemoMem.seq += 1;
+    return (prefix || 'DEMO') + '-' + DemoMem.seq;
+  }
+  function showEmailSkipNotice(extraPrefix) {
+    var msg = extraPrefix ? (extraPrefix + '\n' + EMAIL_SKIP_MSG) : EMAIL_SKIP_MSG;
+    setTimeout(function () {
+      if (typeof showToast === 'function') showToast(msg);
+    }, 180);
+  }
+
+  /* 체험판 세션은 sessionStorage에만 저장 (창을 닫으면 로그인+데이터 모두 초기화) */
+  if (typeof window.getStoredAuthSession === 'function') {
+    window.getStoredAuthSession = function () {
+      try {
+        var raw = window.sessionStorage.getItem('oikonomia_demo_auth_v1');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    };
+  }
+  if (typeof window.saveAuthSession === 'function') {
+    window.saveAuthSession = function (user) {
+      try {
+        if (!user || !user.email) return;
+        window.sessionStorage.setItem('oikonomia_demo_auth_v1', JSON.stringify({
+          email: user.email,
+          role: user.role || '교회관리',
+          name: user.name || '재정체험판 관리자'
+        }));
+      } catch (e) {}
+    };
+  }
+  if (typeof window.clearAuthSession === 'function') {
+    window.clearAuthSession = function () {
+      try { window.sessionStorage.removeItem('oikonomia_demo_auth_v1'); } catch (e) {}
+    };
+  }
+
+  /* 상단 얇은 체험판 안내 배너 & 버전/앱이름 동기화 */
+  function ensureDemoBannerAndChrome() {
+    var verEl = document.getElementById('sidebarVersionText');
+    if (verEl) verEl.textContent = DEMO_VER;
+    if (AppState && AppState.config) {
+      AppState.config.appVersion = DEMO_VER;
+      AppState.config.projectName = DEMO_APP_NAME;
+      var yr = AppState.config.fiscalYear || '2026';
+      AppState.config.appTitle = yr + ' ' + DEMO_APP_NAME;
+    }
+    var titleEl = document.getElementById('headerAppTitle');
+    if (titleEl && AppState && AppState.config) {
+      titleEl.textContent = AppState.config.appTitle || DEMO_APP_NAME;
+    }
+    var lockTitle = document.getElementById('appLockTitle');
+    if (lockTitle) lockTitle.textContent = DEMO_APP_NAME;
+
+    var stack = document.getElementById('topSubStack');
+    if (stack && !document.getElementById('demoModeRibbon')) {
+      var ribbon = document.createElement('div');
+      ribbon.id = 'demoModeRibbon';
+      ribbon.style.cssText =
+        'background:#e0f2fe; color:#0c4a6e; border-bottom:1px solid #7dd3fc;' +
+        'padding:5px 10px; font-size:11.5px; font-weight:700; text-align:center;' +
+        'display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;';
+      ribbon.innerHTML =
+        '<span>🧪 <strong>' + DEMO_APP_NAME + '</strong> (' + DEMO_VER + ') — 수정 내용은 창을 닫으면 처음 상태로 돌아갑니다</span>';
+      stack.insertBefore(ribbon, stack.firstChild);
+    }
+  }
+
+  /* 로그인 화면에 공용 체험 계정 안내 박스 자동 주입 */
+  function injectDemoLoginGuide() {
+    var form = document.getElementById('emailLoginForm');
+    if (!form || document.getElementById('demoLoginGuideBox')) return;
+    var box = document.createElement('div');
+    box.id = 'demoLoginGuideBox';
+    box.style.cssText =
+      'background:#f0f9ff; border:1px solid #7dd3fc; border-left:4px solid #0284c7;' +
+      'border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#0c4a6e; line-height:1.55;';
+    box.innerHTML =
+      '<div style="font-weight:800; font-size:13px; margin-bottom:4px; color:#0369a1;">🧪 재정체험판 공용 로그인 안내 (' + DEMO_VER + ')</div>' +
+      '<div>• 이메일: <strong>' + DEMO_EMAIL + '</strong></div>' +
+      '<div>• 로그인 암호(PIN): <strong>' + DEMO_PIN + '</strong> &nbsp;|&nbsp; Admin 설정 암호: <strong>' + DEMO_ADMIN_PIN + '</strong></div>' +
+      '<div style="font-size:11.5px; color:#475569; margin-top:3px;">마음껏 입력·수정·Admin 설정까지 체험해 보세요. 실제 이메일은 발송되지 않으며, 창을 닫으면 원래 데이터로 돌아갑니다.</div>' +
+      '<button type="button" id="btnDemoAutofill" class="btn btn-outline btn-sm v3-pill-btn-sm" style="margin-top:8px; background:#ffffff; border-color:#38bdf8; color:#0369a1;">⚡ 체험 계정 자동 입력</button>';
+    form.parentNode.insertBefore(box, form);
+
+    var fillBtn = document.getElementById('btnDemoAutofill');
+    if (fillBtn) {
+      fillBtn.addEventListener('click', function () {
+        var em = document.getElementById('loginEmailInput');
+        var pn = document.getElementById('loginPinInput');
+        if (em) em.value = DEMO_EMAIL;
+        if (pn) pn.value = DemoMem.currentPin || DEMO_PIN;
+        if (typeof showToast === 'function') showToast('체험 계정이 입력되었습니다. 로그인 버튼을 눌러주세요.');
+      });
+    }
+  }
+
+  /* renderAppChrome & renderLoginScreen 래핑 */
+  if (typeof window.renderAppChrome === 'function') {
+    var _origChrome = window.renderAppChrome;
+    window.renderAppChrome = function () {
+      var r = _origChrome.apply(this, arguments);
+      ensureDemoBannerAndChrome();
+      return r;
+    };
+  }
+  if (typeof window.renderLoginScreen === 'function') {
+    var _origLogin = window.renderLoginScreen;
+    window.renderLoginScreen = function () {
+      var r = _origLogin.apply(this, arguments);
+      ensureDemoBannerAndChrome();
+      injectDemoLoginGuide();
+      return r;
+    };
+  }
+
+  /* 대시보드 숫자 재계산 헬퍼 */
+  function adjustDashboardMoney(type, deltaAmount, categoryName, isPendingCheque) {
+    if (!DemoMem.dashboard) return;
+    var cf = DemoMem.dashboard.cashflow;
+    if (cf) {
+      if (type === 'INCOME') {
+        cf.fiscalIncome = (Number(cf.fiscalIncome) || 0) + deltaAmount;
+        cf.executionBalance = (Number(cf.executionBalance) || 0) + deltaAmount;
+        cf.bankBalance = (Number(cf.bankBalance) || 0) + deltaAmount;
+      } else if (type === 'EXPENSE') {
+        cf.fiscalExpense = (Number(cf.fiscalExpense) || 0) + deltaAmount;
+        cf.executionBalance = (Number(cf.executionBalance) || 0) - deltaAmount;
+        if (isPendingCheque) {
+          cf.pendingChequeTotal = (Number(cf.pendingChequeTotal) || 0) + deltaAmount;
+        } else {
+          cf.bankBalance = (Number(cf.bankBalance) || 0) - deltaAmount;
+        }
+      } else if (type === 'CHEQUE_CLEARED') {
+        cf.pendingChequeTotal = Math.max(0, (Number(cf.pendingChequeTotal) || 0) - deltaAmount);
+        cf.bankBalance = (Number(cf.bankBalance) || 0) - deltaAmount;
+      }
+    }
+    var listKey = type === 'INCOME' ? 'incomeCategories' : (type === 'EXPENSE' ? 'expenseCategories' : '');
+    if (listKey && Array.isArray(DemoMem.dashboard[listKey]) && categoryName) {
+      DemoMem.dashboard[listKey].forEach(function (c) {
+        if (c.name === categoryName) {
+          c.cumActual = (Number(c.cumActual) || 0) + deltaAmount;
+          c.rate = c.budget > 0 ? Math.round((c.cumActual / c.budget) * 10000) / 100 : 0;
+        }
+      });
+    }
+    if (AppState && AppState.cache) {
+      AppState.cache.dashboard = deepClone(DemoMem.dashboard);
+    }
+  }
+
+  /* 가상 재정보고서 스냅샷 생성 */
+  function buildDemoFinancialReportSnap(payload) {
+    var d = DemoMem.dashboard || (AppState.cache && AppState.cache.dashboard) || {};
+    var inCats = (d.incomeCategories || []).slice();
+    var exCats = (d.expenseCategories || []).slice();
+    var inB = 0, inA = 0, exB = 0, exA = 0;
+    inCats.forEach(function (c) { inB += Number(c.budget) || 0; inA += Number(c.cumActual) || 0; });
+    exCats.forEach(function (c) { exB += Number(c.budget) || 0; exA += Number(c.cumActual) || 0; });
+    var cf = d.cashflow || {
+      openingCashBalance: 0, fiscalIncome: inA, fiscalExpense: exA,
+      otherIncome: 0, otherExpense: 0, executionBalance: inA - exA,
+      pendingChequeTotal: 0, bankAdjustment: 0, bankBalance: inA - exA
+    };
+    var yr = (AppState.config && AppState.config.fiscalYear) || '2026';
+    return {
+      fiscalYear: yr,
+      startDate: (payload && payload.startDate) || (yr + '-01-01'),
+      endDate: (payload && payload.endDate) || (AppState.serverTodayYmd || (yr + '-12-31')),
+      periodLabel: (payload && payload.periodLabel) || (yr + '년 재정보고 (체험판)'),
+      reportTitle: yr + ' ' + DEMO_APP_NAME + ' 재정보고서',
+      reportDate: AppState.serverTodayYmd || '2026-12-29',
+      sheetUrl: '',
+      overview: {
+        incomeBudget: inB, incomeActual: inA, incomeRate: inB > 0 ? (inA / inB) * 100 : 0,
+        expenseBudget: exB, expenseActual: exA, expenseRate: exB > 0 ? (exA / exB) * 100 : 0
+      },
+      incomeLines: inCats.map(function (c, i) {
+        return { accountNo: c.accountNo || String(101 + i), name: c.name, budget: Number(c.budget) || 0, cumActual: Number(c.cumActual) || 0, rate: Number(c.rate) || 0 };
+      }),
+      expenseLines: exCats.map(function (c, i) {
+        return { accountNo: c.accountNo || String(201 + i), name: c.name, budget: Number(c.budget) || 0, cumActual: Number(c.cumActual) || 0, rate: Number(c.rate) || 0 };
+      }),
+      cashflow: cf
+    };
+  }
+
+  /* 핵심: callGasApi 가로채기 (읽기는 서버 1회 로드 후 메모리 유지, 쓰기·이메일은 100% 메모리 시뮬레이션) */
+  if (typeof window.callGasApi === 'function') {
+    var _origCallGasApi = window.callGasApi;
+
+    window.callGasApi = function (fnName) {
+      var args = Array.prototype.slice.call(arguments, 1);
+
+      /* 1. 인증 & PIN 검증 */
+      if (fnName === 'apiVerifyAppLockPin') {
+        var entered = String(args[0] || '').trim();
+        if (entered === DemoMem.currentPin || entered === DEMO_PIN) {
+          return Promise.resolve({ ok: true, message: '잠금이 해제되었습니다.' });
+        }
+        return Promise.reject(new Error('체험판 암호는 ' + DemoMem.currentPin + ' 입니다.'));
+      }
+      if (fnName === 'apiVerifyAdminPin') {
+        var ap = String(args[0] || '').trim();
+        if (ap === DEMO_ADMIN_PIN) {
+          return Promise.resolve({ ok: true, verified: true });
+        }
+        return Promise.reject(new Error('체험판 Admin 암호는 ' + DEMO_ADMIN_PIN + ' 입니다.'));
+      }
+      if (fnName === 'apiChangeMyPersonalPin') {
+        var newPin = String(args[1] || '').trim();
+        if (!/^\d{4}$/.test(newPin)) return Promise.reject(new Error('4자리 숫자를 입력해 주세요.'));
+        DemoMem.currentPin = newPin;
+        showEmailSkipNotice('가상 개인 PIN이 변경되었습니다.');
+        return Promise.resolve({ ok: true, message: 'PIN이 변경되었습니다. ' + EMAIL_SKIP_MSG });
+      }
+      if (fnName === 'apiResetUserPersonalPin' || fnName === 'apiResetRootPersonalPin') {
+        showEmailSkipNotice('가상 PIN이 1111로 초기화되었습니다.');
+        return Promise.resolve({ ok: true, message: '1111로 리셋되었습니다. ' + EMAIL_SKIP_MSG });
+      }
+
+      /* 2. 로그인 & 부트스트랩 (실제 서버 읽기 후 앱이름/버전 체험판 보정) */
+      if (fnName === 'apiLoginWithEmail' || fnName === 'apiGetBootstrap') {
+        return _origCallGasApi.apply(this, arguments).then(function (data) {
+          if (data && data.config) {
+            data.config.appVersion = DEMO_VER;
+            data.config.projectName = DEMO_APP_NAME;
+            data.config.appTitle = (data.config.fiscalYear || '2026') + ' ' + DEMO_APP_NAME;
+          }
+          if (data && data.preload && data.preload.dashboard && !DemoMem.dashboard) {
+            DemoMem.dashboard = deepClone(data.preload.dashboard);
+          }
+          return data;
+        });
+      }
+
+      /* 3. 조회 API — 메모리에 이미 있으면 메모리 반환, 없으면 서버에서 1회 읽어 메모리에 캐시 */
+      if (fnName === 'apiGetDashboardData') {
+        if (DemoMem.dashboard) return Promise.resolve(deepClone(DemoMem.dashboard));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.dashboard = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiGetLedgerData') {
+        if (DemoMem.ledger) return Promise.resolve(deepClone(DemoMem.ledger));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.ledger = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiListDonors') {
+        if (DemoMem.donors) return Promise.resolve(deepClone(DemoMem.donors));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.donors = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiListVendors') {
+        if (DemoMem.vendors) return Promise.resolve(deepClone(DemoMem.vendors));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.vendors = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiListAllBudgetCategories') {
+        if (DemoMem.budgetCats) return Promise.resolve(deepClone(DemoMem.budgetCats));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.budgetCats = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiGetUsers') {
+        if (DemoMem.users) return Promise.resolve(deepClone(DemoMem.users));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.users = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiListChequeRecords') {
+        var filterKey = String(args[0] || 'ALL');
+        if (DemoMem.cheques) {
+          var filtered = filterKey === 'PENDING'
+            ? DemoMem.cheques.filter(function (c) { return c.status === '미출금'; })
+            : DemoMem.cheques.slice();
+          return Promise.resolve(deepClone(filtered));
+        }
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          if (filterKey === 'ALL' && Array.isArray(d)) DemoMem.cheques = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiGetPayrollOverview') {
+        if (DemoMem.payroll) return Promise.resolve(deepClone(DemoMem.payroll));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.payroll = deepClone(d);
+          return d;
+        });
+      }
+      if (fnName === 'apiGetSystemAdminStatus') {
+        if (DemoMem.adminStatus) return Promise.resolve(deepClone(DemoMem.adminStatus));
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          DemoMem.adminStatus = deepClone(d);
+          return d;
+        });
+      }
+
+      /* 4. 헌금 입력 / 수정 / 삭제 (메모리 반영) */
+      if (fnName === 'apiSaveIncomeEntry') {
+        var p = args[0] || {};
+        var amt = Number(p.amount) || 0;
+        var row = {
+          id: nextId('INC'),
+          rowNumber: DemoMem.seq,
+          date: p.date || AppState.serverTodayYmd || '2026-12-29',
+          baseDate: p.baseDate || p.date || AppState.serverTodayYmd || '2026-12-29',
+          donorNo: p.donorNo || '',
+          donorName: p.donorName || '',
+          groupName: p.groupName || '',
+          category: p.category || '',
+          channel: p.channel || 'OffLine',
+          amount: amt,
+          note: p.note || ''
+        };
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.income)) {
+          DemoMem.ledger.income.unshift(row);
+        }
+        adjustDashboardMoney('INCOME', amt, row.category, false);
+        return Promise.resolve({ id: row.id, saved: row, demo: true });
+      }
+      if (fnName === 'apiUpdateIncomeEntry') {
+        var up = args[0] || {};
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.income)) {
+          DemoMem.ledger.income.forEach(function (it) {
+            if (String(it.id) === String(up.id) || String(it.rowNumber) === String(up.rowNumber)) {
+              var diff = (Number(up.amount) || 0) - (Number(it.amount) || 0);
+              Object.assign(it, up, { amount: Number(up.amount) || 0 });
+              if (diff) adjustDashboardMoney('INCOME', diff, it.category, false);
+            }
+          });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteIncomeEntry') {
+        var delId = args[0];
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.income)) {
+          DemoMem.ledger.income = DemoMem.ledger.income.filter(function (it) {
+            if (String(it.id) === String(delId) || String(it.rowNumber) === String(delId)) {
+              adjustDashboardMoney('INCOME', -(Number(it.amount) || 0), it.category, false);
+              return false;
+            }
+            return true;
+          });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+
+      /* 5. 지출 입력 / 수정 / 삭제 / 수표 출금 (메모리 반영) */
+      if (fnName === 'apiSaveExpenseEntry') {
+        var ep = args[0] || {};
+        var eAmt = Number(ep.amount) || 0;
+        var chqNo = String(ep.chequeNo || '').trim();
+        var isCheque = chqNo && chqNo !== '1' && chqNo !== '2' && chqNo !== '3';
+        var eRow = {
+          id: nextId('EXP'),
+          rowNumber: DemoMem.seq,
+          date: ep.date || AppState.serverTodayYmd || '2026-12-29',
+          category: ep.category || '',
+          vendor: ep.vendor || '',
+          chequeNo: chqNo || '1',
+          paymentMethod: ep.paymentMethod || (isCheque ? '수표지급' : '자동출금'),
+          amount: eAmt,
+          note: ep.note || '',
+          receiptType: ep.receiptType || ''
+        };
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.expense)) {
+          DemoMem.ledger.expense.unshift(eRow);
+        }
+        if (isCheque && Array.isArray(DemoMem.cheques)) {
+          DemoMem.cheques.unshift({
+            chequeNo: chqNo,
+            issuedDate: eRow.date,
+            payee: eRow.vendor,
+            amount: eAmt,
+            status: '미출금',
+            clearedDate: '',
+            note: eRow.note
+          });
+        }
+        adjustDashboardMoney('EXPENSE', eAmt, eRow.category, isCheque);
+        return Promise.resolve({ id: eRow.id, saved: eRow, demo: true });
+      }
+      if (fnName === 'apiUpdateExpenseEntry') {
+        var uep = args[0] || {};
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.expense)) {
+          DemoMem.ledger.expense.forEach(function (it) {
+            if (String(it.id) === String(uep.id) || String(it.rowNumber) === String(uep.rowNumber)) {
+              var diff = (Number(uep.amount) || 0) - (Number(it.amount) || 0);
+              Object.assign(it, uep, { amount: Number(uep.amount) || 0 });
+              if (diff) adjustDashboardMoney('EXPENSE', diff, it.category, false);
+            }
+          });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteExpenseEntry') {
+        var delExpId = args[0];
+        if (DemoMem.ledger && Array.isArray(DemoMem.ledger.expense)) {
+          DemoMem.ledger.expense = DemoMem.ledger.expense.filter(function (it) {
+            if (String(it.id) === String(delExpId) || String(it.rowNumber) === String(delExpId)) {
+              adjustDashboardMoney('EXPENSE', -(Number(it.amount) || 0), it.category, false);
+              return false;
+            }
+            return true;
+          });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiUpdateChequeStatus') {
+        var cp = args[0] || {};
+        if (Array.isArray(DemoMem.cheques)) {
+          DemoMem.cheques.forEach(function (c) {
+            if (String(c.chequeNo) === String(cp.chequeNo)) {
+              var wasPending = c.status === '미출금';
+              c.status = cp.status || '출금완료';
+              c.clearedDate = cp.clearedDate || AppState.serverTodayYmd || '2026-12-29';
+              if (wasPending && c.status === '출금완료') {
+                adjustDashboardMoney('CHEQUE_CLEARED', Number(c.amount) || 0, '', false);
+              }
+            }
+          });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+
+      /* 6. 기준정보 (헌금자 · 집행처 · 항목/예산 · 사용자) */
+      if (fnName === 'apiSaveDonor') {
+        var dp = args[0] || {};
+        if (Array.isArray(DemoMem.donors)) {
+          var idxD = DemoMem.donors.findIndex(function (x) { return String(x.donorNo) === String(dp.donorNo); });
+          if (idxD >= 0) Object.assign(DemoMem.donors[idxD], dp);
+          else DemoMem.donors.push(Object.assign({ donorNo: dp.donorNo || String(DemoMem.seq++) }, dp));
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteDonor') {
+        if (Array.isArray(DemoMem.donors)) {
+          DemoMem.donors = DemoMem.donors.filter(function (x) { return String(x.donorNo) !== String(args[0]); });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiSaveVendor') {
+        var vp = args[0] || {};
+        if (Array.isArray(DemoMem.vendors)) {
+          var idxV = DemoMem.vendors.findIndex(function (x) { return x.name === vp.originalName || x.name === vp.name; });
+          if (idxV >= 0) Object.assign(DemoMem.vendors[idxV], vp);
+          else DemoMem.vendors.push(deepClone(vp));
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteVendor') {
+        if (Array.isArray(DemoMem.vendors)) {
+          DemoMem.vendors = DemoMem.vendors.filter(function (x) { return x.name !== args[0] && String(x.rowNumber) !== String(args[0]); });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiSaveBudgetCategory' || fnName === 'apiSaveIncomeCategory') {
+        var bp = args[0] || {};
+        if (DemoMem.budgetCats) {
+          var arr = (bp.type === 'EXPENSE') ? DemoMem.budgetCats.expense : DemoMem.budgetCats.income;
+          if (Array.isArray(arr)) {
+            var idxB = arr.findIndex(function (x) { return x.name === bp.originalName || x.name === bp.name; });
+            if (idxB >= 0) Object.assign(arr[idxB], bp, { budget: Number(bp.budget) || 0 });
+            else arr.push(Object.assign({ cumActual: 0, rate: 0 }, bp, { budget: Number(bp.budget) || 0 }));
+          }
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteBudgetCategory' || fnName === 'apiDeleteIncomeCategory') {
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiSaveUser') {
+        var usr = args[0] || {};
+        if (Array.isArray(DemoMem.users)) {
+          var idxU = DemoMem.users.findIndex(function (x) { return String(x.email).toLowerCase() === String(usr.email).toLowerCase(); });
+          if (idxU >= 0) Object.assign(DemoMem.users[idxU], usr);
+          else DemoMem.users.push(Object.assign({ active: 'Y' }, usr));
+        }
+        showEmailSkipNotice('가상 사용자가 저장되었습니다.');
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiDeleteUser') {
+        if (Array.isArray(DemoMem.users)) {
+          DemoMem.users = DemoMem.users.filter(function (x) { return String(x.email).toLowerCase() !== String(args[0]).toLowerCase(); });
+        }
+        return Promise.resolve({ ok: true, demo: true });
+      }
+
+      /* 7. 재정보고서 · PDF · 이메일 발송 계열 */
+      if (fnName === 'apiGenerateFinancialReport') {
+        return Promise.resolve(buildDemoFinancialReportSnap(args[0]));
+      }
+      if (fnName === 'apiExportFinancialReportPdf') {
+        showToast('가상 체험판에서는 실제 PDF 파일 저장을 생략하고 미리보기만 제공합니다.');
+        return Promise.resolve({ pdfName: '재정체험판_보고서_가상.pdf', pdfBase64: '', pdfUrl: '' });
+      }
+      if (fnName === 'apiSendFinancialReportPdf') {
+        showEmailSkipNotice();
+        return Promise.resolve({
+          pdfName: '재정체험판_보고서_가상.pdf',
+          recipients: ['(체험판 — 실제 발송 생략)'],
+          pdfUrl: ''
+        });
+      }
+      if (fnName === 'apiSendCraReceiptEmail' || fnName === 'apiIssueBatchCraReceipts') {
+        showEmailSkipNotice('가상 영수증 발급이 완료되었습니다.');
+        return Promise.resolve({ ok: true, issuedCount: 1, demo: true, message: EMAIL_SKIP_MSG });
+      }
+      if (fnName === 'apiEmailBudgetTemplateXlsx' || fnName === 'apiEmailAiSheetMigrationPrompt') {
+        showEmailSkipNotice();
+        return Promise.resolve({ ok: true, message: EMAIL_SKIP_MSG });
+      }
+      if (fnName === 'apiApplyBudgetImport' || fnName === 'apiPreviewBudgetImportXlsx' || fnName === 'apiExportBudgetTemplateXlsx') {
+        showToast('가상 체험판에서 정상 시뮬레이션되었습니다.');
+        return Promise.resolve({ ok: true, demo: true });
+      }
+
+      /* 8. 회계마감 · 기본 연도 · 백업 · Admin 설정 계열 */
+      if (fnName === 'apiToggleCurrentFiscalYearStatus' || fnName === 'apiSetFiscalYearStatus') {
+        var nextSt = args[0];
+        var targetYr = String(args[1] || (AppState.config && AppState.config.fiscalYear) || '');
+        if (AppState.config && Array.isArray(AppState.config.availableYears)) {
+          AppState.config.availableYears.forEach(function (y) {
+            if (String(y.year) === targetYr) {
+              y.status = nextSt;
+              y.isClosed = (nextSt === 'CLOSED');
+              y.closedAt = y.isClosed ? (AppState.serverNowYmdHm || '2026-12-29 10:30') : '';
+              y.closedBy = y.isClosed ? DEMO_EMAIL : '';
+            }
+          });
+          if (String(AppState.config.fiscalYear) === targetYr) {
+            AppState.config.fiscalYearStatus = nextSt;
+            AppState.config.isClosed = (nextSt === 'CLOSED');
+          }
+        }
+        showEmailSkipNotice('가상 회계연도 마감 상태가 변경되었습니다.');
+        return Promise.resolve({ config: deepClone(AppState.config), demo: true });
+      }
+      if (fnName === 'apiSetActiveDefaultYear') {
+        var defYr = String(args[0] || '');
+        if (AppState.config && Array.isArray(AppState.config.availableYears)) {
+          AppState.config.availableYears.forEach(function (y) { y.isDefault = (String(y.year) === defYr); });
+        }
+        showEmailSkipNotice('가상 기본 시작연도가 변경되었습니다.');
+        return Promise.resolve({ config: deepClone(AppState.config), demo: true });
+      }
+      if (fnName === 'apiInitializeSheets') {
+        return Promise.resolve([
+          { sheetName: '헌금기록원장', created: false, headerProtected: true },
+          { sheetName: '헌금자명단', created: false, headerProtected: true },
+          { sheetName: '헌금항목', created: false, headerProtected: true },
+          { sheetName: '지출기록원장', created: false, headerProtected: true },
+          { sheetName: '지출항목', created: false, headerProtected: true },
+          { sheetName: '수표발급관리', created: false, headerProtected: true },
+          { sheetName: '직원정보', created: false, headerProtected: true },
+          { sheetName: '급여지급원장', created: false, headerProtected: true },
+          { sheetName: 'CRA납부관리', created: false, headerProtected: true }
+        ]);
+      }
+      if (fnName === 'apiSaveSystemSettings' || fnName === 'apiCreateNewFiscalYear' || fnName === 'apiConnectActiveFolder' ||
+          fnName === 'apiSaveRootAdminAccounts' || fnName === 'apiSetSkipPastYearWarn' || fnName === 'apiSaveOfferingBaseCutoffDay' ||
+          fnName === 'apiRunImmediateBackup' || fnName === 'apiSetMonthlyBackupTrigger') {
+        showEmailSkipNotice('가상 체험판에서 설정이 시뮬레이션되었습니다.');
+        return Promise.resolve({ ok: true, config: deepClone(AppState.config), demo: true });
+      }
+
+      /* 9. 세금.Payroll 쓰기 계열 */
+      if (fnName === 'apiSavePayrollEmployee' || fnName === 'apiDeletePayrollEmployee' ||
+          fnName === 'apiSavePayrollRun' || fnName === 'apiCancelPayrollRun' ||
+          fnName === 'apiSaveCraRemittance' || fnName === 'apiIssueT4Slips' ||
+          fnName === 'apiGenerateT4Summary' || fnName === 'apiGeneratePayStubPdf') {
+        showEmailSkipNotice('가상 체험판에서 급여·세금 처리가 시뮬레이션되었습니다.');
+        return Promise.resolve({ ok: true, demo: true, message: EMAIL_SKIP_MSG });
+      }
+
+      /* 그 외 모든 읽기 전용 API는 실제 서버로 통과 */
+      return _origCallGasApi.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    ensureDemoBannerAndChrome();
+  });
+})();
+</script>
+
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
