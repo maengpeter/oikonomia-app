@@ -1,0 +1,1194 @@
+<!--
+  File: payroll-v1-preview.html
+  Version: v4.1.1-preview.3
+  Updated: 2026-12-29 07:35
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>세금.Payroll 개선안 Preview 비교 (현재 v4.1.0 vs 개선안)</title>
+  <style>
+    :root {
+      --theme-primary: #195588;
+      --theme-primary-dark: #123e64;
+      --theme-primary-soft: rgba(25, 85, 136, 0.10);
+      --theme-primary-tint: rgba(25, 85, 136, 0.18);
+      --theme-primary-border: rgba(25, 85, 136, 0.24);
+      --theme-text-accent: #195588;
+      --income-color: #1d6fd6;
+      --expense-color: #b86b00;
+      --expense-soft: rgba(184, 107, 0, 0.12);
+      --danger-color: #d93025;
+      --danger-soft: rgba(217, 48, 37, 0.10);
+      --success-color: #188038;
+      --success-soft: rgba(24, 128, 56, 0.11);
+      --warning-color: #b45309;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --bg-page: #f4f7fa;
+      --bg-card: #ffffff;
+      --text-main: #1b2430;
+      --text-muted: #5f6c7b;
+      --border-color: #dce3ec;
+      --shadow-sm: 0 2px 8px rgba(16, 35, 58, 0.06);
+      --shadow-lg: 0 14px 36px rgba(16, 35, 58, 0.18);
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e5eaf0;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* 상단 Preview 비교 컨트롤 바 */
+    .preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    }
+    .preview-toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .preview-badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .preview-title { font-size: 13.5px; font-weight: 700; }
+    .preview-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pv-btn-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .pv-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pv-btn.is-active { background: #ffffff; color: #0f172a; }
+    .pv-btn.is-new.is-active { background: #22c55e; color: #052e16; }
+
+    /* 변경점 요약 스트립 */
+    .diff-banner { max-width: 1280px; margin: 12px auto 0; padding: 0 12px; }
+    .diff-banner-inner {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-left: 4px solid #16a34a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+    .diff-banner-list { margin: 4px 0 0 16px; padding: 0; line-height: 1.55; color: #334155; }
+
+    /* 스테이지 */
+    .preview-stage {
+      max-width: 1280px;
+      margin: 12px auto 32px;
+      padding: 0 12px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .preview-stage.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 900px) { .preview-stage.is-split { grid-template-columns: 1fr; } }
+
+    .device-column { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .device-label {
+      width: 100%;
+      max-width: var(--frame-max, 430px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 0 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .device-label.is-old { color: #475569; }
+    .device-label.is-new { color: #15803d; }
+
+    .device-frame {
+      width: 100%;
+      max-width: var(--frame-max, 430px);
+      background: var(--bg-page);
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      min-height: 760px;
+    }
+    .preview-stage.vp-mobile { --frame-max: 410px; }
+    .preview-stage.vp-pc { --frame-max: 820px; }
+    .preview-stage.is-split { --frame-max: 620px; }
+
+    .mock-header {
+      height: 50px;
+      background: var(--theme-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      flex-shrink: 0;
+    }
+    .mock-header-left { font-size: 15px; font-weight: 800; }
+    .mock-year-pill {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+    .mock-title-bar {
+      background: #ffffff;
+      border-bottom: 4px solid #e2e8f0;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--theme-primary);
+    }
+    .mock-body { padding: 12px; flex: 1 1 auto; overflow-x: clip; }
+
+    /* 공통 컴포넌트 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .v3-top-accent-card { border-top: 3px solid var(--theme-primary); }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .card-title { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--text-main); }
+    .card-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--theme-primary-soft);
+      color: var(--theme-primary);
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success-color); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning-color); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger-color); }
+
+    .grid-2-always { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+    .form-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .form-control {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 38px;
+      padding: 6px 9px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+    .form-control:focus { outline: none; border-color: var(--theme-primary); box-shadow: 0 0 0 3px var(--theme-primary-soft); }
+    .payroll-net-highlight {
+      background: #eef5fc;
+      border-color: var(--theme-primary-border);
+      color: var(--theme-primary);
+      font-weight: 800;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 38px;
+      padding: 0 13px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--theme-primary); color: #ffffff; }
+    .btn-outline { background: #ffffff; border-color: var(--border-color); color: var(--text-main); }
+    .btn-soft-init { background: var(--theme-primary-soft); border-color: var(--theme-primary-border); color: var(--theme-primary); }
+    .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
+    .v3-pill-btn-sm { border-radius: 999px; }
+    .action-pill {
+      display: flex;
+      width: fit-content;
+      min-width: min(64%, 220px);
+      max-width: 100%;
+      margin: 6px auto 0;
+      padding: 0 16px;
+      border-radius: 999px;
+    }
+
+    .seg-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border-color); gap: 2px; }
+    .seg-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 2px;
+      cursor: pointer;
+      position: relative;
+      opacity: 0.72;
+    }
+    .seg-tab-btn.is-active { color: var(--theme-primary); opacity: 1; }
+    .seg-tab-btn.is-active::after {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--theme-primary);
+    }
+
+    .payroll-section-box {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fafcff;
+    }
+    .payroll-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--theme-primary);
+      margin-bottom: 8px;
+    }
+    .alert-box {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--theme-primary-soft);
+      border: 1px solid var(--theme-primary-border);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .alert-box.is-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    /* 개선안 전용: 흐름 스텝 바 / 접이식 */
+    .flow-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+    .flow-step { padding: 2px 6px; border-radius: 6px; }
+    .flow-step.is-now { background: var(--theme-primary); color: #ffffff; }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--theme-primary);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      margin-right: 5px;
+    }
+    .ded-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .ded-summary-row { display: flex; justify-content: space-between; gap: 6px; }
+    .adv-details {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .adv-details > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--theme-primary);
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .adv-details > summary::-webkit-details-marker { display: none; }
+    .adv-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--theme-primary-soft);
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--theme-primary);
+      flex-shrink: 0;
+      transition: transform 0.18s ease, background 0.15s ease;
+    }
+    .adv-details[open] > summary .adv-chevron {
+      transform: rotate(180deg);
+      background: var(--theme-primary-tint);
+    }
+    .adv-details-body { padding: 10px; border-top: 1px solid var(--border-color); }
+
+    .cra-emp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #ffffff;
+      margin-bottom: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .cra-emp-row:hover { background: #f0f7ff; }
+    .cra-confirmed-box {
+      min-height: 38px;
+      border: 1px dashed var(--theme-primary-border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: #f8fbff;
+      font-size: 12px;
+    }
+    .cra-confirmed-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+    }
+    .cra-del-btn {
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger-color);
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+    .compact-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .compact-table th, .compact-table td { padding: 7px 6px; border-bottom: 1px solid #eef2f6; text-align: left; }
+    .compact-table th { color: var(--text-muted); font-weight: 700; background: #f8fafc; }
+    .compact-table .num { text-align: right; }
+    .compact-table tr.is-click { cursor: pointer; }
+    .compact-table tr.is-click:hover { background: #f5f9ff; }
+
+    .main-cta-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .main-cta-row .btn-primary { flex: 1 1 auto; border-radius: 999px; }
+    .main-cta-row .btn-outline { border-radius: 999px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 150;
+    }
+    .toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .app-confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app-confirm-card { width: 100%; max-width: 360px; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-lg); }
+    .app-confirm-header { background: var(--theme-primary); color: #fff; padding: 11px 14px; font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .app-confirm-body { padding: 14px; font-size: 13px; white-space: pre-line; line-height: 1.5; }
+    .app-confirm-actions { display: flex; justify-content: center; gap: 10px; padding: 0 14px 14px; }
+    .app-confirm-actions .btn { min-width: 92px; border-radius: 999px; }
+    .app-modal-close-x { width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(255,255,255,0.22); color: #fff; font-size: 17px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="preview-toolbar">
+    <div class="preview-toolbar-left">
+      <span class="preview-badge">PAYROLL PREVIEW</span>
+      <span class="preview-title">세금.Payroll 개선안 비교 (현재 v4.1.0 vs 초보자 친화 개선안)</span>
+    </div>
+    <div class="preview-controls">
+      <div class="pv-btn-group" id="modeSwitch">
+        <button type="button" class="pv-btn" data-mode="OLD">현재 (v4.1.0)</button>
+        <button type="button" class="pv-btn is-new is-active" data-mode="NEW">개선안 (Preview)</button>
+        <button type="button" class="pv-btn" data-mode="SPLIT">나란히 비교</button>
+      </div>
+      <div class="pv-btn-group" id="vpSwitch">
+        <button type="button" class="pv-btn is-active" data-vp="mobile">모바일 폭</button>
+        <button type="button" class="pv-btn" data-vp="pc">PC 폭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="diff-banner">
+    <div class="diff-banner-inner">
+      <strong>세금.Payroll 핵심 개선 포인트 (기존 기능·계산 100% 유지 · 초보자 혼선 지점 제거)</strong>
+      <ul class="diff-banner-list">
+        <li><strong>전체 흐름 안내 바 추가:</strong> <code>① 직원 등록(1회) → ② 매월 급여지출 → ③ CRA 세금납부 → ④ 연말 T4</code> 순서를 상단에 표시해 처음 쓰는 사람도 방향 파악</li>
+        <li><strong>급여지출 단순화:</strong> 숫자 코드(<code>1/2</code>) 암기 → <strong>지급방법 드롭다운</strong>으로 통일 · 매달 건드리지 않는 <em>세금·공제 조정</em>은 접이식 카드로 정리해 화면 복잡도 절반 축소</li>
+        <li><strong>CRA 납부 2단계 명확화:</strong> 헷갈리던 2개 확정 버튼 → <strong>[1단계] 납부할 월 담기 (<code>+ 12월 담기</code>) → [2단계] 실제 납부일·지급방법 입력 후 <code>CRA 납부 최종 저장</code></strong>으로 분리</li>
+        <li><strong>직원관리 · T4 사전 예방:</strong> 직원 급여 설정 바로 위에 <strong>CRA PDOC 계산기 안내</strong> 배치 · T4 리스트에 <strong>이메일/SIN 누락 배지</strong> 사전 표시 + T4 vs T4 Summary 1줄 구분</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="previewStage" class="preview-stage vp-mobile"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    var EMPS = [
+      { id: 'E01', name: '김은혜', en: 'Eunhye Kim', role: '담임목사', clergy: true, province: 'BC', address: '1234 Oak St, Burnaby, BC V5H 2K1', payBasis: '연봉제', payCycle: '월급', gross: 4500, housing: 1000, fed: 510, prov: 215, empCpp: 285, erCpp: 285, empEi: 0, erEi: 0, other: 0, sin: '123-456-789', email: 'pastor@church.org', active: true, note: '성직자 주거수당 포함' },
+      { id: 'E02', name: '박사랑', en: 'Sarang Park', role: '간사', clergy: false, province: 'BC', address: '5678 Pine Ave, Coquitlam, BC V3B 4R2', payBasis: '월급제', payCycle: '월급', gross: 2400, housing: 0, fed: 180, prov: 85, empCpp: 125, erCpp: 125, empEi: 39.84, erEi: 55.78, other: 0, sin: '', email: '', active: true, note: 'SIN·이메일 보완 필요' }
+    ];
+
+    var state = {
+      viewMode: 'NEW',
+      viewport: 'mobile',
+      oldTab: 'RUN',
+      newTab: 'RUN',
+      oldEmpId: 'E01',
+      newEmpId: 'E01',
+      oldMethod: '2',
+      newMethod: '송금출금',
+      newChequeNo: '',
+      craMonth: '2026-12',
+      oldConfirmed: [],
+      newConfirmed: [{ ym: '2026-12', amt: 1905.62 }],
+      newCraMethod: '송금출금',
+      empEditorMode: null, // null | 'NEW' | employeeId
+      oldEmpEditorMode: null,
+      runAdjMap: {},       // { [empId]: { fed?, prov?, empCpp?, erCpp?, empEi?, erEi?, other? } }
+      runAdjField: 'fed',
+      runAdjOpen: false
+    };
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmt(v) {
+      var n = Math.round((Number(v) || 0) * 100) / 100;
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    var _tt = null;
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-show');
+      clearTimeout(_tt);
+      _tt = setTimeout(function () { el.classList.remove('is-show'); }, 2300);
+    }
+    function showConfirm(msg, title) {
+      return new Promise(function (resolve) {
+        var ov = document.createElement('div');
+        ov.className = 'app-confirm-overlay';
+        ov.innerHTML =
+          '<div class="app-confirm-card">' +
+            '<div class="app-confirm-header"><span>' + esc(title || 'Oikonomia교회재정') + '</span><button type="button" class="app-modal-close-x" id="cX">×</button></div>' +
+            '<div class="app-confirm-body">' + esc(msg) + '</div>' +
+            '<div class="app-confirm-actions"><button type="button" class="btn btn-outline btn-sm" id="cNo">취소</button><button type="button" class="btn btn-primary btn-sm" id="cOk">확인</button></div>' +
+          '</div>';
+        document.body.appendChild(ov);
+        function done(v) { ov.remove(); resolve(v); }
+        ov.querySelector('#cX').onclick = function () { done(false); };
+        ov.querySelector('#cNo').onclick = function () { done(false); };
+        ov.querySelector('#cOk').onclick = function () { done(true); };
+        ov.onclick = function (e) { if (e.target === ov) done(false); };
+      });
+    }
+
+    function empSummary(emp) {
+      var totalGross = emp.gross + emp.housing;
+      var totalDed = emp.fed + emp.prov + emp.empCpp + emp.empEi + emp.other;
+      var net = totalGross - totalDed;
+      var erTax = emp.erCpp + emp.erEi;
+      return { totalGross: totalGross, totalDed: totalDed, net: net, erTax: erTax, craTotal: totalDed + erTax };
+    }
+
+    function renderShell(kind, innerHtml) {
+      var isOld = kind === 'OLD';
+      return (
+        '<div class="device-column">' +
+          '<div class="device-label ' + (isOld ? 'is-old' : 'is-new') + '">' +
+            '<span>' + (isOld ? '현재 버전 (v4.1.0)' : '개선안 (Payroll Preview)') + '</span>' +
+            '<span style="font-size:11px; font-weight:600; opacity:0.85;">' + (isOld ? '코드입력(1/2) · 조정창 상시노출 · 확정버튼 2개' : '흐름안내 · 드롭다운 · 단계별 단순화') + '</span>' +
+          '</div>' +
+          '<div class="device-frame">' +
+            '<div class="mock-header"><div class="mock-header-left">☰ 2026 Oikonomia교회재정</div><span class="mock-year-pill">2026년 ▾</span></div>' +
+            '<div class="mock-title-bar"><span>🔄</span><span>세금.Payroll</span><span style="font-size:11.5px; color:var(--text-muted);">A- A+ 🔍?</span></div>' +
+            '<div class="mock-body">' + innerHtml + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* ========================================================================
+     * A. 현재 세금.Payroll (v4.1.0)
+     * ======================================================================== */
+    function buildOldPayrollHtml() {
+      var tabs = [{k:'RUN',t:'급여지출'},{k:'CRA',t:'CRA 납부'},{k:'EMP',t:'직원관리'},{k:'T4',t:'T4 발급'}];
+      var top =
+        '<div class="card" style="padding-bottom:10px;">' +
+          '<div class="seg-tabs">' +
+            tabs.map(function (tb) {
+              return '<button type="button" class="seg-tab-btn ' + (state.oldTab === tb.k ? 'is-active' : '') + '" data-old-tab="' + tb.k + '">' + tb.t + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:7px;">' +
+            '<span style="font-size:11px; color:var(--text-muted);">← 좌우 스와이프 · 상단 탭 동기화 →</span>' +
+            '<a class="btn btn-outline btn-sm v3-pill-btn-sm" href="https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html" target="_blank">CRA PDOC 계산기 ↗</a>' +
+          '</div>' +
+        '</div>';
+
+      var body = '';
+      if (state.oldTab === 'RUN') {
+        var emp = EMPS.find(function (e) { return e.id === state.oldEmpId; }) || EMPS[0];
+        var s = empSummary(emp);
+        body =
+          '<div class="card">' +
+            '<div class="payroll-section-box">' +
+              '<div class="payroll-section-title">① 급여지출 항목</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row"><label class="form-label">직원 선택 ◉</label><select class="form-control" data-old-emp>' +
+                  EMPS.map(function (e) { return '<option value="' + e.id + '"' + (e.id === emp.id ? ' selected' : '') + '>' + e.name + ' (' + e.role + ')</option>'; }).join('') +
+                '</select></div>' +
+                '<div class="form-row"><label class="form-label">급여기간</label><input type="text" class="form-control" value="2026-12"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row"><label class="form-label">지급일</label><input type="date" class="form-control" value="2026-12-25"></div>' +
+                '<div class="form-row"><label class="form-label">지급방법</label><input type="text" class="form-control" value="' + esc(state.oldMethod) + '" placeholder="1=자동, 2=송금, 수표번호"></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row"><label class="form-label">급여지출항목 ◉</label><select class="form-control"><option>사례비(담임목사)</option><option>직원급여</option></select></div>' +
+                '<div class="form-row"><label class="form-label">세금지출항목</label><select class="form-control"><option>CRA 세금납부</option></select></div>' +
+              '</div>' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row"><label class="form-label">총급여 (수당포함)</label><input type="number" class="form-control" value="' + s.totalGross + '"></div>' +
+                '<div class="form-row"><label class="form-label">실지급 Net 급여</label><input type="text" class="form-control payroll-net-highlight" readonly value="$' + fmt(s.net) + '"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="payroll-section-box">' +
+              '<div class="payroll-section-title">② 세금·공제 (직원관리에서 설정된 금액 : $' + fmt(s.totalDed) + ')</div>' +
+              '<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">조정필요</div>' +
+              '<div class="grid-2-always" style="margin-bottom:6px;">' +
+                '<select class="form-control"><option>연방소득세 (Federal)</option><option>주 소득세</option><option>직원 CPP</option></select>' +
+                '<input type="number" class="form-control" placeholder="조절금액 (0.00)">' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;"><input type="text" class="form-control" placeholder="비고 메모 입력 (선택)"><button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-demo-toast="조정 완료">조정완료</button></div>' +
+            '</div>' +
+            '<div class="alert-box" style="margin-bottom:8px;"><strong>총급여액:</strong> $' + fmt(s.totalGross) + ' · <strong>총공제액:</strong> -$' + fmt(s.totalDed) + ' → <strong>실지급 Net: $' + fmt(s.net) + '</strong></div>' +
+            '<div class="main-cta-row">' +
+              '<button type="button" class="btn btn-primary" data-demo-confirm="' + emp.name + ' (2026-12) 급여를 확정하시겠습니까?">급여지출 확정·저장</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-demo-toast="지난 기록 12건 표시">지난기록보기</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.oldTab === 'CRA') {
+        var craSum = EMPS.reduce(function (acc, e) { return acc + empSummary(e).craTotal; }, 0);
+        body =
+          '<div class="card">' +
+            '<h3 class="card-title" style="margin-bottom:8px;">월별 CRA납부 금액 산정</h3>' +
+            '<div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">' +
+              '<input type="month" class="form-control" style="width:140px;" value="' + state.craMonth + '">' +
+              '<span style="font-size:12px; font-weight:700;">직원별 CRA 납부 내역</span>' +
+              '<span class="badge badge-warning" style="margin-left:auto;">미납</span>' +
+            '</div>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              return '<div class="cra-emp-row" data-demo-toast="' + e.name + ' CRA 상세 내역 팝업"><strong>' + e.name + '</strong><span>본인 $' + fmt(s.totalDed) + ' · 교회 $' + fmt(s.erTax) + '</span></div>';
+            }).join('') +
+            '<div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:8px; margin:8px 0;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                '<span style="font-size:11.5px; color:var(--text-muted);">조정액 <input type="text" style="width:66px; padding:3px 5px; border:1px solid var(--border-color); border-radius:5px;" placeholder="0.00"></span>' +
+                '<span style="font-size:12px; color:var(--text-muted);">총 납부액 $' + fmt(craSum) + '</span>' +
+              '</div>' +
+              '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" data-old-add-cra>(12월) 확정</button>' +
+                '<strong style="color:var(--theme-primary);">최종납부액 $' + fmt(craSum) + '</strong>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" style="margin-bottom:10px;" data-demo-toast="별도 조정납부 팝업 열기">CRA 별도 금액 납부</button>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">납부 대상 월</label><div class="cra-confirmed-box">' +
+                (state.oldConfirmed.length === 0 ? '<span style="color:var(--text-muted);">위에 월 확정버튼으로 지정</span>' : state.oldConfirmed.map(function (c) { return '<div class="cra-confirmed-row"><span>12월</span><strong>$' + fmt(c.amt) + '</strong></div>'; }).join('')) +
+              '</div></div>' +
+              '<div class="form-row"><label class="form-label">실제 납부일</label><input type="date" class="form-control" value="2026-12-28"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">지급방법</label><input type="text" class="form-control" value="2" placeholder="1=자동, 2=송금, 수표번호"></div>' +
+              '<div class="form-row"><label class="form-label">연동 지출항목</label><select class="form-control"><option>CRA 세금납부</option></select></div>' +
+            '</div>' +
+            '<div class="main-cta-row">' +
+              '<button type="button" class="btn btn-primary" data-old-save-cra>CRA 납부확정·저장</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-demo-toast="지난 CRA 납부기록 표시">지난기록보기</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.oldTab === 'EMP') {
+        body =
+          '<div class="card">' +
+            '<div class="card-header" style="margin-bottom:8px;"><span class="card-subtitle">리스트 클릭 시 직원 정보 수정</span><button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" data-demo-toast="22개 필드 직원 등록 폼 열림">+ 직원 등록</button></div>' +
+            '<table class="compact-table"><thead><tr><th>ID</th><th>이름</th><th>직책</th><th class="num">총급여</th><th class="num">실수령</th></tr></thead><tbody>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              return '<tr class="is-click" data-demo-toast="' + e.name + ' 수정창 열기"><td>' + e.id + '</td><td><strong>' + e.name + '</strong></td><td>' + e.role + '</td><td class="num">$' + fmt(s.totalGross) + '</td><td class="num"><strong>$' + fmt(s.net) + '</strong></td></tr>';
+            }).join('') +
+            '</tbody></table>' +
+          '</div>';
+      } else {
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><h3 class="card-title">T4 발급대상자 (2026년)</h3><span class="card-subtitle">~ 2026-12-29 기준</span></div>' +
+            '<table class="compact-table"><thead><tr><th>직원 이름</th><th class="num">총급여합계</th><th class="num">Net합계</th><th>발급</th></tr></thead><tbody>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              return '<tr class="is-click" data-demo-toast="' + e.name + ' T4 미리보기"><td><strong>' + e.name + '</strong></td><td class="num">$' + fmt(s.totalGross * 12) + '</td><td class="num">$' + fmt(s.net * 12) + '</td><td><input type="checkbox" checked></td></tr>';
+            }).join('') +
+            '</tbody></table>' +
+            '<button type="button" class="btn btn-primary action-pill" style="margin-top:10px;" data-demo-confirm="2026년 T4 2건을 발급하시겠습니까?">2026년 T4발급 시행</button>' +
+          '</div>' +
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><h3 class="card-title">T4 Summary 작성하기</h3><span class="badge">총 2명</span></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-toast="T4 Summary 미리보기">2026년 T4 Summary 보기</button>' +
+          '</div>';
+      }
+
+      return top + body;
+    }
+
+    /* ========================================================================
+     * B. 개선안 세금.Payroll (초보자 친화 Preview)
+     * ======================================================================== */
+    function buildNewPayrollHtml() {
+      var tabs = [
+        { k: 'RUN', t: '급여지출', step: 2 },
+        { k: 'CRA', t: 'CRA 납부', step: 3 },
+        { k: 'EMP', t: '직원관리', step: 1 },
+        { k: 'T4', t: 'T4 발급', step: 4 }
+      ];
+      var curStep = (tabs.find(function (x) { return x.k === state.newTab; }) || { step: 2 }).step;
+
+      var top =
+        '<div class="card" style="padding-bottom:10px;">' +
+          '<div class="flow-bar">' +
+            '<span class="flow-step ' + (curStep === 1 ? 'is-now' : '') + '">① 직원등록</span><span>→</span>' +
+            '<span class="flow-step ' + (curStep === 2 ? 'is-now' : '') + '">② 월급지출</span><span>→</span>' +
+            '<span class="flow-step ' + (curStep === 3 ? 'is-now' : '') + '">③ CRA납부</span><span>→</span>' +
+            '<span class="flow-step ' + (curStep === 4 ? 'is-now' : '') + '">④ 연말T4</span>' +
+          '</div>' +
+          '<div class="seg-tabs">' +
+            tabs.map(function (tb) {
+              return '<button type="button" class="seg-tab-btn ' + (state.newTab === tb.k ? 'is-active' : '') + '" data-new-tab="' + tb.k + '">' + tb.t + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+
+      var body = '';
+      if (state.newTab === 'RUN') {
+        var emp = EMPS.find(function (e) { return e.id === state.newEmpId; }) || EMPS[0];
+        var adjObj = state.runAdjMap[emp.id] || {};
+        var effEmp = Object.assign({}, emp, adjObj);
+        var s = empSummary(effEmp);
+        var adjKeys = Object.keys(adjObj);
+        var hasAdj = adjKeys.length > 0;
+        var isCheque = state.newMethod === '수표지급';
+        var FIELD_LABELS = { fed: '연방소득세', prov: '주 소득세', empCpp: '직원 CPP', erCpp: '교회 부담 CPP', empEi: '직원 EI', erEi: '교회 부담 EI', other: '기타 공제' };
+        var adjBadgesHtml = hasAdj
+          ? '<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">' +
+              adjKeys.map(function (k) {
+                return '<span class="badge badge-warning">' + FIELD_LABELS[k] + ': $' + fmt(effEmp[k]) + ' (조정됨)</span>';
+              }).join('') +
+              '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" style="height:22px; font-size:11px; padding:0 8px;" data-new-adj-reset>조정 초기화</button>' +
+            '</div>'
+          : '';
+
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">급여 대상 및 지급 정보</h3><p class="card-subtitle">직원을 고르면 [직원관리]에 저장된 급여·세금이 자동으로 채워집니다.</p></div></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">직원 선택 *</label><select class="form-control" data-new-emp>' +
+                EMPS.map(function (e) { return '<option value="' + e.id + '"' + (e.id === emp.id ? ' selected' : '') + '>' + e.name + ' (' + e.role + ')</option>'; }).join('') +
+              '</select></div>' +
+              '<div class="form-row"><label class="form-label">급여 해당 월 *</label><input type="month" class="form-control" value="2026-12"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">실제 지급일 *</label><input type="date" class="form-control" value="2026-12-25"></div>' +
+              '<div class="form-row"><label class="form-label">급여 지출항목 *</label><select class="form-control"><option>사례비(담임목사)</option><option>직원급여</option></select></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">지급방법</label><select class="form-control" data-new-method>' +
+                ['송금출금', '자동출금', '수표지급', '기타출금'].map(function (m) {
+                  return '<option' + (state.newMethod === m ? ' selected' : '') + '>' + m + '</option>';
+                }).join('') +
+              '</select></div>' +
+              (isCheque
+                ? '<div class="form-row"><label class="form-label">수표번호 *</label><input type="text" class="form-control" placeholder="예: 2026125" value="' + esc(state.newChequeNo) + '"></div>'
+                : '<div class="form-row"><label class="form-label">총급여 (수당 포함)</label><input type="number" class="form-control" value="' + s.totalGross + '"></div>') +
+            '</div>' +
+            '<div class="alert-box" style="margin-top:4px; background:#f0f7ff;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                '<span style="font-weight:700;">직원에게 실제 송금할 금액 (Net)' + (hasAdj ? ' <span class="badge badge-warning">조정 반영됨</span>' : '') + '</span>' +
+                '<strong style="font-size:16px; color:var(--theme-primary);">$' + fmt(s.net) + '</strong>' +
+              '</div>' +
+              '<div class="card-subtitle" style="margin-top:3px;">총급여 $' + fmt(s.totalGross) + ' − 공제 합계 $' + fmt(s.totalDed) + ' (교회 부담 CPP/EI $' + fmt(s.erTax) + '는 CRA 납부 때 함께 냅니다)</div>' +
+              adjBadgesHtml +
+            '</div>' +
+
+            '<details class="adv-details"' + (state.runAdjOpen ? ' open' : '') + ' id="newRunAdjDetails">' +
+              '<summary><span>세금·공제 내역 보기 / 이번 달만 조정하기' + (hasAdj ? ' (' + adjKeys.length + '건 조정됨)' : '') + '</span><span class="adv-chevron">▾</span></summary>' +
+              '<div class="adv-details-body">' +
+                '<div class="ded-summary-grid" style="margin-bottom:8px;">' +
+                  '<div class="ded-summary-row"><span>연방소득세</span><strong>$' + fmt(effEmp.fed) + '</strong></div>' +
+                  '<div class="ded-summary-row"><span>주 소득세</span><strong>$' + fmt(effEmp.prov) + '</strong></div>' +
+                  '<div class="ded-summary-row"><span>직원 CPP</span><strong>$' + fmt(effEmp.empCpp) + '</strong></div>' +
+                  '<div class="ded-summary-row"><span>직원 EI</span><strong>$' + fmt(effEmp.empEi) + '</strong></div>' +
+                  '<div class="ded-summary-row"><span>교회 CPP</span><strong>$' + fmt(effEmp.erCpp) + '</strong></div>' +
+                  '<div class="ded-summary-row"><span>교회 EI</span><strong>$' + fmt(effEmp.erEi) + '</strong></div>' +
+                '</div>' +
+                '<div class="grid-2-always" style="margin-bottom:6px;">' +
+                  '<select class="form-control" id="newRunAdjField">' +
+                    Object.keys(FIELD_LABELS).map(function (k) {
+                      return '<option value="' + k + '"' + (state.runAdjField === k ? ' selected' : '') + '>' + FIELD_LABELS[k] + '</option>';
+                    }).join('') +
+                  '</select>' +
+                  '<input type="number" step="0.01" min="0" class="form-control" id="newRunAdjAmt" placeholder="변경 금액 ($)" value="' + effEmp[state.runAdjField] + '">' +
+                '</div>' +
+                '<div style="display:flex; gap:6px;"><input type="text" class="form-control" id="newRunAdjMemo" placeholder="조정 사유 메모"><button type="button" class="btn btn-soft-init btn-sm v3-pill-btn-sm" data-new-adj-apply>조정 적용</button></div>' +
+              '</div>' +
+            '</details>' +
+
+            '<div style="margin-top:10px; font-size:12px; display:flex; flex-direction:column; gap:5px;">' +
+              '<label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" checked> 지출기록원장에 실지급 Net 금액($' + fmt(s.net) + ') 자동 등록</label>' +
+              '<label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" checked> Pay Stub(급여명세서) PDF 생성 및 직원 이메일 자동 발송</label>' +
+            '</div>' +
+
+            '<div class="main-cta-row">' +
+              '<button type="button" class="btn btn-primary" data-demo-confirm="' + emp.name + ' (2026-12) 급여를 확정하시겠습니까?\n실지급 Net: $' + fmt(s.net) + '">급여지출 확정·저장</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-demo-toast="지난 급여 지급 내역 12건 표시">지난기록</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.newTab === 'CRA') {
+        var craSum = EMPS.reduce(function (acc, e) { return acc + empSummary(e).craTotal; }, 0);
+        var confirmedTotal = state.newConfirmed.reduce(function (a, b) { return a + b.amt; }, 0);
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title"><span class="step-badge">STEP 1</span>납부할 월 확인 후 담기</h3><p class="card-subtitle">확정된 급여에서 CRA에 낼 세금(직원 공제분 + 교회 부담분)을 자동 합산합니다.</p></div></div>' +
+            '<div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">' +
+              '<input type="month" class="form-control" style="width:140px;" value="' + state.craMonth + '">' +
+              '<span class="badge badge-warning">미납</span>' +
+              '<span style="font-size:11px; color:var(--text-muted); margin-left:auto;">직원 클릭 시 상세</span>' +
+            '</div>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              return '<div class="cra-emp-row" data-demo-toast="' + e.name + ' CRA 세금 상세 팝업"><strong>' + e.name + '</strong><span>직원 $' + fmt(s.totalDed) + ' + 교회 $' + fmt(s.erTax) + '</span></div>';
+            }).join('') +
+            '<div style="display:flex; justify-content:space-between; align-items:center; background:#f0f7ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 10px; margin-top:8px;">' +
+              '<div><div style="font-size:11px; color:var(--text-muted);">12월 CRA 납부 예정액</div><strong style="font-size:15px; color:var(--theme-primary);">$' + fmt(craSum) + '</strong></div>' +
+              '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" data-new-add-cra>+ 12월 납부목록에 담기</button>' +
+            '</div>' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:7px;">' +
+              '<span style="font-size:11px; color:var(--text-muted);">분기 납부 시 여러 달을 차례로 담을 수 있습니다.</span>' +
+              '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-demo-toast="정기 세금 외 별도 금액 입력 팝업">+ 별도금액 추가</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title"><span class="step-badge">STEP 2</span>결제 정보 입력 및 최종 저장</h3><p class="card-subtitle">실제로 CRA에 송금한 날짜와 지출항목을 확인하고 저장하세요.</p></div></div>' +
+            '<div class="form-row">' +
+              '<label class="form-label">담긴 납부 대상 (' + state.newConfirmed.length + '건 · 합계 $' + fmt(confirmedTotal) + ')</label>' +
+              '<div class="cra-confirmed-box">' +
+                (state.newConfirmed.length === 0
+                  ? '<span style="color:var(--text-muted);">위 [STEP 1]에서 납부할 월을 먼저 담아 주세요.</span>'
+                  : state.newConfirmed.map(function (c, i) {
+                      return '<div class="cra-confirmed-row"><span><strong>' + c.ym.slice(5) + '월</strong> 정기세금</span><span><strong>$' + fmt(c.amt) + '</strong><button type="button" class="cra-del-btn" data-new-del-cra="' + i + '">×</button></span></div>';
+                    }).join('')) +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">실제 납부일 *</label><input type="date" class="form-control" value="2026-12-28"></div>' +
+              '<div class="form-row"><label class="form-label">지급방법</label><select class="form-control" data-new-cra-method>' +
+                ['송금출금', '자동출금', '수표지급'].map(function (m) { return '<option' + (state.newCraMethod === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') +
+              '</select></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">지출항목 *</label><select class="form-control"><option>CRA 세금납부</option></select></div>' +
+              '<div class="form-row"><label class="form-label">CRA 참조번호 (선택)</label><input type="text" class="form-control" placeholder="영수증 Ref#"></div>' +
+            '</div>' +
+            '<div class="main-cta-row">' +
+              '<button type="button" class="btn btn-primary" data-new-save-cra>CRA 납부 최종 저장 ($' + fmt(confirmedTotal) + ')</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-demo-toast="지난 CRA 납부 기록 11건 표시">지난기록</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.newTab === 'EMP') {
+        var editingEmp = (state.empEditorMode && state.empEditorMode !== 'NEW')
+          ? EMPS.find(function (x) { return x.id === state.empEditorMode; })
+          : null;
+        var isNewEmp = state.empEditorMode === 'NEW';
+        var showForm = Boolean(isNewEmp || editingEmp);
+        var eForm = editingEmp || {
+          id: '', name: '', en: '', role: '담임목사', clergy: true, province: 'BC',
+          sin: '', address: '', email: '', active: true, payBasis: '연봉제', payCycle: '월급',
+          gross: 0, housing: 0, fed: 0, prov: 0, empCpp: 0, erCpp: 0, empEi: 0, erEi: 0, other: 0, note: ''
+        };
+        var eNet = empSummary(eForm).net;
+
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">등록된 직원 (' + EMPS.length + '명)</h3><p class="card-subtitle">최초 1회만 급여·세금을 등록해 두면 매월 자동으로 불러옵니다. (행 클릭 시 해당 직원 상세·수정)</p></div>' +
+            '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" data-new-emp-open="NEW">+ 새 직원 등록</button></div>' +
+            '<table class="compact-table"><thead><tr><th>이름</th><th>직책</th><th class="num">총급여</th><th class="num">실수령(Net)</th><th>상태</th></tr></thead><tbody>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              var warn = (!e.email || !e.sin) ? '<span class="badge badge-warning">정보보완</span>' : '<span class="badge badge-success">정상</span>';
+              var isSel = state.empEditorMode === e.id;
+              return '<tr class="is-click" style="' + (isSel ? 'background:#eaf2fb;' : '') + '" data-new-emp-open="' + e.id + '"><td><strong>' + e.name + '</strong></td><td>' + e.role + '</td><td class="num">$' + fmt(s.totalGross) + '</td><td class="num"><strong>$' + fmt(s.net) + '</strong></td><td>' + warn + '</td></tr>';
+            }).join('') +
+            '</tbody></table>' +
+          '</div>' +
+          (showForm ? (
+            '<div class="card v3-top-accent-card">' +
+              '<div class="card-header" style="margin-bottom:8px;">' +
+                '<div>' +
+                  '<h3 class="card-title">' + (isNewEmp ? '✨ 새 직원 등록' : ('👤 ' + esc(eForm.name) + ' (' + esc(eForm.id) + ') 등록 정보 수정')) + '</h3>' +
+                  '<p class="card-subtitle">' + (isNewEmp ? '새 직원의 개인정보와 월 급여·세금 기준액을 입력합니다.' : '현재 등록된 개인정보 및 급여·세금 설정을 확인하고 수정할 수 있습니다.') + '</p>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-new-emp-close>닫기</button>' +
+              '</div>' +
+
+              /* ① 개인정보 입력란 */
+              '<div class="payroll-section-box">' +
+                '<div class="payroll-section-title">① 개인 정보 (Pay Stub · T4 연동)</div>' +
+                (isNewEmp ? '<div class="form-row"><label class="form-label">헌금자명단에서 불러오기 (선택 시 이름·영문명·주소·이메일 자동입력)</label><input type="text" class="form-control" placeholder="헌금자 이름 검색"></div>' : '') +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">직원 이름 *</label><input type="text" class="form-control" value="' + esc(eForm.name) + '" placeholder="한글 이름"></div>' +
+                  '<div class="form-row"><label class="form-label">영문 성명 (T4용) *</label><input type="text" class="form-control" value="' + esc(eForm.en) + '" placeholder="예: Hong Gil Dong"></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">직책 구분</label><select class="form-control">' +
+                    ['담임목사', '부교역자', '전도사', '간사', '교회직원', '기타'].map(function (r) {
+                      return '<option' + (eForm.role === r ? ' selected' : '') + '>' + r + '</option>';
+                    }).join('') +
+                  '</select></div>' +
+                  '<div class="form-row"><label class="form-label">성직자 여부</label><select class="form-control">' +
+                    '<option' + (eForm.clergy ? ' selected' : '') + '>예 (Y)</option>' +
+                    '<option' + (!eForm.clergy ? ' selected' : '') + '>아니오 (N)</option>' +
+                  '</select></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">근무 주 (Province)</label><input type="text" class="form-control" value="' + esc(eForm.province) + '" placeholder="BC"></div>' +
+                  '<div class="form-row"><label class="form-label">SIN (9자리) *</label><input type="text" class="form-control" value="' + esc(eForm.sin) + '" placeholder="000-000-000"></div>' +
+                '</div>' +
+                '<div class="form-row"><label class="form-label">영문 주소 (T4용) *</label><input type="text" class="form-control" value="' + esc(eForm.address) + '" placeholder="영문 주소 입력"></div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">이메일 (Pay Stub·T4 발송) *</label><input type="email" class="form-control" value="' + esc(eForm.email) + '" placeholder="name@church.org"></div>' +
+                  '<div class="form-row"><label class="form-label">고용 상태</label><select class="form-control"><option' + (eForm.active ? ' selected' : '') + '>활성</option><option' + (!eForm.active ? ' selected' : '') + '>비활성</option></select></div>' +
+                '</div>' +
+              '</div>' +
+
+              /* ② 급여·세금 관련 정보 입력란 */
+              '<div class="payroll-section-box">' +
+                '<div class="payroll-section-title">② 급여 및 CRA 세금 설정 (매월 자동 불러오기)</div>' +
+                '<div class="alert-box" style="margin-bottom:9px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+                  '<span>💡 <strong>세금·CPP·EI 금액이 헷갈리시나요?</strong><br>CRA 공식 계산기에서 계산한 값을 아래에 그대로 옮겨 적으세요.</span>' +
+                  '<a class="btn btn-primary btn-sm v3-pill-btn-sm" href="https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html" target="_blank">CRA PDOC 계산기 ↗</a>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">급여 방식</label><select class="form-control">' +
+                    ['연봉제', '월급제', '시급제', '일급제', '계약제'].map(function (b) { return '<option' + (eForm.payBasis === b ? ' selected' : '') + '>' + b + '</option>'; }).join('') +
+                  '</select></div>' +
+                  '<div class="form-row"><label class="form-label">지급 주기</label><select class="form-control">' +
+                    ['월급', '격주', '주급'].map(function (c) { return '<option' + (eForm.payCycle === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+                  '</select></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">기본 총급여 ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="gross" value="' + eForm.gross + '"></div>' +
+                  '<div class="form-row"><label class="form-label">성직자 주거수당 ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="housing" value="' + eForm.housing + '"></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">연방 소득세 (Federal) ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="fed" value="' + eForm.fed + '"></div>' +
+                  '<div class="form-row"><label class="form-label">주 소득세 (Provincial) ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="prov" value="' + eForm.prov + '"></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">직원 CPP ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="empCpp" value="' + eForm.empCpp + '"></div>' +
+                  '<div class="form-row"><label class="form-label">교회 부담 CPP ($)</label><input type="number" step="0.01" class="form-control" value="' + eForm.erCpp + '"></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">직원 EI ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="empEi" value="' + eForm.empEi + '"></div>' +
+                  '<div class="form-row"><label class="form-label">교회 부담 EI ($)</label><input type="number" step="0.01" class="form-control" value="' + eForm.erEi + '"></div>' +
+                '</div>' +
+                '<div class="grid-2-always">' +
+                  '<div class="form-row"><label class="form-label">기타 공제 ($)</label><input type="number" step="0.01" class="form-control" data-emp-calc="other" value="' + eForm.other + '"></div>' +
+                  '<div class="form-row"><label class="form-label">예상 실수령액 (Net)</label><input type="text" id="empLiveNetPreview" class="form-control payroll-net-highlight" readonly value="$' + fmt(eNet) + '"></div>' +
+                '</div>' +
+                '<div class="form-row" style="margin-bottom:0;"><label class="form-label">비고 (선택)</label><input type="text" class="form-control" value="' + esc(eForm.note) + '" placeholder="참고 메모"></div>' +
+              '</div>' +
+
+              '<div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px;">' +
+                '<button type="button" class="btn btn-primary v3-pill-btn-sm" style="min-width:160px;" data-demo-confirm="' + (isNewEmp ? '새 직원을 등록하시겠습니까?' : (esc(eForm.name) + ' 직원의 정보를 수정하시겠습니까?')) + '">' + (isNewEmp ? '새 직원 저장하기' : '수정 내용 저장') + '</button>' +
+                (!isNewEmp ? '<button type="button" class="btn btn-outline v3-pill-btn-sm" style="color:var(--danger-color); border-color:rgba(217,48,37,0.35);" data-demo-confirm="' + esc(eForm.name) + ' 직원 정보를 삭제하시겠습니까?">삭제</button>' : '') +
+              '</div>' +
+            '</div>'
+          ) : '');
+      } else {
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">1. 직원별 T4 발급 (2026년)</h3><p class="card-subtitle">직원 본인에게 매년 2월 말까지 발급하는 연간 소득명세서입니다. 행 클릭 시 미리보기.</p></div></div>' +
+            '<table class="compact-table"><thead><tr><th>직원</th><th class="num">연간 총급여</th><th>사전점검</th><th>발급</th></tr></thead><tbody>' +
+            EMPS.map(function (e) {
+              var s = empSummary(e);
+              var chk = (!e.sin || !e.email)
+                ? '<span class="badge badge-danger">' + (!e.sin ? 'SIN 누락' : '이메일 누락') + '</span>'
+                : '<span class="badge badge-success">준비완료</span>';
+              return '<tr class="is-click" data-demo-toast="' + e.name + ' T4 상세 미리보기"><td><strong>' + e.name + '</strong></td><td class="num">$' + fmt(s.totalGross * 12) + '</td><td>' + chk + '</td><td><input type="checkbox" checked></td></tr>';
+            }).join('') +
+            '</tbody></table>' +
+            '<button type="button" class="btn btn-primary action-pill" style="margin-top:10px;" data-demo-confirm="2026년 T4 2건을 발급하고 저장하시겠습니까?">2026년 T4 발급 실행</button>' +
+          '</div>' +
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">2. CRA 제출용 T4 Summary (총괄표)</h3><p class="card-subtitle">모든 직원의 T4 합계표입니다. 아래 미리보기 숫자를 보고 <strong>CRA 온라인으로, 혹은 지정양식에 서면으로 2월 말까지</strong> 신고합니다.</p></div><span class="badge">대상 2명</span></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-toast="2026년 T4 Summary 미리보기 열기">2026년 T4 Summary 보기</button>' +
+          '</div>';
+      }
+
+      return top + body;
+    }
+
+    function renderAll() {
+      var stage = document.getElementById('previewStage');
+      stage.className = 'preview-stage ' + (state.viewMode === 'SPLIT' ? 'is-split' : ('vp-' + state.viewport));
+      if (state.viewMode === 'OLD') stage.innerHTML = renderShell('OLD', buildOldPayrollHtml());
+      else if (state.viewMode === 'NEW') stage.innerHTML = renderShell('NEW', buildNewPayrollHtml());
+      else stage.innerHTML = renderShell('OLD', buildOldPayrollHtml()) + renderShell('NEW', buildNewPayrollHtml());
+
+      stage.querySelectorAll('[data-old-tab]').forEach(function (b) {
+        b.onclick = function () { state.oldTab = b.getAttribute('data-old-tab'); renderAll(); };
+      });
+      stage.querySelectorAll('[data-new-tab]').forEach(function (b) {
+        b.onclick = function () { state.newTab = b.getAttribute('data-new-tab'); renderAll(); };
+      });
+      stage.querySelectorAll('[data-old-emp]').forEach(function (sel) {
+        sel.onchange = function () { state.oldEmpId = sel.value; renderAll(); };
+      });
+      stage.querySelectorAll('[data-new-emp]').forEach(function (sel) {
+        sel.onchange = function () { state.newEmpId = sel.value; renderAll(); };
+      });
+      stage.querySelectorAll('[data-new-method]').forEach(function (sel) {
+        sel.onchange = function () { state.newMethod = sel.value; renderAll(); };
+      });
+      stage.querySelectorAll('[data-new-cra-method]').forEach(function (sel) {
+        sel.onchange = function () { state.newCraMethod = sel.value; renderAll(); };
+      });
+      stage.querySelectorAll('[data-old-add-cra]').forEach(function (b) {
+        b.onclick = function () {
+          var craSum = EMPS.reduce(function (acc, e) { return acc + empSummary(e).craTotal; }, 0);
+          state.oldConfirmed = [{ ym: state.craMonth, amt: craSum }];
+          renderAll();
+          showToast('12월 확정됨 (이제 아래 저장 버튼을 한 번 더 눌러야 합니다)');
+        };
+      });
+      stage.querySelectorAll('[data-old-save-cra]').forEach(function (b) {
+        b.onclick = async function () {
+          if (state.oldConfirmed.length === 0) {
+            showToast('먼저 위에서 (12월) 확정 버튼을 눌러 대상을 지정해 주세요.');
+            return;
+          }
+          if (await showConfirm('12월 CRA 납부를 확정·저장하시겠습니까?')) showToast('[Preview] 저장 완료');
+        };
+      });
+      stage.querySelectorAll('[data-new-add-cra]').forEach(function (b) {
+        b.onclick = function () {
+          var craSum = EMPS.reduce(function (acc, e) { return acc + empSummary(e).craTotal; }, 0);
+          if (!state.newConfirmed.some(function (x) { return x.ym === state.craMonth; })) {
+            state.newConfirmed.push({ ym: state.craMonth, amt: craSum });
+          }
+          renderAll();
+          showToast('12월이 STEP 2 납부 목록에 담겼습니다.');
+        };
+      });
+      stage.querySelectorAll('[data-new-del-cra]').forEach(function (b) {
+        b.onclick = function () {
+          state.newConfirmed.splice(Number(b.getAttribute('data-new-del-cra')), 1);
+          renderAll();
+        };
+      });
+      stage.querySelectorAll('[data-new-save-cra]').forEach(function (b) {
+        b.onclick = async function () {
+          if (state.newConfirmed.length === 0) {
+            showToast('STEP 1에서 납부할 월을 먼저 담아 주세요.');
+            return;
+          }
+          var total = state.newConfirmed.reduce(function (a, x) { return a + x.amt; }, 0);
+          if (await showConfirm('담긴 CRA 세금 합계 $' + fmt(total) + '을 최종 저장하시겠습니까?')) showToast('[Preview] CRA 납부 최종 저장 완료');
+        };
+      });
+      stage.querySelectorAll('[data-new-emp-open]').forEach(function (b) {
+        b.onclick = function () {
+          state.empEditorMode = b.getAttribute('data-new-emp-open');
+          renderAll();
+        };
+      });
+      stage.querySelectorAll('[data-new-emp-close]').forEach(function (b) {
+        b.onclick = function () {
+          state.empEditorMode = null;
+          renderAll();
+        };
+      });
+      var calcInputs = stage.querySelectorAll('[data-emp-calc]');
+      if (calcInputs.length > 0) {
+        var recalcNet = function () {
+          var getV = function (k) {
+            var el = stage.querySelector('[data-emp-calc="' + k + '"]');
+            return el ? (Number(el.value) || 0) : 0;
+          };
+          var netVal = (getV('gross') + getV('housing')) - (getV('fed') + getV('prov') + getV('empCpp') + getV('empEi') + getV('other'));
+          var netEl = document.getElementById('empLiveNetPreview');
+          if (netEl) netEl.value = '$' + fmt(netVal);
+        };
+        calcInputs.forEach(function (inp) { inp.oninput = recalcNet; });
+      }
+      var adjDet = document.getElementById('newRunAdjDetails');
+      if (adjDet) {
+        adjDet.addEventListener('toggle', function () { state.runAdjOpen = adjDet.open; });
+      }
+      var adjFieldEl = document.getElementById('newRunAdjField');
+      if (adjFieldEl) {
+        adjFieldEl.onchange = function () {
+          state.runAdjField = adjFieldEl.value;
+          state.runAdjOpen = true;
+          renderAll();
+        };
+      }
+      stage.querySelectorAll('[data-new-adj-apply]').forEach(function (b) {
+        b.onclick = function () {
+          var amtEl = document.getElementById('newRunAdjAmt');
+          var val = amtEl ? Number(amtEl.value) : NaN;
+          if (!amtEl || amtEl.value === '' || isNaN(val) || val < 0) {
+            showToast('올바른 변경 금액을 입력해 주세요.');
+            return;
+          }
+          if (!state.runAdjMap[state.newEmpId]) state.runAdjMap[state.newEmpId] = {};
+          state.runAdjMap[state.newEmpId][state.runAdjField] = Math.round(val * 100) / 100;
+          state.runAdjOpen = true;
+          renderAll();
+          showToast('조정 금액이 실지급 Net 급여에 즉시 반영되었습니다.');
+        };
+      });
+      stage.querySelectorAll('[data-new-adj-reset]').forEach(function (b) {
+        b.onclick = function () {
+          delete state.runAdjMap[state.newEmpId];
+          renderAll();
+          showToast('조정 내역이 기본 설정값으로 초기화되었습니다.');
+        };
+      });
+
+      stage.querySelectorAll('[data-demo-confirm]').forEach(function (b) {
+        b.onclick = async function () {
+          if (await showConfirm(b.getAttribute('data-demo-confirm'))) showToast('[Preview] 실행 확인됨');
+        };
+      });
+      stage.querySelectorAll('[data-demo-toast]').forEach(function (b) {
+        b.onclick = function () { showToast(b.getAttribute('data-demo-toast')); };
+      });
+    }
+
+    document.getElementById('modeSwitch').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.viewMode = btn.getAttribute('data-mode');
+      document.querySelectorAll('#modeSwitch .pv-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      renderAll();
+    });
+    document.getElementById('vpSwitch').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-vp]');
+      if (!btn) return;
+      state.viewport = btn.getAttribute('data-vp');
+      document.querySelectorAll('#vpSwitch .pv-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      if (state.viewMode === 'SPLIT') {
+        state.viewMode = 'NEW';
+        document.querySelectorAll('#modeSwitch .pv-btn').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-mode') === 'NEW'); });
+      }
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

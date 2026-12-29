@@ -1,0 +1,1536 @@
+<!--
+  File: report-close-v1-preview.html
+  Version: v4.1.2-preview.2
+  Updated: 2026-12-29 08:58
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>재정보고·회계마감 개선안 Preview 비교 (현재 v4.1.0 vs 개선안)</title>
+  <style>
+    :root {
+      --theme-primary: #195588;
+      --theme-primary-dark: #123e64;
+      --theme-primary-soft: rgba(25, 85, 136, 0.10);
+      --theme-primary-tint: rgba(25, 85, 136, 0.18);
+      --theme-primary-border: rgba(25, 85, 136, 0.24);
+      --theme-text-accent: #195588;
+      --income-color: #1d6fd6;
+      --income-soft: rgba(29, 111, 214, 0.10);
+      --expense-color: #b86b00;
+      --expense-soft: rgba(184, 107, 0, 0.12);
+      --danger-color: #d93025;
+      --danger-soft: rgba(217, 48, 37, 0.10);
+      --success-color: #188038;
+      --success-soft: rgba(24, 128, 56, 0.11);
+      --warning-color: #b45309;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --bg-page: #f4f7fa;
+      --bg-card: #ffffff;
+      --text-main: #1b2430;
+      --text-muted: #5f6c7b;
+      --border-color: #dce3ec;
+      --shadow-sm: 0 2px 8px rgba(16, 35, 58, 0.06);
+      --shadow-lg: 0 14px 36px rgba(16, 35, 58, 0.18);
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e5eaf0;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* 상단 Preview 비교 컨트롤 바 */
+    .preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    }
+    .preview-toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .preview-badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .preview-title { font-size: 13.5px; font-weight: 700; }
+    .preview-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pv-btn-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .pv-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pv-btn:hover { color: #ffffff; }
+    .pv-btn.is-active { background: #ffffff; color: #0f172a; }
+    .pv-btn.is-new.is-active { background: #22c55e; color: #052e16; }
+
+    /* Critical 점검 요약 배너 */
+    .diff-banner { max-width: 1280px; margin: 12px auto 0; padding: 0 12px; }
+    .diff-banner-inner {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--theme-primary);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .diff-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .diff-banner-title { font-size: 13.5px; font-weight: 800; color: var(--theme-primary); }
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .diff-chip {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .diff-chip strong { display: block; color: #0f172a; margin-bottom: 3px; font-size: 12.5px; }
+    .diff-chip .tag-issue {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #b91c1c;
+      background: #fee2e2;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .diff-chip .tag-fix {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #166534;
+      background: #dcfce7;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+
+    /* 비교 컨테이너 */
+    .compare-stage {
+      max-width: 1280px;
+      margin: 14px auto 40px;
+      padding: 0 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .compare-stage.mode-old { grid-template-columns: minmax(320px, 540px); justify-content: center; }
+    .compare-stage.mode-old .pane-new { display: none; }
+    .compare-stage.mode-new { grid-template-columns: minmax(320px, 540px); justify-content: center; }
+    .compare-stage.mode-new .pane-old { display: none; }
+    @media (max-width: 960px) {
+      .compare-stage { grid-template-columns: 1fr; }
+    }
+
+    /* 앱 모의 프레임 */
+    .app-frame {
+      background: var(--bg-page);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+    }
+    .frame-label {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .frame-label.is-old { background: #334155; color: #f1f5f9; }
+    .frame-label.is-new { background: #14532d; color: #dcfce7; }
+
+    /* 모의 앱 상단 헤더 + 통합 타이틀 바 */
+    .mock-header {
+      background: var(--theme-primary);
+      color: #ffffff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .mock-header-year {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .mock-title-bar {
+      background: #ffffff;
+      border-bottom: 4px solid #e2e8f0;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--theme-primary);
+    }
+    .mock-title-btn {
+      font-size: 12px;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-weight: 700;
+    }
+    .mock-main {
+      padding: 12px;
+      min-height: 620px;
+    }
+
+    /* 공통 앱 컴포넌트 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .v3-top-accent-card { border-top: 4px solid var(--theme-primary); }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--text-main); }
+    .card-subtitle { margin: 3px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+
+    .grid-2-always { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-row { margin-bottom: 10px; }
+    .form-row-tight { margin-bottom: 8px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+    .form-control:focus { outline: none; border-color: var(--theme-primary); box-shadow: 0 0 0 3px var(--theme-primary-soft); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.14s ease;
+    }
+    .btn-primary { background: var(--theme-primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--theme-primary-dark); }
+    .btn-outline { background: #ffffff; color: #1e293b; border-color: #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-danger { background: var(--danger-color); color: #ffffff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-danger-soft { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .btn-danger-soft:hover { background: #fee2e2; }
+    .btn-success-soft { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .action-pill {
+      display: flex;
+      width: fit-content;
+      min-width: min(60%, 260px);
+      max-width: 100%;
+      margin: 10px auto 0;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .v3-pill-btn-sm { border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success-color); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger-color); }
+    .badge-income { background: var(--income-soft); color: var(--income-color); }
+    .badge-theme { background: var(--theme-primary-soft); color: var(--theme-primary); }
+
+    /* 기존(v4.1.0) 연도 카드 & 보고서 미리보기 */
+    .year-item-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .year-title-pill {
+      display: inline-block;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .v3-year-badges-inline { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .v3-year-actions-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
+    .v3-year-actions-row .v3-yr-close-right { margin-left: auto; }
+
+    .report-sheet-banner {
+      background: #93c47d;
+      color: #111827;
+      border: 1.5px solid #1f2937;
+      border-radius: 6px;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .report-sec-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 1.5px solid #1f2937;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      margin: 10px 0 6px;
+    }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .compact-list-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .compact-list-table th, .compact-list-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    .compact-list-table th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .report-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .report-sum-row td { font-weight: 800; background: #f5f9f4; border-top: 1.5px solid #9ca3af; }
+    .report-highlight-cell { background: #d9ead3; font-weight: 700; }
+    .form-actions-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .alert-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    /* ========== 개선안(NEW) 전용 스타일 ========== */
+    /* 1. 50:50 언더라인 2탭 (DESIGN_PRINCIPLES 준수) */
+    .rc-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .rc-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 11px 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      opacity: 0.72;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .rc-tab-btn.is-active {
+      color: var(--theme-primary);
+      opacity: 1;
+      background: var(--theme-primary-soft);
+      border-bottom-color: var(--theme-primary);
+    }
+    .rc-tab-panel { display: none; }
+    .rc-tab-panel.is-active { display: block; }
+
+    /* 2. 재정보고서 3단계 진행 스테퍼 */
+    .rc-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .rc-step {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748b;
+      transition: all 0.15s ease;
+    }
+    .rc-step-num {
+      display: inline-flex;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .rc-step.is-active {
+      border-color: var(--theme-primary);
+      background: var(--theme-primary-soft);
+      color: var(--theme-primary);
+    }
+    .rc-step.is-active .rc-step-num {
+      background: var(--theme-primary);
+      color: #ffffff;
+    }
+    .rc-step.is-done {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .rc-step.is-done .rc-step-num {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    /* 3. 원클릭 빠른 기간 프리셋 칩 */
+    .rc-preset-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rc-preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .rc-preset-chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .rc-preset-chip:hover { border-color: var(--theme-primary); color: var(--theme-primary); }
+    .rc-preset-chip.is-selected {
+      background: var(--theme-primary);
+      border-color: var(--theme-primary);
+      color: #ffffff;
+    }
+
+    /* 4. 보고서 결과 핵심 4대 지표 KPI + 상단 즉시 실행 바 */
+    .rc-kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rc-kpi-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 9px 10px;
+    }
+    .rc-kpi-box.is-income { border-left: 3px solid var(--income-color); }
+    .rc-kpi-box.is-expense { border-left: 3px solid var(--expense-color); }
+    .rc-kpi-box.is-cash { border-left: 3px solid var(--theme-primary); }
+    .rc-kpi-box.is-bank { border-left: 3px solid var(--success-color); }
+    .rc-kpi-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .rc-kpi-val { font-size: 15px; font-weight: 800; color: var(--text-main); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .rc-kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .rc-quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rc-quick-actions .btn-full { grid-column: 1 / -1; }
+    .rc-action-pill-btn {
+      border-radius: 999px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .rc-sheet-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+
+    /* 접이식 상세 표 토글 (Admin과 동일한 28px 원형 + 19px 화살표, 펼치기/접기 문자 없음) */
+    .rc-detail-toggle {
+      width: 100%;
+      border: 1px solid var(--border-color);
+      background: #f8fafc;
+      color: var(--theme-primary);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .rc-fold-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--theme-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .rc-detail-toggle.is-open .rc-fold-arrow,
+    .rc-past-toggle.is-open .rc-fold-arrow {
+      transform: rotate(180deg);
+    }
+    .rc-circle-x {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* 5. 회계년도 마감 탭: 컴팩트 안전 안내 + 버튼과 명확히 구분되는 연도 헤더 */
+    .rc-guide-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      font-size: 11.8px;
+      line-height: 1.45;
+      color: #78350f;
+    }
+    .rc-guide-box strong.rc-guide-title {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 3px;
+      color: #92400e;
+    }
+    .rc-guide-box ul { margin: 0; padding-left: 15px; }
+    .rc-guide-box li { margin-bottom: 1px; }
+    .rc-guide-box li:last-child { margin-bottom: 0; }
+
+    .rc-year-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .rc-year-card.is-open-yr { border-top: 4px solid var(--theme-primary); }
+    .rc-year-card.is-closed-yr { border-top: 4px solid #94a3b8; background: #fbfcfd; }
+
+    .rc-year-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    /* 연도 제목: 버튼처럼 보이지 않는 플레인 텍스트 + 좌측 컬러 바 */
+    .rc-year-title-text {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      padding-left: 8px;
+      border-left: 4px solid var(--theme-primary);
+      line-height: 1.25;
+    }
+    /* 상태 표기: 배경/테두리 없는 순수 인라인 텍스트 (실행 버튼과 완전 구분) */
+    .rc-year-status-line {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .rc-status-sep { color: #cbd5e1; margin: 0 1px; }
+    .rc-status-open { color: var(--success-color); font-weight: 800; }
+    .rc-status-closed { color: var(--danger-color); font-weight: 800; }
+    .rc-status-accent { color: var(--theme-primary); font-weight: 700; }
+
+    .rc-year-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+    .rc-bal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rc-bal-tile {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .rc-bal-tile-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .rc-bal-tile-val { font-size: 14.5px; font-weight: 800; color: var(--text-main); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .rc-year-actions-safe {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .rc-year-actions-lock {
+      border-top: 1px dashed #e2e8f0;
+      padding-top: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rc-lock-hint { font-size: 11.5px; color: var(--text-muted); flex: 1; min-width: 150px; }
+
+    .rc-past-toggle {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .rc-past-arrow {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: transform 0.2s ease;
+    }
+    .rc-past-toggle.is-open .rc-past-arrow { transform: rotate(180deg); }
+
+    /* 시뮬레이션 토스트 & 확인 모달 */
+    .sim-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 90;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .sim-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .sim-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 95;
+    }
+    .sim-modal-backdrop.is-show { display: flex; }
+    .sim-modal {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .sim-modal-head {
+      background: var(--theme-primary);
+      color: #ffffff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+    .sim-modal-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .sim-modal-body { padding: 16px 14px; font-size: 13.5px; color: #1e293b; white-space: pre-line; line-height: 1.55; }
+    .sim-modal-foot { padding: 0 14px 14px; display: flex; justify-content: center; gap: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 비교 컨트롤 바 -->
+  <div class="preview-toolbar">
+    <div class="preview-toolbar-left">
+      <span class="preview-badge">UI PREVIEW</span>
+      <span class="preview-title">재정보고·회계마감 — 현재(v4.1.0) vs 초보자 친화 개선안 비교</span>
+    </div>
+    <div class="preview-controls">
+      <div class="pv-btn-group">
+        <button type="button" class="pv-btn is-active" id="btnModeSplit">나란히 비교</button>
+        <button type="button" class="pv-btn" id="btnModeOld">현재 v4.1.0만</button>
+        <button type="button" class="pv-btn is-new" id="btnModeNew">개선안만 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Critical 점검 결과 요약 배너 -->
+  <div class="diff-banner">
+    <div class="diff-banner-inner">
+      <div class="diff-banner-head" id="btnToggleDiff">
+        <span class="diff-banner-title">🔍 Critical UI 점검 요약 (모든 기능 100% 유지 · 4가지 핵심 개선)</span>
+        <span style="font-size:12px; font-weight:700; color:#64748b;" id="diffToggleText">접기 ▲</span>
+      </div>
+      <div class="diff-grid" id="diffGrid">
+        <div class="diff-chip">
+          <strong>1. 일상 업무 vs 연 1회 잠금 업무 분리</strong>
+          <span class="tag-issue">문제</span> 보고서 생성과 위험한 회계마감 잠금이 한 화면에 붙어 있어 오클릭 위험<br>
+          <span class="tag-fix">개선</span> <code>📄 재정보고서</code> | <code>🔒 회계년도 마감</code> 2탭으로 완전 분리
+        </div>
+        <div class="diff-chip">
+          <strong>2. 보고기간 빠른 선택(프리셋) & 3단계 안내</strong>
+          <span class="tag-issue">문제</span> 매번 달력 입력 + 구분명 직접 타이핑 필요, 진행 단계 모호<br>
+          <span class="tag-fix">개선</span> <code>이번 달·1~4분기·올해 전체</code> 원클릭 자동입력 + 3단계 진행 바
+        </div>
+        <div class="diff-chip">
+          <strong>3. 보고서 핵심 요약 + 상단 즉시 PDF/발송</strong>
+          <span class="tag-issue">문제</span> 긴 5개 표 맨 아래에 PDF·발송 버튼이 숨어 있어 스크롤 불편<br>
+          <span class="tag-fix">개선</span> 상단 4대 핵심 지표(수입·지출·시재·은행) + 즉시 PDF/발송 버튼 배치
+        </div>
+        <div class="diff-chip">
+          <strong>4. 회계마감 시재 가독성 & 안전 가이드</strong>
+          <span class="tag-issue">문제</span> 시재 숫자가 회색 한 줄에 뭉치고, 기본 Active·잠금 버튼 위계 혼재<br>
+          <span class="tag-fix">개선</span> 2칸 시재 카드 + 초보자 안전 안내 + 전환/잠금 영역 2단 분리
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 비교 무대 -->
+  <div class="compare-stage" id="compareStage">
+
+    <!-- ==================== 좌측: 현재 버전 (v4.1.0) ==================== -->
+    <section class="app-frame pane-old">
+      <div class="frame-label is-old">
+        <span>현재 화면 (v4.1.0 그대로)</span>
+        <span style="opacity:0.8; font-weight:600;">세로 2카드 · 보고서+마감 혼재</span>
+      </div>
+      <div class="mock-header">
+        <span>☰ 2026 Oikonomia교회재정</span>
+        <span class="mock-header-year">2026 ▾</span>
+      </div>
+      <div class="mock-title-bar">
+        <span class="mock-title-btn">🔄</span>
+        <span>재정보고.회계마감</span>
+        <span class="mock-title-btn">A- A+ 🔍?</span>
+      </div>
+      <div class="mock-main">
+        <!-- 기존 카드 1: 재정보고서 -->
+        <div class="card v3-top-accent-card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title">재정보고서</h2>
+              <p class="card-subtitle">① 보고서 생성 → ② 화면 내 내용 확인 → ③ 최종 PDF 변환 및 다운로드</p>
+            </div>
+          </div>
+          <form id="oldReportForm">
+            <div class="grid-2-always">
+              <div class="form-row form-row-tight">
+                <label class="form-label" for="oldStart">시작일</label>
+                <input type="date" id="oldStart" class="form-control" value="2026-01-01">
+              </div>
+              <div class="form-row form-row-tight">
+                <label class="form-label" for="oldEnd">종료일</label>
+                <input type="date" id="oldEnd" class="form-control" value="2026-12-29">
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label" for="oldLabel">보고기간 구분명</label>
+              <input type="text" id="oldLabel" class="form-control" placeholder="예: 2026년 4분기 재정보고">
+            </div>
+            <button type="submit" class="btn btn-primary action-pill">보고서 생성</button>
+          </form>
+        </div>
+
+        <!-- 기존 보고서 미리보기 슬롯 -->
+        <div id="oldSnapSlot"></div>
+
+        <!-- 기존 카드 2: 회계년도 마감 -->
+        <div class="card v3-top-accent-card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title">회계년도 마감</h2>
+              <p class="card-subtitle">감사가 완료된 연도를 마감하면 조회 전용으로 잠기며, 마감된 과거 연도도 최신순으로 확인·전환할 수 있습니다.</p>
+            </div>
+          </div>
+
+          <div id="oldYearsContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 우측: 개선안 (초보자 친화) ==================== -->
+    <section class="app-frame pane-new">
+      <div class="frame-label is-new">
+        <span>✨ 개선안 (초보자 친화 · 기능 100% 유지)</span>
+        <span style="opacity:0.9; font-weight:600;">2탭 분리 · 프리셋 · 핵심요약</span>
+      </div>
+      <div class="mock-header">
+        <span>☰ 2026 Oikonomia교회재정</span>
+        <span class="mock-header-year">2026 ▾</span>
+      </div>
+      <div class="mock-title-bar">
+        <span class="mock-title-btn">🔄</span>
+        <span>재정보고.회계마감</span>
+        <span class="mock-title-btn">A- A+ 🔍?</span>
+      </div>
+      <div class="mock-main">
+        <!-- 50:50 언더라인 2탭 -->
+        <div class="rc-tabs" role="tablist">
+          <button type="button" class="rc-tab-btn is-active" data-rc-tab="report">📄 재정보고서</button>
+          <button type="button" class="rc-tab-btn" data-rc-tab="close">🔒 회계년도 마감</button>
+        </div>
+
+        <!-- [탭 1] 재정보고서 -->
+        <div class="rc-tab-panel is-active" id="rcPanelReport">
+          <!-- 3단계 진행 바 -->
+          <div class="rc-stepper" id="newStepper">
+            <div class="rc-step is-active" data-step="1"><span class="rc-step-num">1</span>기간 선택</div>
+            <div class="rc-step" data-step="2"><span class="rc-step-num">2</span>내용 확인</div>
+            <div class="rc-step" data-step="3"><span class="rc-step-num">3</span>PDF·발송</div>
+          </div>
+
+          <div class="card v3-top-accent-card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h2 class="card-title">재정보고서 만들기</h2>
+                <p class="card-subtitle">아래 빠른 기간을 누르거나 날짜를 직접 고른 뒤 보고서를 생성하세요.</p>
+              </div>
+            </div>
+
+            <!-- 원클릭 빠른 기간 프리셋 -->
+            <div class="rc-preset-label">
+              <span>⚡ 빠른 기간 선택</span>
+              <span style="font-weight:600; color:#64748b;">클릭 시 날짜·제목 자동 입력</span>
+            </div>
+            <div class="rc-preset-chips" id="newPresetChips">
+              <button type="button" class="rc-preset-chip" data-preset="month">이번 달</button>
+              <button type="button" class="rc-preset-chip" data-preset="q1">1분기</button>
+              <button type="button" class="rc-preset-chip" data-preset="q2">2분기</button>
+              <button type="button" class="rc-preset-chip" data-preset="q3">3분기</button>
+              <button type="button" class="rc-preset-chip" data-preset="q4">4분기</button>
+              <button type="button" class="rc-preset-chip is-selected" data-preset="ytd">올해 전체(누적)</button>
+            </div>
+
+            <form id="newReportForm">
+              <div class="grid-2-always">
+                <div class="form-row form-row-tight">
+                  <label class="form-label" for="newStart">시작일</label>
+                  <input type="date" id="newStart" class="form-control" value="2026-01-01">
+                </div>
+                <div class="form-row form-row-tight">
+                  <label class="form-label" for="newEnd">종료일</label>
+                  <input type="date" id="newEnd" class="form-control" value="2026-12-29">
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="form-label" for="newLabel">보고기간 구분명 <span style="font-weight:500; color:#64748b;">(보고서 제목에 표시)</span></label>
+                <input type="text" id="newLabel" class="form-control" value="2026년 연간 누적 재정보고" placeholder="예: 2026년 4분기 재정보고">
+              </div>
+              <button type="submit" class="btn btn-primary action-pill">📄 보고서 생성하기</button>
+            </form>
+          </div>
+
+          <!-- 개선안 보고서 미리보기 슬롯 -->
+          <div id="newSnapSlot"></div>
+        </div>
+
+        <!-- [탭 2] 회계년도 마감 -->
+        <div class="rc-tab-panel" id="rcPanelClose">
+          <!-- 초보자용 컴팩트 안전 안내 (항목당 1줄) -->
+          <div class="rc-guide-box">
+            <strong class="rc-guide-title">💡 회계년도 마감 안내</strong>
+            <ul>
+              <li><strong>연말 감사 후 잠금</strong> — 실수로 입력·수정되는 것을 방지합니다.</li>
+              <li><strong>시재 먼저 확인</strong> — 마감 전 아래 이월예정 시재·은행잔액을 확인하세요.</li>
+              <li><strong>언제든 해제 가능</strong> — 필요 시 [마감 해제]로 다시 열 수 있습니다.</li>
+            </ul>
+          </div>
+
+          <!-- 운영중 연도 영역 -->
+          <div style="font-size:12px; font-weight:800; color:var(--theme-primary); margin:0 0 6px 2px;">현재 운영 중인 회계연도</div>
+          <div id="newOpenYearsContainer"></div>
+
+          <!-- 과거 마감 연도 접이식 영역 (Admin과 동일한 28px 원형 + 19px 화살표) -->
+          <button type="button" class="rc-past-toggle is-open" id="btnTogglePastYears">
+            <span>🔒 마감 완료된 과거 회계연도 (1개)</span>
+            <span class="rc-fold-arrow" aria-hidden="true">▾</span>
+          </button>
+          <div id="newClosedYearsContainer"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 토스트 & 앱 확인 모달 -->
+  <div class="sim-toast" id="simToast"></div>
+  <div class="sim-modal-backdrop" id="simModalBackdrop">
+    <div class="sim-modal">
+      <div class="sim-modal-head">
+        <span>Oikonomia교회재정</span>
+        <button type="button" class="sim-modal-close" id="simModalClose">×</button>
+      </div>
+      <div class="sim-modal-body" id="simModalBody"></div>
+      <div class="sim-modal-foot">
+        <button type="button" class="btn btn-outline v3-pill-btn-sm" id="simModalCancel">취소</button>
+        <button type="button" class="btn btn-primary v3-pill-btn-sm" id="simModalOk">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* 샘플 데이터 (실제 앱 데이터 구조와 동일) */
+    var SAMPLE_SNAP = {
+      fiscalYear: '2026',
+      reportTitle: '2026 Oikonomia교회 재정보고서',
+      reportDate: '2026-12-29',
+      sheetUrl: '#google-sheet-preview',
+      overview: {
+        incomeBudget: 185000, incomeActual: 179420.50, incomeRate: 96.98,
+        expenseBudget: 182000, expenseActual: 168910.00, expenseRate: 92.81
+      },
+      incomeLines: [
+        { accountNo: '101', name: '십일조헌금', budget: 110000, cumActual: 108500.00, rate: 98.64 },
+        { accountNo: '102', name: '주일헌금', budget: 35000, cumActual: 33420.50, rate: 95.49 },
+        { accountNo: '103', name: '감사헌금', budget: 25000, cumActual: 23500.00, rate: 94.00 },
+        { accountNo: '104', name: '선교헌금', budget: 15000, cumActual: 14000.00, rate: 93.33 }
+      ],
+      expenseLines: [
+        { accountNo: '201', name: '사례비 및 급여', budget: 96000, cumActual: 94800.00, rate: 98.75 },
+        { accountNo: '202', name: '예배당 임대·관리비', budget: 48000, cumActual: 46200.00, rate: 96.25 },
+        { accountNo: '203', name: '선교·구제비', budget: 22000, cumActual: 16500.00, rate: 75.00 },
+        { accountNo: '204', name: '교육·행정비', budget: 16000, cumActual: 11410.00, rate: 71.31 }
+      ],
+      cashflow: {
+        openingCashBalance: 31670.00,
+        fiscalIncome: 179420.50,
+        fiscalExpense: 168910.00,
+        otherIncome: 1200.00,
+        otherExpense: 1200.00,
+        executionBalance: 42180.50,
+        pendingChequeTotal: 1500.00,
+        bankAdjustment: 0,
+        bankBalance: 43680.50
+      }
+    };
+
+    var YEARS_STATE = [
+      {
+        year: '2026',
+        appTitle: '2026 Oikonomia교회재정',
+        themeHex: '#195588',
+        fiscalStartMmdd: '01-01',
+        fiscalEndMmdd: '12-31',
+        isDefault: true,
+        isCurrent: true,
+        isClosed: false,
+        openingCashBalance: 31670.00,
+        openingBankBalance: 32900.00,
+        carryCash: 42180.50,
+        carryBank: 43680.50,
+        closedAt: '',
+        closedBy: ''
+      },
+      {
+        year: '2025',
+        appTitle: '2025 Oikonomia교회재정',
+        themeHex: '#2f6f4e',
+        fiscalStartMmdd: '01-01',
+        fiscalEndMmdd: '12-31',
+        isDefault: false,
+        isCurrent: false,
+        isClosed: true,
+        openingCashBalance: 24120.00,
+        openingBankBalance: 24800.00,
+        carryCash: 31670.00,
+        carryBank: 32900.00,
+        closedAt: '2026-01-18 14:22',
+        closedBy: 'church.admin@gmail.com'
+      }
+    ];
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = document.getElementById('simToast');
+      el.textContent = msg;
+      el.classList.add('is-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2600);
+    }
+
+    var modalCb = null;
+    function showConfirm(msg, onOk) {
+      document.getElementById('simModalBody').textContent = msg;
+      document.getElementById('simModalBackdrop').classList.add('is-show');
+      modalCb = onOk;
+    }
+    function closeModal() {
+      document.getElementById('simModalBackdrop').classList.remove('is-show');
+      modalCb = null;
+    }
+    document.getElementById('simModalClose').onclick = closeModal;
+    document.getElementById('simModalCancel').onclick = closeModal;
+    document.getElementById('simModalOk').onclick = function () {
+      var fn = modalCb;
+      closeModal();
+      if (fn) fn();
+    };
+
+    /* 상단 보기 모드 전환 */
+    function setViewMode(mode) {
+      var stage = document.getElementById('compareStage');
+      stage.classList.remove('mode-old', 'mode-new');
+      if (mode === 'old') stage.classList.add('mode-old');
+      if (mode === 'new') stage.classList.add('mode-new');
+      document.getElementById('btnModeSplit').classList.toggle('is-active', mode === 'split');
+      document.getElementById('btnModeOld').classList.toggle('is-active', mode === 'old');
+      document.getElementById('btnModeNew').classList.toggle('is-active', mode === 'new');
+    }
+    document.getElementById('btnModeSplit').onclick = function () { setViewMode('split'); };
+    document.getElementById('btnModeOld').onclick = function () { setViewMode('old'); };
+    document.getElementById('btnModeNew').onclick = function () { setViewMode('new'); };
+
+    /* 변경점 요약 접기/펼치기 */
+    document.getElementById('btnToggleDiff').onclick = function () {
+      var g = document.getElementById('diffGrid');
+      var t = document.getElementById('diffToggleText');
+      var hidden = g.style.display === 'none';
+      g.style.display = hidden ? 'grid' : 'none';
+      t.textContent = hidden ? '접기 ▲' : '펼치기 ▼';
+    };
+
+    /* 보고서 5개 표 HTML 빌더 (좌·우 동일 데이터) */
+    function buildReportTablesHtml(snap) {
+      var ov = snap.overview, cf = snap.cashflow;
+      var inRows = snap.incomeLines.map(function (l) {
+        return '<tr><td>' + l.accountNo + '</td><td>' + l.name + '</td><td class="report-num">' + fmt(l.budget) + '</td><td class="report-num">' + fmt(l.cumActual) + '</td><td class="report-num">' + l.rate.toFixed(2) + '%</td></tr>';
+      }).join('');
+      var exRows = snap.expenseLines.map(function (l) {
+        return '<tr><td>' + l.accountNo + '</td><td>' + l.name + '</td><td class="report-num">' + fmt(l.budget) + '</td><td class="report-num">' + fmt(l.cumActual) + '</td><td class="report-num">' + l.rate.toFixed(2) + '%</td></tr>';
+      }).join('');
+
+      return '' +
+        '<div class="report-sheet-banner">' + snap.reportTitle + '</div>' +
+        '<div class="report-sec-badge">1. 재정개요</div>' +
+        '<div class="table-wrap"><table class="compact-list-table"><thead><tr><th>구분</th><th class="report-num">총예산</th><th class="report-num">총진행</th><th class="report-num">진행비율</th></tr></thead><tbody>' +
+          '<tr><td><strong>수입</strong></td><td class="report-num">' + fmt(ov.incomeBudget) + '</td><td class="report-num">' + fmt(ov.incomeActual) + '</td><td class="report-num">' + ov.incomeRate.toFixed(2) + '%</td></tr>' +
+          '<tr><td><strong>지출</strong></td><td class="report-num">' + fmt(ov.expenseBudget) + '</td><td class="report-num">' + fmt(ov.expenseActual) + '</td><td class="report-num">' + ov.expenseRate.toFixed(2) + '%</td></tr>' +
+        '</tbody></table></div>' +
+        '<div class="report-sec-badge">2. 수입항목</div>' +
+        '<div class="table-wrap"><table class="compact-list-table"><thead><tr><th>계정</th><th>계정항목</th><th class="report-num">예산금액</th><th class="report-num">진행금액</th><th class="report-num">비율</th></tr></thead><tbody>' +
+          inRows +
+          '<tr class="report-sum-row"><td></td><td>수입합계</td><td class="report-num">' + fmt(ov.incomeBudget) + '</td><td class="report-num">' + fmt(ov.incomeActual) + '</td><td class="report-num">' + ov.incomeRate.toFixed(2) + '%</td></tr>' +
+        '</tbody></table></div>' +
+        '<div class="report-sec-badge">3. 지출항목</div>' +
+        '<div class="table-wrap"><table class="compact-list-table"><thead><tr><th>계정</th><th>계정항목</th><th class="report-num">예산금액</th><th class="report-num">진행금액</th><th class="report-num">비율</th></tr></thead><tbody>' +
+          exRows +
+          '<tr class="report-sum-row"><td></td><td>지출합계</td><td class="report-num">' + fmt(ov.expenseBudget) + '</td><td class="report-num">' + fmt(ov.expenseActual) + '</td><td class="report-num">' + ov.expenseRate.toFixed(2) + '%</td></tr>' +
+        '</tbody></table></div>' +
+        '<div class="report-sec-badge">4. 시재현황</div>' +
+        '<div class="table-wrap"><table class="compact-list-table"><thead><tr><th class="report-num">전년이월</th><th class="report-num">금년수입</th><th class="report-num">금년지출</th><th class="report-num">현재잔액</th></tr></thead><tbody>' +
+          '<tr><td class="report-num report-highlight-cell">' + fmt(cf.openingCashBalance) + '</td><td class="report-num">' + fmt(cf.fiscalIncome) + '</td><td class="report-num">' + fmt(cf.fiscalExpense) + '</td><td class="report-num"><strong>' + fmt(cf.executionBalance) + '</strong></td></tr>' +
+          '<tr><td style="text-align:center;">별도수입,지출</td><td class="report-num">' + fmt(cf.otherIncome) + '</td><td class="report-num">' + fmt(cf.otherExpense) + '</td><td></td></tr>' +
+        '</tbody></table></div>' +
+        '<div class="report-sec-badge">5. 은행잔액</div>' +
+        '<div class="table-wrap" style="margin-bottom:10px;"><table class="compact-list-table"><thead><tr><th class="report-num">시재잔액</th><th class="report-num">미지급수표</th><th class="report-num">기타조정</th><th class="report-num">은행잔액</th></tr></thead><tbody>' +
+          '<tr><td class="report-num">' + fmt(cf.executionBalance) + '</td><td class="report-num report-highlight-cell">' + fmt(cf.pendingChequeTotal) + '</td><td class="report-num">-</td><td class="report-num"><strong>' + fmt(cf.bankBalance) + '</strong></td></tr>' +
+        '</tbody></table></div>';
+    }
+
+    /* ==================== 좌측(현재 v4.1.0) 렌더링 ==================== */
+    function renderOldSnap(periodLabel) {
+      var slot = document.getElementById('oldSnapSlot');
+      slot.innerHTML =
+        '<div class="card">' +
+          '<div class="card-header">' +
+            '<div>' +
+              '<h3 class="card-title">재정보고서 내용 확인</h3>' +
+              '<p class="card-subtitle">보고기간: ' + periodLabel + ' · 보고일자: 2026-12-29</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="oldBtnCloseSnap">닫기</button>' +
+          '</div>' +
+          '<div id="oldPdfStatus"></div>' +
+          buildReportTablesHtml(SAMPLE_SNAP) +
+          '<div class="form-actions-row">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="oldBtnPdf">최종 PDF 변환 및 다운로드</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="oldBtnSheet">Google 시트 보기</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="oldBtnSend">재정운영자에게 발송</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('oldBtnCloseSnap').onclick = function () { slot.innerHTML = ''; };
+      document.getElementById('oldBtnPdf').onclick = function () {
+        document.getElementById('oldPdfStatus').innerHTML = '<div class="alert-box"><strong>PDF 변환 완료:</strong> 2026_재정보고서.pdf · <a href="javascript:void(0)">Drive에서 PDF 열기</a></div>';
+        showToast('(현재 UI) PDF 다운로드 시뮬레이션 완료');
+      };
+      document.getElementById('oldBtnSheet').onclick = function () { showToast('(현재 UI) Google 시트 새 탭 열기'); };
+      document.getElementById('oldBtnSend').onclick = function () {
+        document.getElementById('oldPdfStatus').innerHTML = '<div class="alert-box"><strong>PDF 이메일 발송 완료:</strong> 재정운영(및 교회관리 CC) 수신</div>';
+        showToast('(현재 UI) 재정운영자 이메일 발송 완료');
+      };
+    }
+
+    document.getElementById('oldReportForm').onsubmit = function (e) {
+      e.preventDefault();
+      var lbl = document.getElementById('oldLabel').value.trim() || (document.getElementById('oldStart').value + ' ~ ' + document.getElementById('oldEnd').value);
+      renderOldSnap(lbl);
+      showToast('(현재 UI) 재정보고서가 생성되었습니다.');
+    };
+
+    /* ==================== 우측(개선안) 렌더링 ==================== */
+    // 2탭 전환
+    document.querySelectorAll('[data-rc-tab]').forEach(function (btn) {
+      btn.onclick = function () {
+        var target = btn.getAttribute('data-rc-tab');
+        document.querySelectorAll('[data-rc-tab]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        document.getElementById('rcPanelReport').classList.toggle('is-active', target === 'report');
+        document.getElementById('rcPanelClose').classList.toggle('is-active', target === 'close');
+      };
+    });
+
+    // 3단계 스테퍼 업데이트
+    function updateStepper(step) {
+      document.querySelectorAll('#newStepper .rc-step').forEach(function (el) {
+        var n = Number(el.getAttribute('data-step'));
+        el.classList.remove('is-active', 'is-done');
+        if (n < step) el.classList.add('is-done');
+        else if (n === step) el.classList.add('is-active');
+      });
+    }
+
+    // 원클릭 빠른 기간 프리셋
+    var PRESETS = {
+      month: { s: '2026-12-01', e: '2026-12-29', label: '2026년 12월 재정보고' },
+      q1:    { s: '2026-01-01', e: '2026-03-31', label: '2026년 1분기 재정보고' },
+      q2:    { s: '2026-04-01', e: '2026-06-30', label: '2026년 2분기 재정보고' },
+      q3:    { s: '2026-07-01', e: '2026-09-30', label: '2026년 3분기 재정보고' },
+      q4:    { s: '2026-10-01', e: '2026-12-31', label: '2026년 4분기 재정보고' },
+      ytd:   { s: '2026-01-01', e: '2026-12-29', label: '2026년 연간 누적 재정보고' }
+    };
+    document.querySelectorAll('[data-preset]').forEach(function (chip) {
+      chip.onclick = function () {
+        var p = PRESETS[chip.getAttribute('data-preset')];
+        if (!p) return;
+        document.querySelectorAll('[data-preset]').forEach(function (c) { c.classList.toggle('is-selected', c === chip); });
+        document.getElementById('newStart').value = p.s;
+        document.getElementById('newEnd').value = p.e;
+        document.getElementById('newLabel').value = p.label;
+      };
+    });
+
+    function renderNewSnap(periodLabel) {
+      var slot = document.getElementById('newSnapSlot');
+      var ov = SAMPLE_SNAP.overview, cf = SAMPLE_SNAP.cashflow;
+      updateStepper(2);
+
+      slot.innerHTML =
+        '<div class="card v3-top-accent-card">' +
+          '<div class="card-header">' +
+            '<div>' +
+              '<h3 class="card-title">📊 재정보고서 내용 확인</h3>' +
+              '<p class="card-subtitle">' + periodLabel + ' · 기준일 2026-12-29</p>' +
+            '</div>' +
+            '<button type="button" class="rc-circle-x" id="newBtnCloseSnap" title="닫기">×</button>' +
+          '</div>' +
+
+          '<div id="newPdfStatus"></div>' +
+
+          /* 핵심 4대 지표 한눈에 보기 */
+          '<div class="rc-kpi-grid">' +
+            '<div class="rc-kpi-box is-income">' +
+              '<div class="rc-kpi-label">수입 진행 (' + ov.incomeRate.toFixed(1) + '%)</div>' +
+              '<div class="rc-kpi-val">$' + fmt(ov.incomeActual) + '</div>' +
+              '<div class="rc-kpi-sub">예산 $' + fmt(ov.incomeBudget) + '</div>' +
+            '</div>' +
+            '<div class="rc-kpi-box is-expense">' +
+              '<div class="rc-kpi-label">지출 진행 (' + ov.expenseRate.toFixed(1) + '%)</div>' +
+              '<div class="rc-kpi-val">$' + fmt(ov.expenseActual) + '</div>' +
+              '<div class="rc-kpi-sub">예산 $' + fmt(ov.expenseBudget) + '</div>' +
+            '</div>' +
+            '<div class="rc-kpi-box is-cash">' +
+              '<div class="rc-kpi-label">현재 집행시재</div>' +
+              '<div class="rc-kpi-val">$' + fmt(cf.executionBalance) + '</div>' +
+              '<div class="rc-kpi-sub">전년이월 $' + fmt(cf.openingCashBalance) + '</div>' +
+            '</div>' +
+            '<div class="rc-kpi-box is-bank">' +
+              '<div class="rc-kpi-label">은행잔액</div>' +
+              '<div class="rc-kpi-val">$' + fmt(cf.bankBalance) + '</div>' +
+              '<div class="rc-kpi-sub">미지급수표 $' + fmt(cf.pendingChequeTotal) + '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* 상단 즉시 실행 액션 바 (스크롤 없이 PDF/발송 가능) */
+          '<div class="rc-quick-actions">' +
+            '<button type="button" class="btn btn-primary rc-action-pill-btn" id="newBtnPdfTop">⬇️ PDF 다운로드</button>' +
+            '<button type="button" class="btn btn-outline rc-action-pill-btn" id="newBtnSendTop">✉️ 재정운영자 발송</button>' +
+          '</div>' +
+          '<div class="rc-sheet-link-row">' +
+            '<span>원본 시트에서 인쇄·수정이 필요하신가요?</span>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="newBtnSheetTop" style="padding:4px 9px;">Google 시트 보기 ↗</button>' +
+          '</div>' +
+
+          /* 상세 1~5번 표 (Admin과 동일한 28px 원형 + 19px 화살표, 펼치기/접기 문자 없음) */
+          '<button type="button" class="rc-detail-toggle is-open" id="newBtnToggleDetail" aria-expanded="true">' +
+            '<span>📋 상세 보고서 5개 항목 표</span>' +
+            '<span class="rc-fold-arrow" aria-hidden="true">▾</span>' +
+          '</button>' +
+          '<div id="newDetailTablesWrap">' +
+            buildReportTablesHtml(SAMPLE_SNAP) +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('newBtnCloseSnap').onclick = function () {
+        slot.innerHTML = '';
+        updateStepper(1);
+      };
+      document.getElementById('newBtnToggleDetail').onclick = function () {
+        var btn = this;
+        var wrap = document.getElementById('newDetailTablesWrap');
+        var isOpen = btn.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        wrap.style.display = isOpen ? 'block' : 'none';
+      };
+      document.getElementById('newBtnPdfTop').onclick = function () {
+        updateStepper(3);
+        document.getElementById('newPdfStatus').innerHTML = '<div class="alert-box"><strong>✅ PDF 변환 완료:</strong> 2026_재정보고서.pdf · <a href="javascript:void(0)">Drive에서 열기</a></div>';
+        showToast('(개선안) PDF 다운로드 완료!');
+      };
+      document.getElementById('newBtnSendTop').onclick = function () {
+        updateStepper(3);
+        document.getElementById('newPdfStatus').innerHTML = '<div class="alert-box"><strong>✅ 이메일 발송 완료:</strong> 재정운영(및 교회관리 CC)에게 PDF가 발송되었습니다.</div>';
+        showToast('(개선안) 재정운영자 이메일 발송 완료!');
+      };
+      document.getElementById('newBtnSheetTop').onclick = function () { showToast('(개선안) Google 시트 새 탭 열기'); };
+    }
+
+    document.getElementById('newReportForm').onsubmit = function (e) {
+      e.preventDefault();
+      var lbl = document.getElementById('newLabel').value.trim() || (document.getElementById('newStart').value + ' ~ ' + document.getElementById('newEnd').value);
+      renderNewSnap(lbl);
+      showToast('(개선안) 보고서 요약과 상세표가 생성되었습니다.');
+    };
+
+    /* 과거 연도 접기/펼치기 */
+    document.getElementById('btnTogglePastYears').onclick = function () {
+      var btn = this;
+      var box = document.getElementById('newClosedYearsContainer');
+      var isOpen = btn.classList.toggle('is-open');
+      box.style.display = isOpen ? 'block' : 'none';
+    };
+
+    /* ==================== 양쪽 회계년도 마감 카드 동기화 렌더링 ==================== */
+    function renderAllYears() {
+      // 1) 좌측(현재 v4.1.0)
+      document.getElementById('oldYearsContainer').innerHTML = YEARS_STATE.map(function (y) {
+        var statusBadge = y.isClosed
+          ? '<span class="badge badge-danger">🔒 마감됨 (조회전용)</span>'
+          : '<span class="badge badge-success">운영중</span>';
+        var defaultBadge = y.isDefault ? ' <span class="badge">기본 Active</span>' : '';
+        var currentBadge = y.isCurrent ? ' <span class="badge badge-income">현재 화면</span>' : '';
+        var balHtml = y.isClosed
+          ? ' · 초기 집행시재: <strong>$' + fmt(y.openingCashBalance) + '</strong> · 은행시재: <strong>$' + fmt(y.openingBankBalance) + '</strong>'
+          : ' · 이월예정 집행시재: <strong>$' + fmt(y.carryCash) + '</strong> · 은행시재: <strong>$' + fmt(y.carryBank) + '</strong>';
+
+        return '<div class="year-item-card">' +
+          '<div style="margin-bottom:6px;">' +
+            '<div><span class="year-title-pill" style="background:' + y.themeHex + ';">' + y.appTitle + '</span></div>' +
+            '<div class="v3-year-badges-inline">' + defaultBadge + currentBadge + statusBadge + '</div>' +
+          '</div>' +
+          '<div class="card-subtitle" style="margin-bottom:8px;">' +
+            '회계기간: <strong>' + y.fiscalStartMmdd + ' ~ ' + y.fiscalEndMmdd + '</strong>' + balHtml +
+            (y.isClosed && y.closedAt ? '<br>마감일시: ' + y.closedAt + ' (' + y.closedBy + ')' : '') +
+          '</div>' +
+          '<div class="v3-year-actions-row">' +
+            (!y.isCurrent ? '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-yr-open="' + y.year + '">이 연도 열기</button>' : '') +
+            (!y.isDefault ? '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-yr-def="' + y.year + '">기본 Active 지정</button>' : '') +
+            (y.isClosed
+              ? '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm v3-yr-close-right" data-yr-toggle="' + y.year + '">🔓 마감 해제(다시 열기)</button>'
+              : '<button type="button" class="btn btn-danger btn-sm v3-pill-btn-sm v3-yr-close-right" data-yr-toggle="' + y.year + '">감사완료마감 잠금-시행</button>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // 2) 우측(개선안: 운영중 vs 마감됨 분리)
+      var openYrs = YEARS_STATE.filter(function (y) { return !y.isClosed; });
+      var closedYrs = YEARS_STATE.filter(function (y) { return y.isClosed; });
+
+      function buildNewYearCard(y) {
+        var statusParts = [];
+        if (y.isDefault) statusParts.push('<span class="rc-status-accent">기본 시작연도</span>');
+        if (y.isCurrent) statusParts.push('<span>현재 보는 중</span>');
+        statusParts.push(y.isClosed
+          ? '<span class="rc-status-closed">🔒 마감됨(조회전용)</span>'
+          : '<span class="rc-status-open">● 운영중</span>');
+        var statusLineHtml = statusParts.join('<span class="rc-status-sep">·</span>');
+
+        var balLabel1 = y.isClosed ? '초기 집행시재' : '이월예정 집행시재';
+        var balLabel2 = y.isClosed ? '초기 은행시재' : '이월예정 은행시재';
+        var balVal1 = y.isClosed ? y.openingCashBalance : y.carryCash;
+        var balVal2 = y.isClosed ? y.openingBankBalance : y.carryBank;
+
+        var safeActions = '';
+        if (!y.isCurrent) {
+          safeActions += '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-yr-open="' + y.year + '">📂 이 연도 화면 열기</button>';
+        }
+        if (!y.isDefault) {
+          safeActions += '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-yr-def="' + y.year + '">⭐ 기본 시작연도 지정</button>';
+        }
+
+        return '<div class="rc-year-card ' + (y.isClosed ? 'is-closed-yr' : 'is-open-yr') + '">' +
+          '<div class="rc-year-head">' +
+            '<span class="rc-year-title-text" style="border-left-color:' + y.themeHex + ';">' + y.appTitle + '</span>' +
+            '<div class="rc-year-status-line">' + statusLineHtml + '</div>' +
+          '</div>' +
+          '<div class="rc-year-meta">' +
+            '<span>📅 회계기간: <strong>' + y.fiscalStartMmdd + ' ~ ' + y.fiscalEndMmdd + '</strong></span>' +
+            (y.isClosed && y.closedAt ? '<span>🕒 마감: ' + y.closedAt + '</span>' : '') +
+          '</div>' +
+          '<div class="rc-bal-grid">' +
+            '<div class="rc-bal-tile">' +
+              '<div class="rc-bal-tile-label">' + balLabel1 + '</div>' +
+              '<div class="rc-bal-tile-val">$' + fmt(balVal1) + '</div>' +
+            '</div>' +
+            '<div class="rc-bal-tile">' +
+              '<div class="rc-bal-tile-label">' + balLabel2 + '</div>' +
+              '<div class="rc-bal-tile-val">$' + fmt(balVal2) + '</div>' +
+            '</div>' +
+          '</div>' +
+          (safeActions ? '<div class="rc-year-actions-safe">' + safeActions + '</div>' : '') +
+          '<div class="rc-year-actions-lock">' +
+            '<span class="rc-lock-hint">' +
+              (y.isClosed
+                ? '현재 조회 전용으로 잠겨 있습니다. 수정이 필요하면 해제하세요.'
+                : '연말 감사가 끝났다면 잠가서 입력·수정을 보호하세요.') +
+            '</span>' +
+            (y.isClosed
+              ? '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" data-yr-toggle="' + y.year + '">🔓 마감 해제</button>'
+              : '<button type="button" class="btn btn-danger-soft btn-sm v3-pill-btn-sm" data-yr-toggle="' + y.year + '">🔒 감사완료 마감(잠금)</button>') +
+          '</div>' +
+        '</div>';
+      }
+
+      document.getElementById('newOpenYearsContainer').innerHTML = openYrs.length
+        ? openYrs.map(buildNewYearCard).join('')
+        : '<div class="card"><p class="card-subtitle" style="margin:0;">현재 운영 중인 연도가 없습니다.</p></div>';
+
+      document.getElementById('btnTogglePastYears').querySelector('span').textContent = '🔒 마감 완료된 과거 회계연도 (' + closedYrs.length + '개)';
+      document.getElementById('newClosedYearsContainer').innerHTML = closedYrs.length
+        ? closedYrs.map(buildNewYearCard).join('')
+        : '<div class="card"><p class="card-subtitle" style="margin:0;">마감된 과거 회계연도가 없습니다.</p></div>';
+
+      // 이벤트 바인딩 (좌·우 공통)
+      document.querySelectorAll('[data-yr-open]').forEach(function (b) {
+        b.onclick = function () {
+          var yr = b.getAttribute('data-yr-open');
+          YEARS_STATE.forEach(function (item) { item.isCurrent = (item.year === yr); });
+          renderAllYears();
+          showToast(yr + '년 화면으로 전환되었습니다.');
+        };
+      });
+      document.querySelectorAll('[data-yr-def]').forEach(function (b) {
+        b.onclick = function () {
+          var yr = b.getAttribute('data-yr-def');
+          showConfirm(yr + '년을 모든 사용자의 기본 시작(Active) 연도로 지정하시겠습니까?', function () {
+            YEARS_STATE.forEach(function (item) { item.isDefault = (item.year === yr); });
+            renderAllYears();
+            showToast(yr + '년이 기본 시작연도로 지정되었습니다.');
+          });
+        };
+      });
+      document.querySelectorAll('[data-yr-toggle]').forEach(function (b) {
+        b.onclick = function () {
+          var yr = b.getAttribute('data-yr-toggle');
+          var target = YEARS_STATE.find(function (item) { return item.year === yr; });
+          if (!target) return;
+          var nextClosed = !target.isClosed;
+          var msg = nextClosed
+            ? (yr + ' 회계연도의 감사완료 마감(잠금)을 시행하시겠습니까?\n마감 후에는 모든 입력·수정이 차단됩니다.')
+            : (yr + ' 회계연도의 마감을 해제하고 다시 열겠습니까?');
+          showConfirm(msg, function () {
+            target.isClosed = nextClosed;
+            target.closedAt = nextClosed ? '2026-12-29 08:45' : '';
+            target.closedBy = nextClosed ? 'church.admin@gmail.com' : '';
+            renderAllYears();
+            showToast(nextClosed ? (yr + '년이 감사완료 마감되었습니다.') : (yr + '년 마감이 해제되었습니다.'));
+          });
+        };
+      });
+    }
+
+    // 초기 렌더링 (비교하기 편하도록 양쪽 보고서 미리보기도 바로 체험 가능하게 초기 상태 유지)
+    renderAllYears();
+  </script>
+</body>
+</html>

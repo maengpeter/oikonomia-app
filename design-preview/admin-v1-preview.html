@@ -1,0 +1,1449 @@
+<!--
+  File: admin-v1-preview.html
+  Version: v4.1.1-preview.2
+  Updated: 2026-12-29 07:26
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin 1단계 개선안 Preview 비교 (현재 v4.1.0 vs 개선안)</title>
+  <style>
+    :root {
+      --theme-primary: #195588;
+      --theme-primary-dark: #123e64;
+      --theme-primary-soft: rgba(25, 85, 136, 0.10);
+      --theme-primary-tint: rgba(25, 85, 136, 0.18);
+      --theme-primary-border: rgba(25, 85, 136, 0.24);
+      --theme-text-accent: #195588;
+      --income-color: #1d6fd6;
+      --expense-color: #b86b00;
+      --expense-soft: rgba(184, 107, 0, 0.12);
+      --danger-color: #d93025;
+      --danger-soft: rgba(217, 48, 37, 0.10);
+      --success-color: #188038;
+      --success-soft: rgba(24, 128, 56, 0.11);
+      --warning-color: #b45309;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --bg-page: #f4f7fa;
+      --bg-card: #ffffff;
+      --text-main: #1b2430;
+      --text-muted: #5f6c7b;
+      --border-color: #dce3ec;
+      --shadow-sm: 0 2px 8px rgba(16, 35, 58, 0.06);
+      --shadow-lg: 0 14px 36px rgba(16, 35, 58, 0.18);
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e5eaf0;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* 상단 Preview 비교 컨트롤 바 */
+    .preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    }
+    .preview-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .preview-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .preview-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pv-btn-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .pv-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pv-btn:hover { color: #ffffff; }
+    .pv-btn.is-active {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .pv-btn.is-new.is-active {
+      background: #22c55e;
+      color: #052e16;
+    }
+    .pv-pin-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pv-pin-btn.is-active {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #1e1b04;
+    }
+
+    /* 변경점 요약 스트립 */
+    .diff-banner {
+      max-width: 1280px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+    .diff-banner-inner {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-left: 4px solid #16a34a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--text-main);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .diff-banner-list {
+      margin: 4px 0 0 16px;
+      padding: 0;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    /* 스테이지 레이아웃 */
+    .preview-stage {
+      max-width: 1280px;
+      margin: 12px auto 32px;
+      padding: 0 12px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .preview-stage.is-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .preview-stage.is-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .device-column {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .device-label {
+      width: 100%;
+      max-width: var(--frame-max, 430px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 0 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .device-label.is-old { color: #475569; }
+    .device-label.is-new { color: #15803d; }
+
+    .device-frame {
+      width: 100%;
+      max-width: var(--frame-max, 430px);
+      background: var(--bg-page);
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      min-height: 760px;
+    }
+    .preview-stage.vp-mobile { --frame-max: 410px; }
+    .preview-stage.vp-pc { --frame-max: 820px; }
+    .preview-stage.is-split { --frame-max: 620px; }
+
+    /* 앱 모사 헤더 & 타이틀 바 */
+    .mock-header {
+      height: 50px;
+      background: var(--theme-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      flex-shrink: 0;
+    }
+    .mock-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .mock-year-pill {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+    .mock-title-bar {
+      background: #ffffff;
+      border-bottom: 4px solid #e2e8f0;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--theme-primary);
+    }
+    .mock-body {
+      padding: 12px;
+      flex: 1 1 auto;
+      overflow-x: clip;
+    }
+
+    /* 기존 Oikonomia 공통 컴포넌트 스타일 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .v3-top-accent-card {
+      border-top: 3px solid var(--theme-primary);
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--theme-primary-soft);
+      color: var(--theme-primary);
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success-color); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning-color); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger-color); }
+
+    .grid-2-always {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .form-control {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--theme-primary);
+      box-shadow: 0 0 0 3px var(--theme-primary-soft);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--theme-primary); color: #ffffff; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-outline { background: #ffffff; border-color: var(--border-color); color: var(--text-main); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger-color); }
+    .btn-soft-init {
+      background: var(--theme-primary-soft);
+      border-color: var(--theme-primary-border);
+      color: var(--theme-primary);
+    }
+    .btn-expense-reset {
+      background: var(--expense-soft);
+      border-color: rgba(184, 107, 0, 0.3);
+      color: var(--expense-color);
+    }
+    .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
+    .v3-pill-btn-sm { border-radius: 999px; }
+    .action-pill {
+      display: flex;
+      width: fit-content;
+      min-width: min(64%, 240px);
+      max-width: 100%;
+      margin: 6px auto 0;
+      padding: 0 18px;
+      border-radius: 999px;
+    }
+
+    /* 탭 바 */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border-color);
+      gap: 2px;
+    }
+    .seg-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 4px;
+      cursor: pointer;
+      position: relative;
+      opacity: 0.72;
+      transition: all 0.15s ease;
+    }
+    .seg-tab-btn.is-active {
+      color: var(--theme-primary);
+      opacity: 1;
+    }
+    .seg-tab-btn.is-active::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--theme-primary);
+    }
+
+    /* 체크박스 칩 & 알림 박스 */
+    .check-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 6px 0 12px;
+    }
+    .check-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .check-chip.is-danger-checked {
+      border-color: rgba(217, 48, 37, 0.45);
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .alert-box {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--theme-primary-soft);
+      border: 1px solid var(--theme-primary-border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+    .alert-box.is-warning {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .alert-box.is-success {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .login-notice-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 색상 스와치 */
+    .theme-color-trigger {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .theme-color-trigger-bar {
+      width: 52px;
+      height: 22px;
+      border-radius: 5px;
+    }
+    .theme-color-trigger-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .theme-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .theme-swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .theme-swatch-btn.is-active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #ffffff inset;
+    }
+
+    /* 진단 리스트 */
+    .diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .diag-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12.5px;
+    }
+
+    /* 개선안 전용: 단계 안내 / 접이식 고급 카드 */
+    .step-guide-box {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #1e3a5f;
+    }
+    .step-guide-title {
+      font-weight: 800;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-guide-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
+    .adv-details {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .adv-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      background: #fafcff;
+    }
+    .adv-details summary::-webkit-details-marker { display: none; }
+    .adv-details[open] summary {
+      border-bottom: 1px solid var(--border-color);
+    }
+    .adv-details-body {
+      padding: 12px 14px;
+    }
+    .adv-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--theme-primary-soft);
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--theme-primary);
+      flex-shrink: 0;
+      transition: transform 0.18s ease, background 0.15s ease;
+    }
+    .adv-details[open] .adv-chevron {
+      transform: rotate(180deg);
+      background: var(--theme-primary-tint);
+    }
+    .status-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .status-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .status-tile-lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .status-tile-val { font-size: 13.5px; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+    .field-help {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* 확인 모달 & 토스트 */
+    .app-confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app-confirm-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .app-confirm-header {
+      background: var(--theme-primary);
+      color: #ffffff;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .app-confirm-body {
+      padding: 16px 14px;
+      font-size: 13.5px;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+    .app-confirm-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 14px 14px;
+    }
+    .app-confirm-actions .btn {
+      min-width: 96px;
+      border-radius: 999px;
+    }
+    .app-modal-close-x {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 150;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    code {
+      background: #eef2f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 상단 비교 컨트롤 바 -->
+  <div class="preview-toolbar">
+    <div class="preview-toolbar-left">
+      <span class="preview-badge">STAGE 1 PREVIEW</span>
+      <span class="preview-title">Admin UI 개선안 비교 (원본 파일 무수정 · 인터랙티브 체험)</span>
+    </div>
+    <div class="preview-controls">
+      <div class="pv-btn-group" id="modeSwitch">
+        <button type="button" class="pv-btn" data-mode="OLD">현재 (v4.1.0)</button>
+        <button type="button" class="pv-btn is-new is-active" data-mode="NEW">개선안 (1단계)</button>
+        <button type="button" class="pv-btn" data-mode="SPLIT">나란히 비교</button>
+      </div>
+      <div class="pv-btn-group" id="vpSwitch">
+        <button type="button" class="pv-btn is-active" data-vp="mobile">모바일 폭</button>
+        <button type="button" class="pv-btn" data-vp="pc">PC 폭</button>
+      </div>
+      <button type="button" class="pv-pin-btn" id="btnTogglePinGate">🔐 PIN 화면 비교</button>
+    </div>
+  </div>
+
+  <!-- 1단계 핵심 변경점 요약 -->
+  <div class="diff-banner">
+    <div class="diff-banner-inner">
+      <div>
+        <strong>1단계 핵심 개선 포인트 (기존 기능 100% 유지 · 흐름과 표현만 단순화)</strong>
+        <ul class="diff-banner-list">
+          <li><strong>탭 순서 재정렬:</strong> <code>현재 상태·설정</code>(1번) → <code>새 회계연도 만들기</code>(2번) → <code>폴더·시트 교체 (고급)</code>(3번)으로 초보자 눈높이 정렬</li>
+          <li><strong>위험 기본값 제거:</strong> 폴더 연결의 <em>"같은 연도 덮어쓰기"</em> 기본 체크 해제 + 체크 시 빨간 경고 표시</li>
+          <li><strong>숨김 메뉴 해제 &amp; 용어 순화:</strong> 5회 클릭 숨김 <code>Root 관리</code>를 1번 탭 하단 접이식 카드로 명시 · <code>ScriptProperties</code>/<code>초기화</code> 등 오해 소지 표현 순화</li>
+          <li><strong>문구 오류 수정:</strong> Admin PIN 게이트 구 권한 문구(<code>재정운영자</code> 제거 → <code>교회관리 · 앱관리</code>) 및 중복 확인 문구 정리</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 Preview 스테이지 -->
+  <div id="previewStage" class="preview-stage vp-mobile"></div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ========================================================================
+     * 가상 운영 데이터 (실제 oikonomia v4.1.0 구조 기반 Mock)
+     * ======================================================================== */
+    var MOCK = {
+      activeYear: '2026',
+      currentYear: '2026',
+      projectName: 'Oikonomia교회재정',
+      appTitle: '2026 Oikonomia교회재정',
+      themeHex: '#195588',
+      fiscalStartMmdd: '01-01',
+      fiscalEndMmdd: '12-31',
+      openingCashBalance: 12450.50,
+      openingBankBalance: 13200.50,
+      closingPreview: {
+        executionBalance: 28410.75,
+        bankBalance: 29160.75,
+        pendingChequeCount: 2,
+        pendingChequeTotal: 750.00
+      },
+      mainFolderId: '1OXnXXDlwJ0FMn1pX46cGx7sk-VbqDeYr',
+      incomeSheetId: '14IbQsrKpUEJgqiST77Oo0yvVn2LH6whVuP-4vCzL18w',
+      expenseSheetId: '1DvtQcAYGRRWQL2_iTn1m5HQVF_-nf0sq8m7qeQZtaqM',
+      payrollSheetId: '1dwypPqp-QqMyb_NcgLsVf5hddw8payFlkMY_9GvtsHg',
+      prevYearIncomeSheetId: '',
+      skipPastYearWarn: false,
+      rootAdmins: {
+        churchAdminRootEmail: 'church.admin@gmail.com',
+        defaultChurchAdminEmail: 'church.admin@gmail.com',
+        appAdminRootEmails: ['maengpeter@gmail.com']
+      },
+      diagnostics: [
+        { label: '헌금 스프레드시트', ok: true, detail: 'AA2026헌금기록 (필수 5/5탭)' },
+        { label: '지출 스프레드시트', ok: true, detail: 'BB2026집행기록 (필수 6/6탭)' },
+        { label: '급여세금 시트 (CC)', ok: true, detail: 'CC2026급여세금 (필수 3/3탭)' },
+        { label: '헌금 영수증 템플릿', ok: true, detail: 'TP_2026_CRA헌금영수증_Template' },
+        { label: '메인 폴더', ok: true, detail: '2026_Oikonomia_실데이터' },
+        { label: '백업 폴더 (DataBackUp)', ok: true, detail: '11DataBackUp' },
+        { label: '헌금 영수증 폴더', ok: true, detail: '12DonationReceipts' },
+        { label: '지출 영수증 폴더', ok: true, detail: '13ExpenseReceipts' },
+        { label: 'Contents 폴더', ok: true, detail: '14Contents' },
+        { label: '급여명세, 세금서류 폴더', ok: true, detail: '15Payroll' }
+      ],
+      aiPrompt: '첨부한 기존 교회 회계 엑셀/구글시트를 Oikonomia 표준 시트 구조(AA헌금기록, BB집행기록, CC급여세금)로 변환해 주세요.\n1) 헌금기록원장: 입력ID, 헌금일자, 헌금기준날짜, 헌금경유...'
+    };
+
+    var PRESETS_8 = [
+      { label: '클래식 블루', hex: '#195588' },
+      { label: '에메랄드 그린', hex: '#1E6B52' },
+      { label: '딥 인디고', hex: '#3B429F' },
+      { label: '버건디 와인', hex: '#7D2E46' },
+      { label: '슬레이트 틸', hex: '#1F6F78' },
+      { label: '어텀 브론즈', hex: '#8C4A1C' },
+      { label: '로열 플럼', hex: '#4A3F7A' },
+      { label: '포레스트 파인', hex: '#2C4A3E' }
+    ];
+
+    var state = {
+      viewMode: 'NEW',       // 'OLD' | 'NEW' | 'SPLIT'
+      viewport: 'mobile',    // 'mobile' | 'pc'
+      showPinGate: false,
+      oldTab: 'activeFolder',// 'activeFolder' | 'rollover' | 'settings' | 'rootAdmins'
+      oldDiagShown: false,
+      oldRootTaps: 0,
+      newTab: 'status',      // 'status' | 'rollover' | 'advanced'
+      newDiagShown: false
+    };
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtAmt(v) {
+      var n = Math.round((Number(v) || 0) * 100) / 100;
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtComma(raw) {
+      var s = String(raw || '').replace(/,/g, '').replace(/[^0-9.\-]/g, '');
+      if (!s) return '';
+      var parts = s.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.length > 1 ? (parts[0] + '.' + parts[1]) : parts[0];
+    }
+
+    var _toastTimer = null;
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-show');
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2400);
+    }
+
+    function showConfirm(message, title) {
+      return new Promise(function (resolve) {
+        var ov = document.createElement('div');
+        ov.className = 'app-confirm-overlay';
+        ov.innerHTML =
+          '<div class="app-confirm-card">' +
+            '<div class="app-confirm-header">' +
+              '<span>' + esc(title || MOCK.projectName) + '</span>' +
+              '<button type="button" class="app-modal-close-x" id="cfClose">×</button>' +
+            '</div>' +
+            '<div class="app-confirm-body">' + esc(message) + '</div>' +
+            '<div class="app-confirm-actions">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="cfCancel">취소</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="cfOk">확인</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(ov);
+        function done(v) { ov.remove(); resolve(v); }
+        ov.querySelector('#cfClose').onclick = function () { done(false); };
+        ov.querySelector('#cfCancel').onclick = function () { done(false); };
+        ov.querySelector('#cfOk').onclick = function () { done(true); };
+        ov.onclick = function (e) { if (e.target === ov) done(false); };
+      });
+    }
+
+    function renderDeviceShell(kind, innerHtml) {
+      var isOld = kind === 'OLD';
+      var labelText = isOld ? '현재 버전 (v4.1.0)' : '개선안 (1단계 Preview)';
+      var subText = isOld ? 'Active Folder가 첫 화면 · Root 5회 클릭 숨김' : '현재 상태·설정이 첫 화면 · 용어/흐름 단순화';
+      return (
+        '<div class="device-column">' +
+          '<div class="device-label ' + (isOld ? 'is-old' : 'is-new') + '">' +
+            '<span>' + esc(labelText) + '</span>' +
+            '<span style="font-size:11px; font-weight:600; opacity:0.85;">' + esc(subText) + '</span>' +
+          '</div>' +
+          '<div class="device-frame">' +
+            '<div class="mock-header">' +
+              '<div class="mock-header-left">☰ ' + esc(MOCK.appTitle) + '</div>' +
+              '<span class="mock-year-pill">2026년 ▾</span>' +
+            '</div>' +
+            '<div class="mock-title-bar">' +
+              '<span>🔄</span>' +
+              '<span>Admin 설정</span>' +
+              '<span style="font-size:11.5px; color:var(--text-muted);">A- A+ 🔍?</span>' +
+            '</div>' +
+            '<div class="mock-body" data-shell="' + kind + '">' + innerHtml + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* ========================================================================
+     * A. 현재 Admin (v4.1.0) 그대로 재현
+     * ======================================================================== */
+    function buildOldAdminHtml() {
+      if (state.showPinGate) {
+        return (
+          '<div class="card">' +
+            '<div class="card-header">' +
+              '<h2 class="card-title">🔐 Admin PIN 인증</h2>' +
+              '<span class="badge">2차 보안</span>' +
+            '</div>' +
+            '<p class="card-subtitle" style="margin-bottom:10px;">최고관리자·재정운영자 전용 영역입니다. Admin PIN을 입력해 주세요. <span class="badge badge-danger" style="margin-left:4px;">구 문구 잔재</span></p>' +
+            '<div class="form-row">' +
+              '<label class="form-label">Admin PIN</label>' +
+              '<input type="password" class="form-control" value="••••" placeholder="Admin PIN 입력">' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-old-unlock>인증하고 열기</button>' +
+            '<div class="login-notice-box">' +
+              '※ Admin PIN은 5회 연속 오류 시 5분간 자동 잠금됩니다.<br>' +
+              '※ Admin PIN은 GAS Property에서 설정됩니다. 앱관리자에게 문의하세요.' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      var isRoot = state.oldTab === 'rootAdmins';
+      var tabs = [
+        { k: 'activeFolder', t: 'Active Folder' },
+        { k: 'rollover', t: '새회기 설정' },
+        { k: 'settings', t: '시스템 설정·진단' }
+      ];
+
+      var topCard =
+        '<div class="card" style="padding-bottom:10px;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">' +
+            '<p class="card-subtitle" style="margin:0;">기본 Active 연도: <strong>' + MOCK.activeYear + '</strong> · 현재 연도: <strong>' + MOCK.currentYear + '</strong></p>' +
+            '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-demo-toast="대시보드로 나갑니다 (Preview)">나가기</button>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:flex-end; margin-bottom:' + (isRoot ? '0' : '6px') + ';">' +
+            '<button type="button" data-old-root-tap style="border:none; background:transparent; color:var(--text-muted); opacity:0.38; font-size:11px; font-weight:700; cursor:pointer; padding:2px 4px;">Root 관리</button>' +
+          '</div>' +
+          (isRoot ? '' : (
+            '<div class="seg-tabs">' +
+              tabs.map(function (tb) {
+                return '<button type="button" class="seg-tab-btn ' + (state.oldTab === tb.k ? 'is-active' : '') + '" data-old-tab="' + tb.k + '">' + tb.t + '</button>';
+              }).join('') +
+            '</div>'
+          )) +
+        '</div>';
+
+      var body = '';
+      if (isRoot) {
+        body =
+          '<div style="margin-bottom:8px;"><button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-old-tab="activeFolder">← Admin 메뉴로 돌아가기</button></div>' +
+          '<div class="card">' +
+            '<h3 class="card-title" style="margin-bottom:4px;">👑 교회관리(Root) · 앱관리(Root) 관리</h3>' +
+            '<p class="card-subtitle" style="margin-bottom:10px;">(숨김 버튼 5회 클릭으로 진입 성공)</p>' +
+            '<div class="form-row"><label class="form-label">1. 교회관리(Root) 이메일</label><input type="email" class="form-control" value="' + esc(MOCK.rootAdmins.churchAdminRootEmail) + '"></div>' +
+            '<div class="form-row"><label class="form-label">2. 앱관리(Root) 이메일 목록</label><div class="diag-item"><span>' + esc(MOCK.rootAdmins.appAdminRootEmails[0]) + '</span><span class="badge">PIN 리셋</span></div></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="교회관리(Root) 및 앱관리(Root) 설정을 저장하시겠습니까?">Root 관리자 설정 저장</button>' +
+          '</div>';
+      } else if (state.oldTab === 'activeFolder') {
+        body =
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">Active Folder</h3><p class="card-subtitle">다른곳에서 사용된 구글시트를 이용하여, 본 시스템으로 옮겨서 앱을 사용할 수 있습니다.</p></div></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">회계연도 (4자리) *</label><input type="text" class="form-control" placeholder="예: 2026"></div>' +
+              '<div class="form-row"><label class="form-label">상단 앱 타이틀</label><input type="text" class="form-control" placeholder="예: 2026 Oikonomia교회재정"></div>' +
+            '</div>' +
+            '<div class="form-row"><label class="form-label">Active Folder ID 또는 드라이브 URL *</label><input type="text" class="form-control" placeholder="예: 1up75XSfOsVDxwDwFYWp0VQetAZ-pX2gh 또는 드라이브 폴더 URL"></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">회계 시작일 (MM-DD)</label><input type="text" class="form-control" value="01-01"></div>' +
+              '<div class="form-row"><label class="form-label">회계 종료일 (MM-DD)</label><input type="text" class="form-control" value="12-31"></div>' +
+            '</div>' +
+            '<div class="check-grid">' +
+              '<label class="check-chip"><input type="checkbox" checked><span>연결 즉시 이 연도를 기본 Active로 실행</span></label>' +
+              '<label class="check-chip is-danger-checked"><input type="checkbox" checked><span>같은 연도가 이미 등록되어 있으면 덮어쓰기(교체) <strong>(기본 체크됨!)</strong></span></label>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2026년 Active Folder를 연결하시겠습니까?\n(AppSheet 폴더인 경우 원본은 수정하지 않고 Oikonomia 표준 변환본을 자동 생성합니다.)">Active Folder 연결 및 실행 준비</button>' +
+          '</div>' +
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">시트만 바꾸기 (2026년 개별 교체)</h3><p class="card-subtitle">폴더 전체를 다시 연결하지 않고 선택한 시트 1개만 새 시트 ID(또는 URL)로 교체합니다.</p></div></div>' +
+            '<div class="form-row"><label class="form-label">교체할 시트 선택</label>' +
+              '<select class="form-control">' +
+                '<option>헌금 스프레드시트 (AA)</option>' +
+                '<option>지출 스프레드시트 (BB)</option>' +
+                '<option>급여세금 스프레드시트 (CC)</option>' +
+                '<option>중간회기 · 전년도 헌금시트 (FA)</option>' +
+                '<option>중간회기 · 전년도 지출시트 (FB)</option>' +
+                '<option>중간회기 · 전년도 급여세금시트 (FC)</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="card-subtitle" style="margin-bottom:8px;">현재 연결 ID: <code>' + esc(MOCK.incomeSheetId) + '</code></div>' +
+            '<div class="form-row"><label class="form-label">새 시트 ID 또는 URL</label><input type="text" class="form-control" placeholder="구글 시트 URL 또는 ID 붙여넣기"></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2026년 [헌금 스프레드시트 (AA)]를 입력하신 시트로 교체하시겠습니까?">선택 시트 교체 저장</button>' +
+          '</div>' +
+          '<button type="button" class="btn btn-soft-init action-pill" data-demo-toast="AI 변환 명령어 카드 토글">외부 시트 변환 AI 도움받기</button>';
+      } else if (state.oldTab === 'rollover') {
+        body =
+          '<div class="card">' +
+            '<div class="card-header"><div><h3 class="card-title">새 회계년도 설정</h3><p class="card-subtitle">새 회기 Main Folder ID만 입력하면 템플릿 하위폴더·헌금/지출 시트·영수증 문서를 통째로 복사하고 자동 연결합니다.</p></div></div>' +
+            '<div class="login-notice-box" style="margin-top:0; margin-bottom:10px;"><strong>2026년 현재 마감 참고값:</strong> 집행시재 <strong>$' + fmtAmt(MOCK.closingPreview.executionBalance) + '</strong> · 은행시재 <strong>$' + fmtAmt(MOCK.closingPreview.bankBalance) + '</strong> · 미출금 수표 <strong>2건 ($750.00)</strong></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">새 회계연도 (4자리) *</label><input type="text" class="form-control" value="2027"></div>' +
+              '<div class="form-row"><label class="form-label">이월 원본 연도</label><select class="form-control"><option>2026년 (2026 Oikonomia교회재정)</option></select></div>' +
+            '</div>' +
+            '<div class="form-row"><label class="form-label">새회계년도 구글 Drive Folder ID(또는 URL) *</label><input type="text" class="form-control" placeholder="https://drive.google.com/drive/folders/... 또는 폴더 ID"></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">기초집행시재 (전년도 이월)</label><input type="text" class="form-control" value="' + fmtAmt(MOCK.closingPreview.executionBalance) + '"></div>' +
+              '<div class="form-row"><label class="form-label">기초은행시재 (전년도 이월)</label><input type="text" class="form-control" value="' + fmtAmt(MOCK.closingPreview.bankBalance) + '"></div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2027 새회계년도 폴더·시트를 생성하시겠습니까?\n진행하시겠습니까?">새회계년도 폴더.시트 생성</button>' +
+          '</div>';
+      } else {
+        var oldDiagHtml = state.oldDiagShown
+          ? '<div class="diag-list">' + MOCK.diagnostics.map(function (c) {
+              return '<div class="diag-item"><div><strong>' + esc(c.label) + '</strong><div class="card-subtitle">' + esc(c.detail) + '</div></div><span class="badge badge-success">정상</span></div>';
+            }).join('') + '</div>'
+          : '<p class="card-subtitle" style="text-align:center;">위 버튼을 눌러 현재 연도 연결 상태를 점검할 수 있습니다.</p>';
+
+        body =
+          '<div class="card">' +
+            '<div class="card-header"><div><h3 class="card-title">연결된 구글시트의 탭, 컬럼헤더 점검/초기화</h3><p class="card-subtitle">연도 설정 및 Active 폴더가 바뀐 경우 연결된 구글시트의 탭·컬럼헤더와 1행 경고 보호를 점검·초기화합니다.</p></div></div>' +
+            '<button type="button" class="btn btn-soft-init action-pill" data-demo-confirm="연결된 구글시트의 탭·컬럼헤드를 점검/초기화하시겠습니까?">탭 컬럼헤드 점검/초기화</button>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><div><h3 class="card-title">2026년 환경설정 수정</h3><p class="card-subtitle">저장 시 코드 재배포 없이 즉시 ScriptProperties에 반영됩니다. (영수증 템플릿은 <code>14Contents</code> 내 <code>TP</code> 시작 문서 자동 인식)</p></div></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">앱 타이틀</label><input type="text" class="form-control" value="' + esc(MOCK.appTitle) + '"></div>' +
+              '<div class="form-row"><label class="form-label">회계 기간</label><input type="text" class="form-control" value="01-01 ~ 12-31"></div>' +
+            '</div>' +
+            '<div class="form-row"><label class="form-label">CRA용 전년도 헌금시트 ID (선택 · <code>FA</code> 시트 자동 인식)</label><input type="text" class="form-control" placeholder="비워두면 FA 전년도 시트를 자동 연결합니다"></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2026년 환경설정을 저장하시겠습니까?\n진행하시겠습니까?">현재 연도 설정 저장</button>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><div><h3 class="card-title">2026년 시트·폴더 연결 진단</h3><p class="card-subtitle">헌금(AA)/지출(BB)/급여(CC) 시트와 드라이브 폴더(11~15 · TP 템플릿 포함)를 한 번에 점검합니다.</p></div></div>' +
+            '<div class="alert-box" style="margin-bottom:8px; word-break:break-all;">현재 연결 메인 폴더 ID: <code>' + esc(MOCK.mainFolderId) + '</code></div>' +
+            '<button type="button" class="btn btn-soft-init action-pill" data-old-run-diag>연결 상태 점검 실행</button>' +
+            oldDiagHtml +
+          '</div>';
+      }
+
+      return topCard + body;
+    }
+
+    /* ========================================================================
+     * B. 개선안 Admin (1단계 Preview)
+     * ======================================================================== */
+    function buildNewAdminHtml() {
+      if (state.showPinGate) {
+        return (
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header">' +
+              '<h2 class="card-title">🔐 관리자 2차 인증 (Admin PIN)</h2>' +
+              '<span class="badge">교회관리 · 앱관리 전용</span>' +
+            '</div>' +
+            '<p class="card-subtitle" style="margin-bottom:10px;">교회 환경설정, 새 회계연도 개설, 드라이브 연결을 관리하는 공간입니다. 관리자용 Admin PIN을 입력해 주세요.</p>' +
+            '<div class="form-row">' +
+              '<label class="form-label">Admin PIN</label>' +
+              '<input type="password" class="form-control" value="••••" placeholder="Admin PIN 입력">' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-new-unlock>인증하고 열기</button>' +
+            '<div class="login-notice-box">' +
+              '※ 5회 연속 잘못 입력하면 보안을 위해 5분간 자동 잠금됩니다.<br>' +
+              '※ Admin PIN을 잊으신 경우 앱관리자에게 문의해 주세요.' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      var tabs = [
+        { k: 'status', t: '현재 상태·설정' },
+        { k: 'rollover', t: '새 회계연도' },
+        { k: 'advanced', t: '폴더·시트 교체' }
+      ];
+
+      var topCard =
+        '<div class="card" style="padding-bottom:10px;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">' +
+            '<div style="font-size:12.5px; color:var(--text-muted);">' +
+              '기본 시작 연도: <strong style="color:var(--text-main);">' + MOCK.activeYear + '년</strong> · 현재 화면: <strong style="color:var(--theme-primary);">' + MOCK.currentYear + '년</strong>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-demo-toast="Admin 인증을 잠그고 대시보드로 돌아갑니다">나가기</button>' +
+          '</div>' +
+          '<div class="seg-tabs">' +
+            tabs.map(function (tb) {
+              return '<button type="button" class="seg-tab-btn ' + (state.newTab === tb.k ? 'is-active' : '') + '" data-new-tab="' + tb.k + '">' + tb.t + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+
+      var body = '';
+
+      if (state.newTab === 'status') {
+        var swatches = PRESETS_8.map(function (p) {
+          var act = p.hex.toUpperCase() === MOCK.themeHex.toUpperCase();
+          return '<button type="button" class="theme-swatch-btn ' + (act ? 'is-active' : '') + '" data-new-swatch="' + p.hex + '" title="' + p.label + '" style="background:' + p.hex + ';"></button>';
+        }).join('');
+
+        var diagBody = state.newDiagShown
+          ? '<div class="alert-box is-success" style="margin-top:10px;"><strong>✅ 모든 연결 정상 (10/10)</strong> — 헌금·지출·급여 시트와 영수증·백업 폴더가 모두 정상 연결되어 있습니다.</div>' +
+            '<div class="diag-list">' + MOCK.diagnostics.map(function (c) {
+              return '<div class="diag-item"><div><strong>' + esc(c.label) + '</strong><div class="card-subtitle">' + esc(c.detail) + '</div></div><span class="badge badge-success">정상</span></div>';
+            }).join('') + '</div>'
+          : '<p class="card-subtitle" style="text-align:center; margin-top:8px;">처음 연결했거나 파일이 안 열릴 때 위 버튼으로 상태를 바로 확인할 수 있습니다.</p>';
+
+        body =
+          /* 1. 현재 연결 상태 한눈에 보기 + 진단 */
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header">' +
+              '<div>' +
+                '<h3 class="card-title">1. ' + MOCK.currentYear + '년 연결 상태 확인</h3>' +
+                '<p class="card-subtitle">구글 드라이브 폴더와 헌금·지출·급여 시트가 정상 연결되어 있는지 확인합니다.</p>' +
+              '</div>' +
+              '<span class="badge badge-success">운영중</span>' +
+            '</div>' +
+            '<div class="status-summary-grid">' +
+              '<div class="status-tile"><div class="status-tile-lbl">회계기간</div><div class="status-tile-val">' + MOCK.fiscalStartMmdd + ' ~ ' + MOCK.fiscalEndMmdd + '</div></div>' +
+              '<div class="status-tile"><div class="status-tile-lbl">연결 메인 폴더</div><div class="status-tile-val" style="font-size:12px; color:var(--theme-primary);">드라이브 열기 ↗</div></div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-soft-init action-pill" data-new-run-diag>연결 상태 점검 실행</button>' +
+            diagBody +
+          '</div>' +
+
+          /* 2. 현재 연도 기본 설정 수정 */
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header">' +
+              '<div>' +
+                '<h3 class="card-title">2. ' + MOCK.currentYear + '년 기본 설정 수정</h3>' +
+                '<p class="card-subtitle">교회 앱 이름, 연도 색상, 회계기간, 기초이월시재를 수정하면 즉시 반영됩니다.</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row">' +
+                '<label class="form-label">상단 앱 이름</label>' +
+                '<input type="text" class="form-control" id="newAppTitle" value="' + esc(MOCK.appTitle) + '">' +
+              '</div>' +
+              '<div class="form-row">' +
+                '<label class="form-label">연도 구분 색상</label>' +
+                '<button type="button" class="theme-color-trigger" data-demo-toast="추가 짙은 8색 및 맞춤 색상 창이 열립니다"><span class="theme-color-trigger-bar" id="newThemeBar" style="background:' + MOCK.themeHex + ';"></span><span class="theme-color-trigger-label">추가 색상 ▾</span></button>' +
+                '<div class="theme-swatch-row">' + swatches + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">회계 시작일 (월-일)</label><input type="text" class="form-control" value="' + MOCK.fiscalStartMmdd + '"></div>' +
+              '<div class="form-row"><label class="form-label">회계 종료일 (월-일)</label><input type="text" class="form-control" value="' + MOCK.fiscalEndMmdd + '"></div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">기초 집행시재 ($)</label><input type="text" class="form-control" data-live-comma value="' + fmtAmt(MOCK.openingCashBalance) + '"></div>' +
+              '<div class="form-row"><label class="form-label">기초 은행시재 ($)</label><input type="text" class="form-control" data-live-comma value="' + fmtAmt(MOCK.openingBankBalance) + '"></div>' +
+            '</div>' +
+            '<details style="margin:4px 0 10px;">' +
+              '<summary style="font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">▸ 중간회기(1월 시작이 아닌 교회) 전년도 시트 직접 지정 (선택)</summary>' +
+              '<div class="form-row" style="margin-top:8px; margin-bottom:0;">' +
+                '<label class="form-label">전년도 헌금 시트 주소 또는 ID</label>' +
+                '<input type="text" class="form-control" placeholder="비워두면 폴더 내 전년도 시트(FA)를 자동 인식합니다">' +
+              '</div>' +
+            '</details>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2026년 기본 설정을 저장하시겠습니까?">기본 설정 저장</button>' +
+          '</div>' +
+
+          /* 3. 고급 관리 (접이식 2개) */
+          '<details class="adv-details">' +
+            '<summary><span>🛠 시트 구조 점검 및 1행 보호 적용 <span class="badge" style="margin-left:4px;">안전 점검</span></span><span class="adv-chevron">▾</span></summary>' +
+            '<div class="adv-details-body">' +
+              '<p class="card-subtitle" style="margin:0 0 10px;">연결된 헌금·지출·급여 시트에 빠진 탭이나 열 제목이 없는지 확인하고, 1행 제목줄에 실수 방지 잠금(🔒)을 적용합니다.<br><strong>※ 기존에 입력된 재정 데이터는 절대 삭제되지 않습니다.</strong></p>' +
+              '<button type="button" class="btn btn-soft-init action-pill" data-demo-confirm="연결된 헌금·지출·급여 시트의 탭·열 제목을 점검하고 1행 보호를 적용하시겠습니까?\n(기존 데이터는 삭제되지 않습니다.)">시트 구조 점검 실행</button>' +
+            '</div>' +
+          '</details>' +
+
+          '<details class="adv-details">' +
+            '<summary><span>👑 최고관리자(Root) · 경고 예외 설정</span><span class="adv-chevron">▾</span></summary>' +
+            '<div class="adv-details-body">' +
+              '<p class="card-subtitle" style="margin:0 0 10px;">기존에 5번 클릭해야 열리던 숨김 메뉴를 이곳에 안전하게 배치했습니다. (Admin PIN 통과 후 접근)</p>' +
+              '<div class="form-row">' +
+                '<label class="form-label">교회관리(Root) 이메일 — 모든 알림 및 발송 메일 자동 CC</label>' +
+                '<input type="email" class="form-control" value="' + esc(MOCK.rootAdmins.churchAdminRootEmail) + '">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">' +
+                  '<span class="field-help">비우고 저장하면 DB 소유 계정으로 복원됩니다.</span>' +
+                  '<button type="button" class="btn btn-expense-reset btn-sm v3-pill-btn-sm" data-demo-confirm="교회관리(Root) 계정의 PIN을 초기번호(1111)로 리셋하시겠습니까?">PIN 리셋 (1111)</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="form-row">' +
+                '<label class="form-label">앱관리(Root) 이메일 목록 (1명)</label>' +
+                '<div class="diag-item">' +
+                  '<span>' + esc(MOCK.rootAdmins.appAdminRootEmails[0]) + '</span>' +
+                  '<div style="display:flex; gap:4px;">' +
+                    '<button type="button" class="btn btn-expense-reset btn-sm v3-pill-btn-sm" data-demo-confirm="앱관리(Root) 계정의 PIN을 1111로 리셋하시겠습니까?">PIN 리셋</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" data-demo-toast="목록에서 제거 (저장 시 반영)">삭제</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-primary action-pill" style="margin-bottom:12px;" data-demo-confirm="최고관리자(Root) 이메일 설정을 저장하시겠습니까?">최고관리자 설정 저장</button>' +
+              '<hr style="border:none; border-top:1px solid var(--border-color); margin:10px 0;">' +
+              '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+                '<div><div style="font-size:12.5px; font-weight:700;">지난 회계연도 수정 시 경고 팝업</div><div class="field-help">현재: <strong>경고 표시중 (권장)</strong></div></div>' +
+                '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-demo-confirm="회계연도가 지난 연도를 수정할 때 경고 팝업을 끄시겠습니까?">경고 끄기</button>' +
+              '</div>' +
+            '</div>' +
+          '</details>';
+      } else if (state.newTab === 'rollover') {
+        body =
+          '<div class="step-guide-box">' +
+            '<div class="step-guide-title">📋 새 회계연도 개설 3단계 안내</div>' +
+            '<ol class="step-guide-list">' +
+              '<li>구글 드라이브에서 <strong>새 연도 빈 폴더</strong>(예: <code>2027_교회재정</code>)를 먼저 만듭니다.</li>' +
+              '<li>그 폴더를 열고 <strong>브라우저 주소창의 링크(URL)</strong>를 복사해 아래에 붙여넣습니다.</li>' +
+              '<li>아래 생성 버튼을 누르면 시트·하위폴더·명단이 자동으로 복사·연결됩니다.</li>' +
+            '</ol>' +
+          '</div>' +
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">새 회계연도 만들기</h3><p class="card-subtitle">기존 연도의 데이터는 그대로 보존되며, 새 폴더에 새해 시트가 자동 생성됩니다.</p></div></div>' +
+            '<div class="alert-box" style="margin-bottom:10px;"><strong>2026년 현재 마감 참고값:</strong> 집행시재 <strong>$' + fmtAmt(MOCK.closingPreview.executionBalance) + '</strong> · 은행시재 <strong>$' + fmtAmt(MOCK.closingPreview.bankBalance) + '</strong> · 미출금 수표 <strong>2건 ($750.00)</strong></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">새 회계연도 (4자리) *</label><input type="text" class="form-control" value="2027"></div>' +
+              '<div class="form-row"><label class="form-label">명단·항목 가져올 연도</label><select class="form-control"><option>2026년 (2026 Oikonomia교회재정)</option></select></div>' +
+            '</div>' +
+            '<div class="form-row">' +
+              '<label class="form-label">새 연도 구글 드라이브 폴더 링크 (URL) *</label>' +
+              '<input type="text" class="form-control" placeholder="예: https://drive.google.com/drive/folders/..."> ' +
+              '<div class="field-help">폴더 주소 전체를 그대로 붙여넣으셔도 됩니다.</div>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">회계 시작일 (월-일)</label><input type="text" class="form-control" id="newNyStart" value="01-01"></div>' +
+              '<div class="form-row"><label class="form-label">회계 종료일 (월-일)</label><input type="text" class="form-control" id="newNyEnd" value="12-31"></div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-preset-period="01-01|12-31">1월~12월 (일반)</button>' +
+              '<button type="button" class="btn btn-outline btn-sm v3-pill-btn-sm" data-preset-period="03-01|02-28">3월~2월 (중간회기)</button>' +
+            '</div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">기초 집행시재 ($)</label><input type="text" class="form-control" data-live-comma value="' + fmtAmt(MOCK.closingPreview.executionBalance) + '"></div>' +
+              '<div class="form-row"><label class="form-label">기초 은행시재 ($)</label><input type="text" class="form-control" data-live-comma value="' + fmtAmt(MOCK.closingPreview.bankBalance) + '"></div>' +
+            '</div>' +
+            '<div class="field-help" style="margin:-4px 0 10px;">※ 전년도 마감 전이라면 임시값(또는 0)으로 먼저 만들고, <strong>나중에 [현재 상태·설정] 탭에서 수정</strong>할 수 있습니다.</div>' +
+            '<details style="margin-bottom:12px;">' +
+              '<summary style="font-size:12.5px; font-weight:700; color:var(--theme-primary); cursor:pointer;">▸ 전년도 데이터 자동 이월 항목 보기 (기본 6개 선택됨)</summary>' +
+              '<div class="check-grid" style="margin-top:8px;">' +
+                '<label class="check-chip"><input type="checkbox" checked><span>헌금자명단 (가족번호 연도 자동변경)</span></label>' +
+                '<label class="check-chip"><input type="checkbox" checked><span>사용자 권한 및 개인 PIN</span></label>' +
+                '<label class="check-chip"><input type="checkbox" checked><span>헌금항목·예산 (누적 0 초기화)</span></label>' +
+                '<label class="check-chip"><input type="checkbox" checked><span>지출항목·예산 (누적 0 초기화)</span></label>' +
+                '<label class="check-chip"><input type="checkbox" checked><span>집행처 목록</span></label>' +
+                '<label class="check-chip"><input type="checkbox" checked><span>미출금 수표 이월</span></label>' +
+                '<label class="check-chip"><input type="checkbox"><span>생성 즉시 기본 시작 연도로 전환</span></label>' +
+              '</div>' +
+            '</details>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2027년 새 회계연도 폴더와 시트를 생성하시겠습니까?">새 회계연도 생성하기</button>' +
+          '</div>';
+      } else {
+        body =
+          '<div class="alert-box is-warning" style="margin-bottom:12px;">' +
+            '<strong>⚠ 고급 기능 안내:</strong> 평소에는 사용할 필요가 없습니다. 이미 만들어진 다른 회계 폴더를 연결하거나, 시트 파일 1개만 새 파일로 바꿀 때만 사용해 주세요.' +
+          '</div>' +
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">기존 드라이브 폴더 연결</h3><p class="card-subtitle">이미 준비된 표준 회계 폴더(또는 외부 변환 폴더)를 앱에 연결합니다.</p></div></div>' +
+            '<div class="grid-2-always">' +
+              '<div class="form-row"><label class="form-label">연결할 회계연도 *</label><input type="text" class="form-control" placeholder="예: 2026"></div>' +
+              '<div class="form-row"><label class="form-label">상단 앱 이름</label><input type="text" class="form-control" placeholder="예: 2026 Oikonomia교회재정"></div>' +
+            '</div>' +
+            '<div class="form-row">' +
+              '<label class="form-label">구글 드라이브 폴더 링크 (URL) *</label>' +
+              '<input type="text" class="form-control" placeholder="https://drive.google.com/drive/folders/..."> ' +
+            '</div>' +
+            '<div class="check-grid">' +
+              '<label class="check-chip"><input type="checkbox" checked><span>연결 후 이 연도를 기본 시작 연도로 사용</span></label>' +
+              '<label class="check-chip" id="newOverwriteChip"><input type="checkbox" id="newOverwriteChk"><span>같은 연도가 이미 있으면 기존 연결 덮어쓰기 (주의)</span></label>' +
+            '</div>' +
+            '<div id="newOverwriteWarn" class="alert-box is-warning" style="display:none; margin-bottom:10px;">⚠ 체크 시 해당 연도의 기존 폴더 연결이 새 폴더로 교체됩니다. (기존 드라이브 파일은 삭제되지 않습니다.)</div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="입력하신 구글 드라이브 폴더를 앱에 연결하시겠습니까?">폴더 연결 실행</button>' +
+          '</div>' +
+
+          '<div class="card v3-top-accent-card">' +
+            '<div class="card-header"><div><h3 class="card-title">시트 1개만 바꾸기 (' + MOCK.currentYear + '년)</h3><p class="card-subtitle">폴더 전체는 유지하고, 선택한 시트 1개만 새 구글시트 주소로 교체합니다.</p></div></div>' +
+            '<div class="form-row"><label class="form-label">교체할 시트</label>' +
+              '<select class="form-control">' +
+                '<optgroup label="당해 연도 기본 시트">' +
+                  '<option>헌금 시트 (AA)</option>' +
+                  '<option>지출 시트 (BB)</option>' +
+                  '<option>급여·세금 시트 (CC)</option>' +
+                '</optgroup>' +
+                '<optgroup label="중간회기(1월 시작 아닌 교회) 전년도 시트">' +
+                  '<option>전년도 헌금 시트 (FA)</option>' +
+                  '<option>전년도 지출 시트 (FB)</option>' +
+                  '<option>전년도 급여·세금 시트 (FC)</option>' +
+                '</optgroup>' +
+              '</select>' +
+            '</div>' +
+            '<div class="form-row"><label class="form-label">새 구글시트 링크 (URL) 또는 ID</label><input type="text" class="form-control" placeholder="https://docs.google.com/spreadsheets/d/..."></div>' +
+            '<button type="button" class="btn btn-primary action-pill" data-demo-confirm="2026년 [헌금 시트 (AA)] 연결을 새 시트로 교체하시겠습니까?">선택 시트 교체 저장</button>' +
+          '</div>' +
+
+          '<details class="adv-details">' +
+            '<summary><span>🤖 외부 엑셀·시트 변환 AI 도움받기</span><span class="adv-chevron">▾</span></summary>' +
+            '<div class="adv-details-body">' +
+              '<p class="card-subtitle" style="margin:0 0 10px;">기존 엑셀·구글시트를 제미나이에 올릴 때 아래 명령어를 함께 붙여넣으면 표준 양식으로 자동 변환해 줍니다.</p>' +
+              '<div class="grid-2-always" style="margin-bottom:8px;">' +
+                '<button type="button" class="btn btn-soft-init btn-sm v3-pill-btn-sm" data-demo-toast="AI 변환 명령어가 복사되었습니다">명령어 복사</button>' +
+                '<button type="button" class="btn btn-soft-init btn-sm v3-pill-btn-sm" data-demo-confirm="AI 시트 변환 명령어를 내 이메일로 발송하시겠습니까?">내 이메일로 발송</button>' +
+              '</div>' +
+              '<pre style="margin:0; padding:8px 10px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; font-size:11.5px; white-space:pre-wrap; font-family:inherit;">' + esc(MOCK.aiPrompt) + '</pre>' +
+            '</div>' +
+          '</details>';
+      }
+
+      return topCard + body;
+    }
+
+    /* ========================================================================
+     * 렌더링 및 인터랙션 바인딩
+     * ======================================================================== */
+    function renderAll() {
+      var stage = document.getElementById('previewStage');
+      stage.className = 'preview-stage ' + (state.viewMode === 'SPLIT' ? 'is-split' : ('vp-' + state.viewport));
+
+      var html = '';
+      if (state.viewMode === 'OLD') {
+        html = renderDeviceShell('OLD', buildOldAdminHtml());
+      } else if (state.viewMode === 'NEW') {
+        html = renderDeviceShell('NEW', buildNewAdminHtml());
+      } else {
+        html = renderDeviceShell('OLD', buildOldAdminHtml()) + renderDeviceShell('NEW', buildNewAdminHtml());
+      }
+      stage.innerHTML = html;
+
+      // OLD 탭/버튼 바인딩
+      stage.querySelectorAll('[data-old-tab]').forEach(function (b) {
+        b.onclick = function () { state.oldTab = b.getAttribute('data-old-tab'); renderAll(); };
+      });
+      stage.querySelectorAll('[data-old-root-tap]').forEach(function (b) {
+        b.onclick = function () {
+          state.oldRootTaps += 1;
+          if (state.oldRootTaps >= 5) {
+            state.oldRootTaps = 0;
+            state.oldTab = 'rootAdmins';
+            showToast('5회 연속 클릭으로 숨김 Root 관리에 진입했습니다.');
+            renderAll();
+          } else {
+            showToast('Root 관리 숨김 버튼: ' + state.oldRootTaps + '/5회 클릭');
+          }
+        };
+      });
+      stage.querySelectorAll('[data-old-run-diag]').forEach(function (b) {
+        b.onclick = async function () {
+          if (!(await showConfirm('2026년 시트·폴더 연결 상태 점검을 진행하시겠습니까?'))) return;
+          state.oldDiagShown = true;
+          renderAll();
+          showToast('연결 상태 점검 완료 (10/10 정상)');
+        };
+      });
+      stage.querySelectorAll('[data-old-unlock], [data-new-unlock]').forEach(function (b) {
+        b.onclick = function () {
+          state.showPinGate = false;
+          document.getElementById('btnTogglePinGate').classList.remove('is-active');
+          renderAll();
+          showToast('Admin PIN 인증 완료');
+        };
+      });
+
+      // NEW 탭/버튼 바인딩
+      stage.querySelectorAll('[data-new-tab]').forEach(function (b) {
+        b.onclick = function () { state.newTab = b.getAttribute('data-new-tab'); renderAll(); };
+      });
+      stage.querySelectorAll('[data-new-run-diag]').forEach(function (b) {
+        b.onclick = function () {
+          state.newDiagShown = true;
+          renderAll();
+          showToast('연결 상태 점검 완료 (10/10 정상)');
+        };
+      });
+      stage.querySelectorAll('[data-new-swatch]').forEach(function (b) {
+        b.onclick = function () {
+          MOCK.themeHex = b.getAttribute('data-new-swatch');
+          document.documentElement.style.setProperty('--theme-primary', MOCK.themeHex);
+          renderAll();
+          showToast('연도 테마 색상이 미리보기에 적용되었습니다.');
+        };
+      });
+      stage.querySelectorAll('[data-preset-period]').forEach(function (b) {
+        b.onclick = function () {
+          var p = b.getAttribute('data-preset-period').split('|');
+          var s = document.getElementById('newNyStart');
+          var e = document.getElementById('newNyEnd');
+          if (s) s.value = p[0];
+          if (e) e.value = p[1];
+          showToast('회계기간이 ' + p[0] + ' ~ ' + p[1] + '로 설정되었습니다.');
+        };
+      });
+
+      var ovChk = document.getElementById('newOverwriteChk');
+      if (ovChk) {
+        ovChk.onchange = function () {
+          var chip = document.getElementById('newOverwriteChip');
+          var warn = document.getElementById('newOverwriteWarn');
+          if (chip) chip.classList.toggle('is-danger-checked', ovChk.checked);
+          if (warn) warn.style.display = ovChk.checked ? 'block' : 'none';
+        };
+      }
+
+      stage.querySelectorAll('[data-live-comma]').forEach(function (inp) {
+        inp.oninput = function () { inp.value = fmtComma(inp.value); };
+      });
+
+      stage.querySelectorAll('[data-demo-confirm]').forEach(function (b) {
+        b.onclick = async function () {
+          var ok = await showConfirm(b.getAttribute('data-demo-confirm'));
+          if (ok) showToast('[Preview] 실행 확인됨 (실제 데이터는 변경되지 않습니다)');
+        };
+      });
+      stage.querySelectorAll('[data-demo-toast]').forEach(function (b) {
+        b.onclick = function () { showToast(b.getAttribute('data-demo-toast')); };
+      });
+    }
+
+    // 상단 툴바 이벤트
+    document.getElementById('modeSwitch').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.viewMode = btn.getAttribute('data-mode');
+      document.querySelectorAll('#modeSwitch .pv-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderAll();
+    });
+
+    document.getElementById('vpSwitch').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-vp]');
+      if (!btn) return;
+      state.viewport = btn.getAttribute('data-vp');
+      document.querySelectorAll('#vpSwitch .pv-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      if (state.viewMode === 'SPLIT') {
+        state.viewMode = 'NEW';
+        document.querySelectorAll('#modeSwitch .pv-btn').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-mode') === 'NEW');
+        });
+      }
+      renderAll();
+    });
+
+    document.getElementById('btnTogglePinGate').addEventListener('click', function () {
+      state.showPinGate = !state.showPinGate;
+      this.classList.toggle('is-active', state.showPinGate);
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
