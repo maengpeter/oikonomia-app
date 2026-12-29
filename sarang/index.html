@@ -24,7 +24,7 @@
   @file Styles.html
   @description Oikonomia교회재정 하이브리드 웹앱 테마(#195588), 스마트폰 우선 컴팩트 반응형 레이아웃, 사이드바 고정 푸터 및 하단 5메뉴 스타일
   @version v4.1.2
-  @LastUpdate 2026-12-29 12:25
+  @LastUpdate 2026-12-29 15:02
 -->
 <style>
   :root {
@@ -721,6 +721,21 @@
     padding: 8px 10px;
     font-size: 14px;
     line-height: 1.35;
+  }
+
+  select,
+  select.form-control {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+  }
+  select::picker-icon,
+  select.form-control::picker-icon {
+    display: none !important;
+  }
+  select::-ms-expand,
+  select.form-control::-ms-expand {
+    display: none !important;
   }
 
   select.form-control {
@@ -3148,14 +3163,29 @@
   }
 
   .app-header .header-year-select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
     background-color: var(--theme-header-chip-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 12px 12px;
     border: 1px solid var(--theme-header-chip-border);
     border-radius: 999px;
-    padding: 4px 10px;
+    padding: 4px 26px 4px 11px;
+    text-align: left;
+    text-align-last: left;
     font-size: 12px;
     font-weight: 700;
     height: 32px;
     cursor: pointer;
+  }
+  .app-header .header-year-select::picker-icon {
+    display: none !important;
+  }
+  .app-header .header-year-select::-ms-expand {
+    display: none !important;
   }
 
   .app-header .header-year-select option {
@@ -7767,7 +7797,7 @@
   @file ScriptsViews.html
   @description 뷰 렌더러 (v2.2.0): 전역 고정 타이틀 박스, 금액 소수점 규칙 통일, 대시보드 0원 제외·하단 총액, 검색 최근 4주·요약·빠른수정·자동스크롤, 통합 항목·예산 2탭, 수표 미출금 톤 구분, Google Sheets 템플릿 재정보고서 생성·확인·PDF 다운로드
   @version v4.1.2
-  @LastUpdate 2026-12-29 09:35
+  @LastUpdate 2026-12-29 14:35
 -->
 <script>
   /**
@@ -10971,12 +11001,12 @@
     var wrap = document.createElement('div');
     wrap.innerHTML =
       '<div class="dash-summary-overlay" id="sheetInitResultOverlay" role="dialog" aria-modal="true" aria-label="시트 구조 점검 결과">' +
-        '<div class="dash-summary-sheet">' +
-          '<div class="dash-summary-head">' +
-            '<div class="dash-summary-title">🛠 시트 구조 점검 결과</div>' +
-            '<button type="button" class="dash-summary-close" id="btnCloseSheetInitModal" aria-label="닫기">×</button>' +
+        '<div class="dash-summary-card has-theme-header" style="max-width:460px; background:#ffffff;">' +
+          '<div class="app-confirm-header">' +
+            '<h3 class="app-confirm-title">🛠 시트 구조 점검 결과</h3>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseSheetInitModal" aria-label="닫기">×</button>' +
           '</div>' +
-          '<div class="dash-summary-body">' +
+          '<div class="app-confirm-body">' +
             '<div class="rc-bal-grid" style="margin-bottom:10px;">' +
               '<div class="rc-bal-tile">' +
                 '<div class="rc-bal-tile-label">점검 완료 탭</div>' +
@@ -13970,7 +14000,7 @@
         '<form id="activeFolderConnectForm">' +
           '<div class="grid-2-always">' +
             '<div class="form-row form-row-tight"><label class="form-label" for="afYear">연결할 회계연도 (4자리) *</label><input type="text" id="afYear" class="form-control" required placeholder="예: 2026"></div>' +
-            '<div class="form-row form-row-tight"><label class="form-label" for="afTitle">상단 앱 이름</label><input type="text" id="afTitle" class="form-control" placeholder="예: 2026 Oikonomia교회재정"></div>' +
+            '<div class="form-row form-row-tight"><label class="form-label" for="afTitle">상단 앱 이름</label><input type="text" id="afTitle" class="form-control" placeholder="예: 2026 ' + escapeHtml((AppState.config && AppState.config.projectName) || '교회재정') + '"></div>' +
           '</div>' +
           '<div class="form-row form-row-tight">' +
             '<label class="form-label" for="afSourceFolderId">구글 드라이브 폴더 링크 (URL 또는 ID) *</label>' +
@@ -14198,7 +14228,7 @@
             ? ('<strong>🎉 ' + escapeHtml(res.fiscalYear) + '년 AppSheet 데이터 자동 변환 및 Active 연결 완료!</strong><br>' +
                '헌금자 ' + (s.donorsCount || 0) + '명 · 헌금원장 ' + (s.offeringsCount || 0) + '건 · 지출원장 ' + (s.expensesCount || 0) + '건 · 수표 ' + (s.chequesCount || 0) + '건 (미출금 ' + (s.pendingChequeCount || 0) + '건)<br>' +
                '기초시재 $' + formatAmount(s.openingCashBalance || 0) + ' → 현재 집행시재 <strong>$' + formatAmount(s.executionBalance || 0) + '</strong> · 은행시재 <strong>$' + formatAmount(s.bankBalance || 0) + '</strong>')
-            : ('<strong>🎉 ' + escapeHtml(res.fiscalYear) + '년 Oikonomia 표준 폴더가 연결되었습니다!</strong>');
+            : ('<strong>🎉 ' + escapeHtml(res.fiscalYear) + '년 ' + escapeHtml((AppState.config && AppState.config.projectName) || '교회재정') + ' 표준 폴더가 연결되었습니다!</strong>');
 
           var slot = document.getElementById('activeFolderResultSlot');
           if (slot) {
@@ -14507,11 +14537,13 @@
             '<div class="form-row form-row-tight"><label class="form-label" for="sysCurCash">기초 집행시재</label><input type="text" inputmode="decimal" id="sysCurCash" class="form-control" value="' + escapeHtml(formatAmount(curEntry.openingCashBalance || 0)) + '"></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="sysCurBank">기초 은행시재</label><input type="text" inputmode="decimal" id="sysCurBank" class="form-control" value="' + escapeHtml(formatAmount(curEntry.openingBankBalance || 0)) + '"></div>' +
           '</div>' +
-          '<details style="margin:4px 0 10px;">' +
-            '<summary style="font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">▸ 중간회기(1월 시작이 아닌 교회) 전년도 시트 직접 지정 (선택)</summary>' +
-            '<div class="form-row form-row-tight" style="margin-top:8px; margin-bottom:0;">' +
-              '<label class="form-label" for="sysPrevInId">전년도 헌금 시트 주소 또는 ID</label>' +
-              '<input type="text" id="sysPrevInId" class="form-control" value="' + escapeHtml(curEntry.prevYearIncomeSheetId || '') + '" placeholder="비워두면 폴더 내 전년도 시트(FA)를 자동 인식합니다">' +
+          '<details class="adv-details" style="margin:6px 0 12px;">' +
+            '<summary style="font-weight:400; font-size:13px; color:var(--text-main);"><span>중간회기(중간월시작) 전년도 시트 선택하기-옵션</span><span class="adv-chevron">▾</span></summary>' +
+            '<div class="adv-details-body">' +
+              '<div class="form-row form-row-tight" style="margin-bottom:0;">' +
+                '<label class="form-label" for="sysPrevInId">전년도 헌금 시트 주소 또는 ID</label>' +
+                '<input type="text" id="sysPrevInId" class="form-control" value="' + escapeHtml(curEntry.prevYearIncomeSheetId || '') + '" placeholder="비워두면 폴더 내 전년도 시트(FA)를 자동 인식합니다">' +
+              '</div>' +
             '</div>' +
           '</details>' +
           '<button type="submit" class="btn btn-primary action-pill">기본 설정 저장</button>' +
@@ -14615,7 +14647,7 @@
   <!--
   File: ViewsPayroll.html
   Version: v4.1.2
-  Updated: 2026-12-29 09:35
+  Updated: 2026-12-29 14:51
 -->
 <script>
   /* ========================================================================
@@ -15062,7 +15094,7 @@
       '<div class="card detail-drawer-card">' +
         '<div class="card-header" style="margin-bottom:8px;">' +
           '<h3 class="card-title">' + escapeHtml(r.employeeName) + ' · 지급일자 ' + escapeHtml(r.payDate) + ' (' + escapeHtml(r.status) + ')</h3>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="btnClosePrDetail">닫기</button>' +
+          '<button type="button" class="rc-circle-x" id="btnClosePrDetail" aria-label="닫기" title="닫기">×</button>' +
         '</div>' +
         '<div class="grid-2-always" style="font-size:13px; margin-bottom:10px;">' +
           '<div><strong>지급일:</strong> ' + escapeHtml(r.payDate) + '</div>' +
@@ -16166,7 +16198,7 @@
       '<div class="card">' +
         '<div class="card-header" style="margin-bottom:0;">' +
           '<span class="card-subtitle">리스트 클릭 시 직원 정보 수정</span>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="btnOpenNewEmp">+ 직원 등록</button>' +
+          '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" id="btnOpenNewEmp">+ 새직원등록</button>' +
         '</div>' +
       '</div>' +
       '<div id="payrollEmpEditorSlot"></div>' +
@@ -16192,7 +16224,7 @@
         '<div class="card detail-drawer-card">' +
           '<div class="card-header" style="margin-bottom:8px;">' +
             '<h3 class="card-title">' + (isEdit ? (escapeHtml(e.name) + ' 정보 수정') : '새 직원 등록') + '</h3>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="btnCloseEmpBox">닫기</button>' +
+            '<button type="button" class="rc-circle-x" id="btnCloseEmpBox" aria-label="닫기" title="닫기">×</button>' +
           '</div>' +
           '<form id="payrollEmpForm">' +
             '<div class="payroll-section-box">' +
@@ -16397,7 +16429,7 @@
   <!--
   File: DemoSandbox.html
   Version: v4.1.2t_test
-  Updated: 2026-12-29 13:01
+  Updated: 2026-12-29 14:58
 -->
 <script>
 (function () {
@@ -16459,12 +16491,12 @@
     var wrap = document.createElement('div');
     wrap.innerHTML =
       '<div class="dash-summary-overlay" id="demoDocPreviewOverlay" role="dialog" aria-modal="true" aria-label="' + title + '">' +
-        '<div class="dash-summary-sheet" style="max-width:860px; width:96%;">' +
-          '<div class="dash-summary-head" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
-            '<div class="dash-summary-title" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + title + '</div>' +
-            '<button type="button" class="app-modal-close-x" id="btnCloseDemoDocPreview" aria-label="닫기" style="width:30px; height:30px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.75); background:rgba(255,255,255,0.18); color:#ffffff; font-size:18px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; line-height:1;">×</button>' +
+        '<div class="dash-summary-card has-theme-header" style="max-width:860px; width:96%; background:#ffffff;">' +
+          '<div class="app-confirm-header">' +
+            '<h3 class="app-confirm-title" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + title + '</h3>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseDemoDocPreview" aria-label="닫기">×</button>' +
           '</div>' +
-          '<div class="dash-summary-body" style="padding:10px 12px;">' +
+          '<div class="app-confirm-body" style="padding:10px 12px;">' +
             '<div style="background:#f0f9ff; border:1px solid #7dd3fc; border-left:4px solid #0284c7; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:12px; color:#0c4a6e; font-weight:700; line-height:1.45;">' +
               '📄 ' + bannerMsg +
             '</div>' +
@@ -16511,7 +16543,7 @@
     var tail = String(100 + (idx % 899)).padStart(4, '0');
     return '604-555-' + tail;
   }
-  function sanitizeDemoList_(list) {
+  function sanitizeDemoList_(list, isUserList) {
     if (!Array.isArray(list)) return list;
     list.forEach(function (item, idx) {
       if (!item || typeof item !== 'object') return;
@@ -16519,15 +16551,41 @@
       if (item.phone !== undefined && item.phone !== '') item.phone = makeFakePhone(idx + 1);
       if (item.contact !== undefined && item.contact !== '') item.contact = makeFakePhone(idx + 1);
       if (item.tel !== undefined && item.tel !== '') item.tel = makeFakePhone(idx + 1);
+      if (item.email !== undefined && item.email !== '') {
+        item.email = isUserList ? ('oiko' + (111 + idx) + '@demo.com') : 'oiko111@demo.com';
+      }
     });
     return list;
+  }
+  /* 모든 데모 API 응답에서 maengpeter 이메일이 단 1건도 노출되지 않도록 재귀 치환 */
+  function scrubDemoEmailsDeep_(val) {
+    if (typeof val === 'string') {
+      if (/maengpeter/i.test(val)) {
+        return val.replace(/[a-zA-Z0-9._%+-]*maengpeter[a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gi, 'oiko111@demo.com')
+                  .replace(/maengpeter/gi, 'oiko111');
+      }
+      return val;
+    }
+    if (Array.isArray(val)) {
+      for (var i = 0; i < val.length; i++) {
+        val[i] = scrubDemoEmailsDeep_(val[i]);
+      }
+      return val;
+    }
+    if (val && typeof val === 'object') {
+      Object.keys(val).forEach(function (k) {
+        val[k] = scrubDemoEmailsDeep_(val[k]);
+      });
+    }
+    return val;
   }
   function sanitizePayrollPayload_(pd) {
     if (!pd || typeof pd !== 'object') return pd;
     pd.churchName = 'Oikonomia Church';
     pd.churchInfo = getDemoChurchInfo();
-    sanitizeDemoList_(pd.employees);
-    sanitizeDemoList_(pd.donors);
+    sanitizeDemoList_(pd.employees, false);
+    sanitizeDemoList_(pd.donors, false);
+    scrubDemoEmailsDeep_(pd);
     return pd;
   }
 
@@ -17138,9 +17196,10 @@
         return Promise.resolve({ ok: true, message: EMAIL_SKIP_MSG });
       }
 
-      /* 2. 로그인 & 부트스트랩 (실제 서버 읽기 후 앱이름/버전 체험판 보정) */
+      /* 2. 로그인 & 부트스트랩 (실제 서버 읽기 후 앱이름/버전 체험판 보정 + 개인이메일 완전 제거) */
       if (fnName === 'apiLoginWithEmail' || fnName === 'apiGetBootstrap') {
         return _origCallGasApi.apply(this, arguments).then(function (data) {
+          scrubDemoEmailsDeep_(data);
           if (data && data.config) {
             data.config.appVersion = DEMO_VER;
             data.config.projectName = DEMO_APP_NAME;
@@ -17199,8 +17258,11 @@
       if (fnName === 'apiGetUsers') {
         if (DemoMem.users) return Promise.resolve(deepClone(DemoMem.users));
         return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.users = deepClone(d);
-          return d;
+          var copy = deepClone(d);
+          if (Array.isArray(copy)) sanitizeDemoList_(copy, true);
+          else if (copy && Array.isArray(copy.users)) sanitizeDemoList_(copy.users, true);
+          DemoMem.users = scrubDemoEmailsDeep_(copy);
+          return deepClone(DemoMem.users);
         });
       }
       if (fnName === 'apiListChequeRecords') {
@@ -17678,8 +17740,10 @@
         return Promise.resolve({ ok: true, demo: true });
       }
 
-      /* 그 외 모든 읽기 전용 API는 실제 서버로 통과 */
-      return _origCallGasApi.apply(this, arguments);
+      /* 그 외 모든 읽기 전용 API는 실제 서버로 통과하되 개인 이메일 완전 제거 */
+      return _origCallGasApi.apply(this, arguments).then(function (res) {
+        return scrubDemoEmailsDeep_(res);
+      });
     };
   }
 

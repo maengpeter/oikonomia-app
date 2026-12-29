@@ -479,6 +479,8 @@
     .app-confirm-actions { display: flex; justify-content: center; gap: 10px; padding: 0 14px 14px; }
     .app-confirm-actions .btn { min-width: 92px; border-radius: 999px; }
     .app-modal-close-x { width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(255,255,255,0.22); color: #fff; font-size: 17px; cursor: pointer; }
+    select, select.form-control { appearance: none !important; -webkit-appearance: none !important; -moz-appearance: none !important; }
+    select::picker-icon, select::-ms-expand { display: none !important; }
   </style>
 </head>
 <body>
