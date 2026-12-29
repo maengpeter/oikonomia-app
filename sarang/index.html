@@ -15,16 +15,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="사랑의교회재정">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-  <script src="./pwa-config.js"></script>
+  <link rel="manifest" href="./manifest.json?v=sarang-v4.1.2">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=sarang-v4.1.2">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=sarang-v4.1.2">
+  <script src="./pwa-config.js?v=sarang-v4.1.2"></script>
   <title>2026 사랑의교회재정</title>
   <!--
   @file Styles.html
   @description Oikonomia교회재정 하이브리드 웹앱 테마(#195588), 스마트폰 우선 컴팩트 반응형 레이아웃, 사이드바 고정 푸터 및 하단 5메뉴 스타일
   @version v4.1.2
-  @LastUpdate 2026-12-29 09:05
+  @LastUpdate 2026-12-29 12:25
 -->
 <style>
   :root {
@@ -1101,16 +1101,20 @@
     transform: translateX(-50%) translateY(16px);
     background: #1b2430;
     color: #ffffff;
-    padding: 10px 16px;
-    border-radius: 999px;
+    padding: 11px 16px;
+    border-radius: 14px;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: pre-line;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
     z-index: 90;
-    max-width: calc(100vw - 32px);
+    width: 80%;
+    max-width: 560px;
     text-align: center;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
   }
 
   .toast.is-visible {
@@ -3326,7 +3330,8 @@
   .toast {
     left: 50%;
     transform: translateX(-50%) translateY(14px);
-    max-width: calc(min(100vw, var(--v3-frame-max)) - 28px);
+    width: min(80vw, calc(var(--v3-frame-max) * 0.8));
+    max-width: 560px;
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
     z-index: 120;
   }
@@ -16392,7 +16397,7 @@
   <!--
   File: DemoSandbox.html
   Version: v4.1.2t_test
-  Updated: 2026-12-29 10:24
+  Updated: 2026-12-29 13:01
 -->
 <script>
 (function () {
@@ -16436,11 +16441,481 @@
     DemoMem.seq += 1;
     return (prefix || 'DEMO') + '-' + DemoMem.seq;
   }
-  function showEmailSkipNotice(extraPrefix) {
-    var msg = extraPrefix ? (extraPrefix + '\n' + EMAIL_SKIP_MSG) : EMAIL_SKIP_MSG;
+  function showEmailSkipNotice(customMsg) {
+    var msg = customMsg || EMAIL_SKIP_MSG;
     setTimeout(function () {
       if (typeof showToast === 'function') showToast(msg);
     }, 180);
+  }
+
+  function fmtDemoMoney(n) {
+    return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /* 가상 PDF 샘플 미리보기 팝업 (원래 Letter 사이즈 794px 그대로 유지 · 좌우/상하 스크롤 · 우측 상단 둥근 × 원 버튼) */
+  function openDemoDocPreviewModal(title, bannerMsg, fullDocHtml) {
+    var old = document.getElementById('demoDocPreviewOverlay');
+    if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.innerHTML =
+      '<div class="dash-summary-overlay" id="demoDocPreviewOverlay" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+        '<div class="dash-summary-sheet" style="max-width:860px; width:96%;">' +
+          '<div class="dash-summary-head" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+            '<div class="dash-summary-title" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + title + '</div>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseDemoDocPreview" aria-label="닫기" style="width:30px; height:30px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.75); background:rgba(255,255,255,0.18); color:#ffffff; font-size:18px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; line-height:1;">×</button>' +
+          '</div>' +
+          '<div class="dash-summary-body" style="padding:10px 12px;">' +
+            '<div style="background:#f0f9ff; border:1px solid #7dd3fc; border-left:4px solid #0284c7; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:12px; color:#0c4a6e; font-weight:700; line-height:1.45;">' +
+              '📄 ' + bannerMsg +
+            '</div>' +
+            '<div style="font-size:11px; color:#64748b; margin-bottom:6px; text-align:right;">↔️ 실제 Letter 용지 크기입니다. 화면을 좌우·상하로 움직여 확인하세요.</div>' +
+            '<div style="border:1px solid #cbd5e1; border-radius:8px; overflow:auto; -webkit-overflow-scrolling:touch; background:#e2e8f0; padding:10px; max-height:64vh;">' +
+              '<iframe id="demoDocPreviewFrame" title="' + title + '" style="width:794px; min-width:794px; height:1020px; border:none; display:block; margin:0 auto; background:#ffffff; box-shadow:0 4px 16px rgba(15,23,42,0.18); border-radius:4px;"></iframe>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    var overlay = wrap.firstElementChild;
+    document.body.appendChild(overlay);
+    var frame = document.getElementById('demoDocPreviewFrame');
+    if (frame) frame.srcdoc = fullDocHtml;
+    var closeFn = function () { if (overlay && overlay.parentNode) overlay.remove(); };
+    var closeBtn = document.getElementById('btnCloseDemoDocPreview');
+    if (closeBtn) closeBtn.addEventListener('click', closeFn);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeFn(); });
+  }
+
+  function escDemoHtml(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function getDemoChurchInfo() {
+    return {
+      name: 'Oikonomia Church',
+      address: '1234 Sample Ave, Vancouver, BC V6B 1A1',
+      phone: '(604) 555-0100',
+      regNo: '12345-6789-RR-0001',
+      payrollBn: '123456789RP0001'
+    };
+  }
+
+  /* 체험판 내 모든 교인·직원·거래처의 주소/전화번호를 가상 샘플로 자동 치환 */
+  function makeFakeAddress(idx) {
+    var streets = ['Sample Ave', 'Example St', 'Demo Rd', 'Grace Way', 'Peace Blvd', 'Hope Cres'];
+    var num = 100 + ((idx * 37) % 890);
+    var st = streets[idx % streets.length];
+    return '#' + (101 + (idx % 90)) + '-' + num + ' ' + st + ', Vancouver, BC V6B ' + (1 + (idx % 9)) + 'A' + (1 + (idx % 9));
+  }
+  function makeFakePhone(idx) {
+    var tail = String(100 + (idx % 899)).padStart(4, '0');
+    return '604-555-' + tail;
+  }
+  function sanitizeDemoList_(list) {
+    if (!Array.isArray(list)) return list;
+    list.forEach(function (item, idx) {
+      if (!item || typeof item !== 'object') return;
+      if (item.address !== undefined && item.address !== '') item.address = makeFakeAddress(idx + 1);
+      if (item.phone !== undefined && item.phone !== '') item.phone = makeFakePhone(idx + 1);
+      if (item.contact !== undefined && item.contact !== '') item.contact = makeFakePhone(idx + 1);
+      if (item.tel !== undefined && item.tel !== '') item.tel = makeFakePhone(idx + 1);
+    });
+    return list;
+  }
+  function sanitizePayrollPayload_(pd) {
+    if (!pd || typeof pd !== 'object') return pd;
+    pd.churchName = 'Oikonomia Church';
+    pd.churchInfo = getDemoChurchInfo();
+    sanitizeDemoList_(pd.employees);
+    sanitizeDemoList_(pd.donors);
+    return pd;
+  }
+
+  /* 1. Pay Stub 원본 PDF UI 100% 동일 (12월 지급 + 1월~12월 누적 YTD 포함) */
+  function buildDemoPayStubSampleHtml(rec) {
+    var pd = DemoMem.payroll || {};
+    var records = Array.isArray(pd.records) ? pd.records : [];
+    var emps = Array.isArray(pd.employees) ? pd.employees : [];
+    var r = rec || records[0] || {
+      payrollId: 'PAY-202612-056', employeeId: 'EMP-001', employeeName: '박지훈',
+      payPeriod: '2026-12', payDate: '2026-12-20', grossPay: 7000, housingAllowance: 2500,
+      fedTax: 585.4, provTax: 218.6, empCpp: 382.1, empEi: 114.8, otherDed: 0, totalDeductions: 1300.9, netPay: 5699.1
+    };
+    var emp = emps.find(function (e) { return e.employeeId === r.employeeId; }) || emps[0] || {};
+    var churchInfo = getDemoChurchInfo();
+    var payYear = String((r.payDate || r.payPeriod || '2026')).slice(0, 4);
+
+    // 1월~12월 실제 누적(YTD) 집계 (기록이 1건 이하일 경우 12개월 누적 샘플 계산)
+    var ytd = { gross: 0, fedTax: 0, provTax: 0, empCpp: 0, empEi: 0, otherDed: 0, totalDed: 0, netPay: 0 };
+    var empRecs = records.filter(function (x) {
+      return x.employeeId === r.employeeId && x.status !== '취소' && String(x.payDate || x.payPeriod || '').slice(0, 4) === payYear;
+    });
+    if (empRecs.length >= 2) {
+      empRecs.forEach(function (x) {
+        ytd.gross += Number(x.grossPay) || 0;
+        ytd.fedTax += Number(x.fedTax) || 0;
+        ytd.provTax += Number(x.provTax) || 0;
+        ytd.empCpp += Number(x.empCpp) || 0;
+        ytd.empEi += Number(x.empEi) || 0;
+        ytd.otherDed += Number(x.otherDed) || 0;
+        ytd.totalDed += Number(x.totalDeductions) || 0;
+        ytd.netPay += Number(x.netPay) || 0;
+      });
+    } else {
+      var mult = 12;
+      ytd.gross = (Number(r.grossPay) || 0) * mult;
+      ytd.fedTax = (Number(r.fedTax) || 0) * mult;
+      ytd.provTax = (Number(r.provTax) || 0) * mult;
+      ytd.empCpp = (Number(r.empCpp) || 0) * mult;
+      ytd.empEi = (Number(r.empEi) || 0) * mult;
+      ytd.otherDed = (Number(r.otherDed) || 0) * mult;
+      ytd.totalDed = (Number(r.totalDeductions) || ((Number(r.fedTax) || 0) + (Number(r.provTax) || 0) + (Number(r.empCpp) || 0) + (Number(r.empEi) || 0) + (Number(r.otherDed) || 0))) * mult;
+      ytd.netPay = (Number(r.netPay) || ((Number(r.grossPay) || 0) - (ytd.totalDed / mult))) * mult;
+    }
+
+    var roleMap = {
+      '담임목사': 'Senior Pastor', '부교역자': 'Associate Pastor', '전도사': 'Pastor / Minister',
+      '간사': 'Ministry Coordinator', '교회직원': 'Church Staff', '일반직원': 'Church Staff',
+      '행정간사': 'Administrator', '지휘자': 'Choir Director', '반주자': 'Accompanist', '기타': 'Staff'
+    };
+    var titleEn = roleMap[String(emp.roleType || '').trim()] || String(emp.roleType || 'Staff');
+    var empDisplay = emp.englishName || r.employeeName || 'Staff';
+    var housing = Number(r.housingAllowance) || 0;
+    var curTotalDed = Number(r.totalDeductions) || ((Number(r.fedTax) || 0) + (Number(r.provTax) || 0) + (Number(r.empCpp) || 0) + (Number(r.empEi) || 0) + (Number(r.otherDed) || 0));
+    var curNet = Number(r.netPay) || ((Number(r.grossPay) || 0) - curTotalDed);
+    var fmt = function (v) { return '$' + fmtDemoMoney(v); };
+
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>' +
+      'body{font-family:Arial,"Noto Sans KR",sans-serif;color:#1e293b;margin:18px;font-size:12px;}' +
+      'h1{font-size:17px;margin:0 0 4px;color:#195588;} .sub{color:#64748b;font-size:11px;margin-bottom:14px;line-height:1.45;}' +
+      '.meta{width:100%;border-collapse:collapse;margin-bottom:14px;} .meta td{padding:6px 8px;border:1px solid #cbd5e1;} .meta .k{background:#f1f5f9;font-weight:700;width:18%;}' +
+      '.tbl{width:100%;border-collapse:collapse;margin-bottom:14px;} .tbl th{background:#195588;color:#fff;padding:7px 8px;text-align:left;font-size:11.5px;} .tbl th.num,.tbl td.num{text-align:right;white-space:nowrap;} .tbl td{padding:7px 8px;border-bottom:1px solid #e2e8f0;}' +
+      '.tot td{background:#f8fafc;font-weight:700;border-top:2px solid #94a3b8;} .net td{background:#eaf2fb;font-weight:800;font-size:13.5px;color:#195588;border-top:2px solid #195588;border-bottom:2px solid #195588;}' +
+      '.foot{margin-top:16px;font-size:10.5px;color:#64748b;text-align:center;}' +
+      '</style></head><body>' +
+      '<h1>' + escDemoHtml(churchInfo.name) + ' &mdash; Earnings Statement (Pay Stub)</h1>' +
+      '<div class="sub">' + escDemoHtml(churchInfo.address) + '<br>Payroll ID: ' + escDemoHtml(r.payrollId || 'PAY-202612-056') + ' &middot; Date Issued: ' + escDemoHtml(AppState.serverTodayYmd || '2026-12-29') + '</div>' +
+      '<table class="meta">' +
+        '<tr><td class="k">Employee</td><td><strong>' + escDemoHtml(empDisplay) + '</strong> (' + escDemoHtml(r.employeeId || 'EMP-001') + ')</td><td class="k">Position</td><td>' + escDemoHtml(titleEn) + '</td></tr>' +
+        '<tr><td class="k">Pay Period</td><td>' + escDemoHtml(r.payPeriod || '2026-12') + ' (12월 · 1~12월 누적 포함)</td><td class="k">Pay Date</td><td>' + escDemoHtml(r.payDate || '2026-12-20') + '</td></tr>' +
+      '</table>' +
+      '<table class="tbl">' +
+        '<thead><tr><th>Description</th><th class="num">Current (CAD)</th><th class="num">Year-to-Date (YTD)</th></tr></thead>' +
+        '<tbody>' +
+          '<tr><td><strong>Gross Pay</strong></td><td class="num"><strong>' + fmt(r.grossPay) + '</strong></td><td class="num"><strong>' + fmt(ytd.gross) + '</strong></td></tr>' +
+          (housing > 0 ? '<tr><td style="padding-left:18px;color:#475569;">&bull; Clergy Residence / Housing Allowance (Included)</td><td class="num" style="color:#475569;">' + fmt(housing) + '</td><td class="num">-</td></tr>' : '') +
+          '<tr><td>Federal Income Tax</td><td class="num">-' + fmt(r.fedTax) + '</td><td class="num">-' + fmt(ytd.fedTax) + '</td></tr>' +
+          '<tr><td>Provincial Income Tax</td><td class="num">-' + fmt(r.provTax) + '</td><td class="num">-' + fmt(ytd.provTax) + '</td></tr>' +
+          '<tr><td>Canada Pension Plan (CPP)</td><td class="num">-' + fmt(r.empCpp) + '</td><td class="num">-' + fmt(ytd.empCpp) + '</td></tr>' +
+          '<tr><td>Employment Insurance (EI)</td><td class="num">-' + fmt(r.empEi) + '</td><td class="num">-' + fmt(ytd.empEi) + '</td></tr>' +
+          (Number(r.otherDed) > 0 ? '<tr><td>Other Deductions</td><td class="num">-' + fmt(r.otherDed) + '</td><td class="num">-' + fmt(ytd.otherDed) + '</td></tr>' : '') +
+          '<tr class="tot"><td>Total Deductions</td><td class="num">-' + fmt(curTotalDed) + '</td><td class="num">-' + fmt(ytd.totalDed) + '</td></tr>' +
+          '<tr class="net"><td>Net Pay</td><td class="num">' + fmt(curNet) + '</td><td class="num">' + fmt(ytd.netPay) + '</td></tr>' +
+        '</tbody>' +
+      '</table>' +
+      '<div class="foot">본 급여명세서는 ' + escDemoHtml(churchInfo.name) + ' 재정시스템에서 자동 생성되었습니다.</div>' +
+      '<' + '/body><' + '/html>';
+  }
+
+  /* 2. CRA T4 (Copy 2 + Copy 3) 원본 PDF UI 100% 동일 */
+  function buildDemoT4SampleHtml() {
+    var pd = DemoMem.payroll || {};
+    var emps = Array.isArray(pd.employees) ? pd.employees : [];
+    var recs = Array.isArray(pd.records) ? pd.records : [];
+    var emp = emps[0] || { employeeId: 'EMP-001', name: '박지훈', englishName: 'Park, Jihoon', sin: '912345678', province: 'BC', address: '#101-1234 Sample Ave, Vancouver, BC V6B 1A1' };
+    var taxYear = String((AppState.config && AppState.config.fiscalYear) || '2026');
+    var churchInfo = getDemoChurchInfo();
+
+    var agg = { grossPay: 0, incomeTax: 0, empCpp: 0, empEi: 0, housingAllowance: 0 };
+    recs.forEach(function (x) {
+      if (x.employeeId === emp.employeeId && x.status !== '취소') {
+        agg.grossPay += Number(x.grossPay) || 0;
+        agg.incomeTax += (Number(x.fedTax) || 0) + (Number(x.provTax) || 0);
+        agg.empCpp += Number(x.empCpp) || 0;
+        agg.empEi += Number(x.empEi) || 0;
+        agg.housingAllowance += Number(x.housingAllowance) || 0;
+      }
+    });
+    if (agg.grossPay <= 0) {
+      agg = { grossPay: 84000, incomeTax: 9648, empCpp: 4585.2, empEi: 1377.6, housingAllowance: 30000 };
+    }
+    agg.eiInsurable = Math.min(agg.grossPay, 65700);
+    agg.cppPensionable = Math.min(agg.grossPay, 71300);
+
+    var fmt = function (v) { var n = Math.round((Number(v) || 0) * 100) / 100; return n > 0 ? fmtDemoMoney(n) : ''; };
+    var sinDigits = String(emp.sin || '912345678').replace(/\D/g, '');
+    var sinFormatted = sinDigits.length === 9 ? (sinDigits.slice(0, 3) + ' ' + sinDigits.slice(3, 6) + ' ' + sinDigits.slice(6, 9)) : '912 345 678';
+    var employerName = churchInfo.name.toUpperCase();
+    var employerAddr = churchInfo.address.toUpperCase();
+    var employerBn = churchInfo.payrollBn.toUpperCase();
+    var empDisplayName = String(emp.englishName || emp.name || '').toUpperCase();
+    var empAddrLines = String(emp.address || '').toUpperCase().split(/,\s*/).filter(Boolean);
+    var prov = String(emp.province || 'BC').toUpperCase();
+    var yrShort = taxYear.slice(-2);
+
+    var flagSvg =
+      '<svg width="24" height="12" viewBox="0 0 24 12" style="vertical-align:middle;margin-right:4px;border:0.5px solid #000;">' +
+        '<rect x="0" y="0" width="6" height="12" fill="#000"/><rect x="6" y="0" width="12" height="12" fill="#fff"/><rect x="18" y="0" width="6" height="12" fill="#000"/>' +
+        '<polygon points="12,2 13,5 15,4.5 13.8,6.5 15.2,7.2 12.6,7.5 12.6,10 11.4,10 11.4,7.5 8.8,7.2 10.2,6.5 9,4.5 11,5" fill="#000"/>' +
+      '</svg>';
+    var boxCell = function (no, en, fr, val, alignCenter) {
+      return '<div class="fbox"><div class="fbox-lbl">' + en + (fr ? '<br>' + fr : '') + '</div>' +
+        '<div class="fbox-row"><span class="fbox-no">' + no + '</span><span class="fbox-val' + (alignCenter ? ' is-center' : '') + '">' + (val ? escDemoHtml(val) : '&nbsp;') + '</span></div></div>';
+    };
+    var renderCopy = function (copyNum) {
+      return '<div class="t4-copy">' +
+        '<div class="t4-left-strip"><div class="strip-num">' + copyNum + '</div>' +
+          '<div class="strip-txt">For English information see back of copy 2<br>Renseignements en fran&ccedil;ais : verso de la copie 3<br><strong>Protected B when completed / Prot&eacute;g&eacute; B une fois rempli</strong></div>' +
+          '<div class="strip-code">T4 (' + escDemoHtml(yrShort) + ')</div></div>' +
+        '<div class="t4-main">' +
+          '<table class="top-tbl"><tr>' +
+            '<td style="width:43%;vertical-align:top;padding-right:6px;"><div class="emp-hdr-box"><div class="tiny-lbl">Employer\'s name &ndash; Nom de l\'employeur</div><div class="addr-val"><strong>' + escDemoHtml(employerName) + '</strong><br>' + escDemoHtml(employerAddr).replace(/,\s*/g, '<br>') + '</div></div></td>' +
+            '<td style="width:57%;vertical-align:top;"><table class="hdr-right"><tr>' +
+              '<td style="width:54%;vertical-align:top;"><div style="display:flex;align-items:center;margin-bottom:3px;">' + flagSvg + '<span style="font-size:8px;font-weight:700;line-height:1.15;">Canada Revenue<br>Agency</span><span style="font-size:8px;font-weight:700;line-height:1.15;margin-left:8px;">Agence du revenu<br>du Canada</span></div>' +
+                '<div style="display:flex;align-items:center;gap:4px;"><span style="font-size:8px;line-height:1.1;">Year<br>Ann&eacute;e</span><span class="yr-box">' + escDemoHtml(taxYear) + '</span></div></td>' +
+              '<td style="width:46%;text-align:center;vertical-align:top;"><div style="font-size:17px;font-weight:900;line-height:1;">T4</div><div style="font-size:9.5px;font-weight:800;line-height:1.15;margin-top:2px;">Statement of Remuneration Paid<br>&Eacute;tat de la r&eacute;mun&eacute;ration pay&eacute;e</div></td>' +
+            '</tr></table></td></tr></table>' +
+          '<table class="body-tbl"><tr>' +
+            '<td style="width:43%;vertical-align:top;padding-right:6px;">' +
+              '<div class="fbox" style="margin-bottom:4px;"><div class="fbox-row"><span class="fbox-no">54</span><span class="fbox-val is-left" style="font-size:10px;"><span style="display:block;font-size:6.8px;font-weight:400;color:#222;">Employer\'s account number / Num&eacute;ro de compte de l\'employeur</span><strong>' + escDemoHtml(employerBn) + '</strong></span></div></div>' +
+              '<table style="width:100%;border-collapse:collapse;margin-bottom:4px;"><tr>' +
+                '<td style="width:62%;padding-right:4px;vertical-align:bottom;"><div class="fbox-lbl" style="text-align:center;">Social insurance number<br>Num&eacute;ro d\'assurance sociale</div><div class="fbox-row"><span class="fbox-no">12</span><span class="fbox-val is-center" style="font-size:11.5px;letter-spacing:0.6px;">' + escDemoHtml(sinFormatted) + '</span></div></td>' +
+                '<td style="width:38%;vertical-align:bottom;"><div class="fbox-lbl" style="text-align:center;">Exempt &ndash; Exemption<br>CPP/QPP &nbsp; EI &nbsp; PPIP</div><div class="fbox-row"><span class="fbox-no">28</span><span class="exempt-sq">&nbsp;</span><span class="exempt-sq">&nbsp;</span><span class="exempt-sq">&nbsp;</span></div><div style="font-size:6.5px;text-align:right;color:#222;">RPC/RRQ &nbsp; AE &nbsp; RPAP</div></td>' +
+              '</tr></table>' +
+              '<div style="font-size:8.5px;font-weight:800;margin-top:4px;">Employee\'s name and address &ndash; Nom et adresse de l\'employ&eacute;</div>' +
+              '<div style="font-size:6.5px;color:#333;margin-bottom:4px;">Last name (in capital letters) &ndash; Nom de famille &nbsp;&nbsp; First name &ndash; Pr&eacute;nom</div>' +
+              '<div class="emp-addr-area"><div><strong>' + escDemoHtml(empDisplayName) + '</strong></div>' + empAddrLines.map(function (l) { return '<div>' + escDemoHtml(l) + '</div>'; }).join('') + '</div></td>' +
+            '<td style="width:11%;vertical-align:top;padding-right:5px;">' +
+              '<div class="fbox" style="margin-bottom:4px;"><div class="fbox-lbl">Employer-offered<br>dental benefits</div><div class="fbox-row"><span class="fbox-no">45</span><span class="fbox-val is-center">1</span></div></div>' +
+              '<div class="fbox" style="margin-bottom:4px;"><div class="fbox-lbl">Province of<br>employment</div><div class="fbox-row"><span class="fbox-no">10</span><span class="fbox-val is-center">' + escDemoHtml(prov) + '</span></div></div>' +
+              '<div class="fbox"><div class="fbox-lbl">Employment code</div><div class="fbox-row"><span class="fbox-no">29</span><span class="fbox-val is-center">&nbsp;</span></div></div></td>' +
+            '<td style="width:23%;vertical-align:top;padding-right:5px;">' +
+              boxCell('14', 'Employment income', 'Revenus d\'emploi', fmt(agg.grossPay) || '0.00') +
+              boxCell('16', 'Employee\'s CPP contributions', 'Cotisations au RPC', fmt(agg.empCpp)) +
+              boxCell('16A', 'Employee\'s second CPP', 'Deuxi&egrave;mes cotisations', '') +
+              boxCell('24', 'EI insurable earnings', 'Gains assurables AE', fmt(agg.eiInsurable)) +
+              boxCell('18', 'Employee\'s EI premiums', 'Cotisations &agrave; l\'AE', fmt(agg.empEi)) +
+              boxCell('20', 'RPP contributions', 'Cotisations RPA', '') +
+              boxCell('52', 'Pension adjustment', 'Facteur d\'&eacute;quivalence', '') +
+              boxCell('55', 'Employee\'s PPIP', 'Cotisations RPAP', '') +
+            '</td>' +
+            '<td style="width:23%;vertical-align:top;">' +
+              boxCell('22', 'Income tax deducted', 'Imp&ocirc;t retenu', fmt(agg.incomeTax)) +
+              boxCell('17', 'Employee\'s QPP', 'Cotisations RRQ', '') +
+              boxCell('17A', 'Employee\'s second QPP', 'Deuxi&egrave;mes RRQ', '') +
+              boxCell('26', 'CPP/QPP pensionable', 'Gains pension', fmt(agg.cppPensionable)) +
+              boxCell('44', 'Union dues', 'Cotisations syndicales', '') +
+              boxCell('46', 'Charitable donations', 'Dons de bienfaisance', '') +
+              boxCell('50', 'RPP or DPSP reg. no.', 'N&deg; RPA ou RPDB', '') +
+              boxCell('56', 'PPIP insurable', 'Gains RPAP', '') +
+            '</td>' +
+          '</tr></table>' +
+          '<div class="other-wrap"><table class="other-tbl"><tr>' +
+            '<td class="other-title">Other information<br>(see over)<br><br>Autres<br>renseignements</td>' +
+            '<td style="width:28%;padding:0;"><table class="sub-other"><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">' + (agg.housingAllowance > 0 ? '30' : '&nbsp;') + '</td><td class="oa">' + (agg.housingAllowance > 0 ? escDemoHtml(fmt(agg.housingAllowance)) : '&nbsp;') + '</td></tr><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">&nbsp;</td><td class="oa">&nbsp;</td></tr></table></td>' +
+            '<td style="width:28%;padding:0;"><table class="sub-other"><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">&nbsp;</td><td class="oa">&nbsp;</td></tr><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">&nbsp;</td><td class="oa">&nbsp;</td></tr></table></td>' +
+            '<td style="width:28%;padding:0;"><table class="sub-other"><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">&nbsp;</td><td class="oa">&nbsp;</td></tr><tr><th>Box &ndash; Case</th><th>Amount &ndash; Montant</th></tr><tr><td class="ob">&nbsp;</td><td class="oa">&nbsp;</td></tr></table></td>' +
+          '</tr></table></div>' +
+        '</div></div>';
+    };
+
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>' +
+      'body{font-family:Arial,"Malgun Gothic","Noto Sans KR",Helvetica,sans-serif;color:#000;margin:10px;padding:0;font-size:9.5px;min-width:660px;}' +
+      '.t4-copy{display:table;width:100%;margin-bottom:6px;}' +
+      '.t4-left-strip{display:table-cell;width:24px;vertical-align:bottom;text-align:center;padding-right:4px;}' +
+      '.strip-num{font-size:17px;font-weight:900;margin-bottom:4px;}' +
+      '.strip-txt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:7px;line-height:1.2;margin:0 auto 6px;white-space:nowrap;}' +
+      '.strip-code{writing-mode:vertical-rl;transform:rotate(180deg);font-size:7.5px;font-weight:700;margin:0 auto;}' +
+      '.t4-main{display:table-cell;vertical-align:top;}' +
+      '.top-tbl,.hdr-right,.body-tbl{width:100%;border-collapse:collapse;}' +
+      '.emp-hdr-box{border:1px solid #000;padding:3px 6px;min-height:54px;}' +
+      '.tiny-lbl{font-size:7px;color:#222;margin-bottom:2px;}' +
+      '.addr-val{font-size:11px;line-height:1.22;}' +
+      '.yr-box{border:1px solid #000;padding:2px 12px;font-size:12px;font-weight:800;}' +
+      '.fbox{margin-bottom:2.5px;}' +
+      '.fbox-lbl{font-size:6.8px;line-height:1.08;text-align:center;color:#111;margin-bottom:1px;}' +
+      '.fbox-row{display:table;width:100%;border-collapse:collapse;}' +
+      '.fbox-no{display:table-cell;width:20px;border:1px solid #000;text-align:center;vertical-align:middle;font-size:8.5px;font-weight:700;background:#fff;padding:1px;}' +
+      '.fbox-val{display:table-cell;border:1px solid #000;border-left:none;text-align:right;vertical-align:middle;padding:2px 5px;font-size:11.5px;font-weight:700;height:15px;}' +
+      '.fbox-val.is-center{text-align:center;} .fbox-val.is-left{text-align:left;}' +
+      '.exempt-sq{display:table-cell;width:16px;border:1px solid #000;border-left:none;height:15px;}' +
+      '.emp-addr-area{font-size:11.5px;line-height:1.3;padding:6px 4px;min-height:76px;}' +
+      '.other-wrap{border:1px solid #000;margin-top:3px;padding:3px 4px;}' +
+      '.other-tbl,.sub-other{width:100%;border-collapse:collapse;}' +
+      '.other-title{width:16%;font-size:7px;line-height:1.15;vertical-align:top;padding-right:4px;}' +
+      '.sub-other th{font-size:6.8px;font-weight:400;text-align:center;padding:1px 2px;}' +
+      '.sub-other td.ob{border:1px solid #000;width:30%;height:15px;text-align:center;font-size:11px;font-weight:700;}' +
+      '.sub-other td.oa{border:1px solid #000;border-left:none;width:70%;height:15px;text-align:right;padding:0 4px;font-size:11px;font-weight:700;}' +
+      '.cut-line{border-top:1px dashed #999;margin:14px 0 16px;}' +
+      '.t4-kr-foot{margin-top:8px;text-align:center;font-size:10px;color:#475569;font-family:"Noto Sans KR",Arial,sans-serif;}' +
+      '</style></head><body>' +
+      renderCopy('2') + '<div class="cut-line"></div>' + renderCopy('3') +
+      '<div class="t4-kr-foot">*이 T4는 CRA 기준양식에 근거, ' + escDemoHtml(churchInfo.name) + ' 재정시스템에서 자동 생성되었습니다.</div>' +
+      '<' + '/body><' + '/html>';
+  }
+
+  /* 3. CRA T4 Summary (T4 SUM (26)) 원본 PDF UI 100% 동일 */
+  function buildDemoT4SummarySampleHtml() {
+    var pd = DemoMem.payroll || {};
+    var recs = Array.isArray(pd.records) ? pd.records : [];
+    var rems = Array.isArray(pd.remittances) ? pd.remittances : [];
+    var emps = Array.isArray(pd.employees) ? pd.employees : [];
+    var taxYear = String((AppState.config && AppState.config.fiscalYear) || '2026');
+    var yrShort = taxYear.slice(-2);
+    var churchInfo = getDemoChurchInfo();
+    var today = AppState.serverTodayYmd || (taxYear + '-12-29');
+
+    var s = { slipCount: emps.length || 5, totalGrossPay: 0, totalEmpCpp: 0, totalErCpp: 0, totalEmpEi: 0, totalErEi: 0, totalIncomeTax: 0, box80TotalReported: 0, box82Remittances: 0, difference: 0, box84Overpayment: 0, box86BalanceDue: 0, remittanceCount: rems.length || 12 };
+    recs.forEach(function (x) {
+      if (x.status === '취소') return;
+      s.totalGrossPay += Number(x.grossPay) || 0;
+      s.totalEmpCpp += Number(x.empCpp) || 0;
+      s.totalErCpp += Number(x.erCpp) || 0;
+      s.totalEmpEi += Number(x.empEi) || 0;
+      s.totalErEi += Number(x.erEi) || 0;
+      s.totalIncomeTax += (Number(x.fedTax) || 0) + (Number(x.provTax) || 0);
+    });
+    s.box80TotalReported = s.totalEmpCpp + s.totalErCpp + s.totalEmpEi + s.totalErEi + s.totalIncomeTax;
+    rems.forEach(function (rm) { s.box82Remittances += Number(rm.totalRemit || rm.finalAmount || rm.amount) || 0; });
+    if (s.box82Remittances <= 0) s.box82Remittances = s.box80TotalReported;
+    s.difference = Math.round((s.box80TotalReported - s.box82Remittances) * 100) / 100;
+    if (s.difference < 0) s.box84Overpayment = Math.abs(s.difference);
+    if (s.difference > 0) s.box86BalanceDue = s.difference;
+
+    var fmt = function (v) { var n = Math.round((Number(v) || 0) * 100) / 100; return n > 0 ? fmtDemoMoney(n) : ''; };
+    var flagSvg =
+      '<svg width="26" height="13" viewBox="0 0 24 12" style="vertical-align:middle;margin-right:5px;border:0.5px solid #000;">' +
+        '<rect x="0" y="0" width="6" height="12" fill="#000"/><rect x="6" y="0" width="12" height="12" fill="#fff"/><rect x="18" y="0" width="6" height="12" fill="#000"/>' +
+        '<polygon points="12,2 13,5 15,4.5 13.8,6.5 15.2,7.2 12.6,7.5 12.6,10 11.4,10 11.4,7.5 8.8,7.2 10.2,6.5 9,4.5 11,5" fill="#000"/>' +
+      '</svg>';
+    var sBox = function (no, en, fr, val, bold) {
+      return '<div class="sbox"><div class="sbox-lbl">' + en + (fr ? '<br>' + fr : '') + '</div>' +
+        '<div class="sbox-row"><span class="sbox-no">' + no + '</span><span class="sbox-val' + (bold ? ' is-bold' : '') + '">' + (val ? escDemoHtml(val) : '&nbsp;') + '</span></div></div>';
+    };
+
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>' +
+      'body{font-family:Arial,"Malgun Gothic","Noto Sans KR",Helvetica,sans-serif;color:#000;margin:10px;padding:0;font-size:9px;line-height:1.25;min-width:660px;}' +
+      '.sum-wrap{width:100%;box-sizing:border-box;} .hdr-tbl{width:100%;border-collapse:collapse;margin-bottom:6px;}' +
+      '.yr-inline{border-bottom:1.5px solid #000;display:inline-block;min-width:26px;text-align:center;font-size:13px;font-weight:800;margin-left:2px;}' +
+      '.notice-box{border:1px solid #000;padding:8px 9px;font-size:8.8px;line-height:1.35;min-height:92px;}' +
+      '.emp-box{border:1px solid #000;border-left:none;padding:6px 9px;min-height:92px;}' +
+      '.bn-field{border:1px solid #000;padding:3px 7px;font-size:11.5px;font-weight:800;letter-spacing:0.8px;min-height:17px;margin-top:2px;margin-bottom:6px;}' +
+      '.main-grid{width:100%;border-collapse:collapse;margin-top:6px;} .main-grid > tbody > tr > td{vertical-align:top;padding:0 5px;}' +
+      '.main-grid > tbody > tr > td:first-child{padding-left:0;} .main-grid > tbody > tr > td:last-child{padding-right:0;}' +
+      '.sbox{margin-bottom:6px;} .sbox-lbl{font-size:7px;text-align:center;line-height:1.12;margin-bottom:2px;color:#111;}' +
+      '.sbox-row{display:table;width:100%;border-collapse:collapse;}' +
+      '.sbox-no{display:table-cell;width:22px;border:1px solid #000;text-align:center;vertical-align:middle;font-size:8.5px;font-weight:700;padding:2px 1px;}' +
+      '.sbox-val{display:table-cell;border:1px solid #000;border-left:none;text-align:right;vertical-align:middle;padding:3px 6px;font-size:11.5px;font-weight:700;height:18px;}' +
+      '.sbox-val.is-bold{font-size:12px;font-weight:800;background:#f8fafc;}' +
+      '.diff-box{border:1px solid #000;padding:4px 6px;text-align:right;font-size:12px;font-weight:800;height:19px;margin-top:2px;}' +
+      '.cra-only-box{border:1.5px solid #000;padding:6px;background:#fafafa;}' +
+      '.cra-only-title{text-align:center;font-weight:900;font-size:9px;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;}' +
+      '.mini-row{display:table;width:100%;margin-bottom:5px;} .mini-cell{display:table-cell;border:1px solid #000;height:16px;text-align:center;font-size:8px;vertical-align:middle;}' +
+      '.cert-box{border:1px solid #000;margin-top:8px;padding:6px 8px;} .cert-hdr{background:#000;color:#fff;text-align:center;font-weight:800;font-size:8.5px;padding:2px 0;margin:-6px -8px 6px -8px;}' +
+      '.sig-line{border:1px solid #000;height:20px;margin-bottom:2px;padding:2px 5px;font-size:9.5px;font-weight:700;}' +
+      '.foot-bar{display:table;width:100%;margin-top:6px;font-size:7.5px;}' +
+      '.t4-kr-foot{margin-top:8px;text-align:center;font-size:9.5px;color:#475569;font-family:"Noto Sans KR",Arial,sans-serif;}' +
+      '</style></head><body><div class="sum-wrap">' +
+      '<table class="hdr-tbl"><tr>' +
+        '<td style="width:36%;vertical-align:top;"><div style="display:flex;align-items:center;margin-bottom:4px;">' + flagSvg + '<span style="font-size:8px;font-weight:700;line-height:1.15;">Canada Revenue<br>Agency</span><span style="font-size:8px;font-weight:700;line-height:1.15;margin-left:10px;">Agence du revenu<br>du Canada</span></div><div style="font-size:7.5px;line-height:1.2;">For the year ending December 31,<br>Pour l\'ann&eacute;e se terminant le 31 d&eacute;cembre &nbsp; <strong style="font-size:13px;">20</strong><span class="yr-inline">' + escDemoHtml(yrShort) + '</span></div></td>' +
+        '<td style="width:40%;text-align:center;vertical-align:top;"><div style="display:inline-block;border:1px solid #000;padding:1px 6px;font-size:9px;font-weight:700;margin-right:8px;vertical-align:top;">0505</div><span style="font-size:19px;font-weight:900;vertical-align:middle;">T4</span><span style="display:inline-block;font-size:8px;font-weight:700;text-align:left;margin-left:4px;vertical-align:middle;">Summary<br>Sommaire</span><div style="font-size:10px;font-weight:900;margin-top:3px;">Summary of Remuneration Paid<br>Sommaire de la r&eacute;mun&eacute;ration pay&eacute;e</div></td>' +
+        '<td style="width:24%;text-align:right;vertical-align:top;font-size:8px;line-height:1.2;"><strong>Protected B</strong> when completed<br><strong>Prot&eacute;g&eacute; B</strong> une fois rempli</td>' +
+      '</tr></table>' +
+      '<table style="width:100%;border-collapse:collapse;"><tr>' +
+        '<td style="width:36%;vertical-align:top;padding:0;"><div class="notice-box"><strong>You have to file your T4 information return on or before the last day of February.</strong><br><br>Vous devez produire votre d&eacute;claration de renseignements T4 au plus tard le dernier jour de <strong>f&eacute;vrier</strong>.</div></td>' +
+        '<td style="width:64%;vertical-align:top;padding:0;"><div class="emp-box"><div style="font-size:7px;">Employer\'s account number (15 characters) &ndash; Num&eacute;ro de compte de l\'employeur</div><div class="bn-field">' + escDemoHtml(churchInfo.payrollBn.toUpperCase()) + '</div><div style="font-size:7px;margin-bottom:2px;">Name and address of employer &ndash; Nom et adresse de l\'employeur</div><div style="font-size:11px;font-weight:700;line-height:1.3;">' + escDemoHtml(churchInfo.name.toUpperCase()) + '<br>' + escDemoHtml(churchInfo.address.toUpperCase()).replace(/,\s*/g, '<br>') + '</div></div></td>' +
+      '</tr></table>' +
+      '<table class="main-grid"><tbody><tr>' +
+        '<td style="width:33%;">' +
+          sBox('88', 'Total number of T4 slips filed', 'Nombre total de feuillets T4 produits', String(s.slipCount), true) +
+          sBox('14', 'Employment income', 'Revenus d\'emploi', fmt(s.totalGrossPay) || '0.00', true) +
+          sBox('20', 'Registered pension plan (RPP)', 'Cotisations RPA', '') +
+          sBox('52', 'Pension adjustment', 'Facteur d\'&eacute;quivalence', '') +
+        '</td>' +
+        '<td style="width:37%;">' +
+          sBox('16', 'Employees\' CPP contributions', 'Cotisations des employ&eacute;s au RPC', fmt(s.totalEmpCpp)) +
+          sBox('16A', 'Employee\'s second CPP', 'Deuxi&egrave;mes cotisations RPC', '') +
+          sBox('27', 'Employer\'s CPP contributions', 'Cotisations de l\'employeur au RPC', fmt(s.totalErCpp)) +
+          sBox('27A', 'Employer\'s second CPP', 'Deuxi&egrave;mes cotisations RPC', '') +
+          sBox('18', 'Employees\' EI premiums', 'Cotisations des employ&eacute;s AE', fmt(s.totalEmpEi)) +
+          sBox('19', 'Employer\'s EI premiums', 'Cotisations de l\'employeur AE', fmt(s.totalErEi)) +
+          sBox('22', 'Income tax deducted', 'Imp&ocirc;t sur le revenu retenu', fmt(s.totalIncomeTax)) +
+          sBox('80', 'Total deductions reported (16+16A+27+27A+18+19+22)', 'Total des retenues d&eacute;clar&eacute;es', fmt(s.box80TotalReported) || '0.00', true) +
+          '<div style="text-align:center;font-size:7.5px;font-weight:800;margin:2px 0;">Minus: remittances &ndash; Moins : versements</div>' +
+          sBox('82', '', '', fmt(s.box82Remittances) || '0.00', true) +
+          '<div style="text-align:center;font-size:7.5px;font-weight:800;">Difference &ndash; Diff&eacute;rence</div>' +
+          '<div class="diff-box">' + escDemoHtml(fmtDemoMoney(s.difference)) + '</div>' +
+        '</td>' +
+        '<td style="width:30%;"><div class="cra-only-box"><div class="cra-only-title">Do not use this area<br>N\'inscrivez rien ici</div>' +
+          '<div style="font-size:6.8px;margin-bottom:2px;">90 &nbsp; Last to current / Other</div><div class="mini-row"><span class="mini-cell">1</span><span class="mini-cell">2</span><span class="mini-cell">3</span></div>' +
+          '<div style="font-size:6.8px;margin-bottom:2px;">91 &nbsp; Pro forma</div><div class="mini-row"><span class="mini-cell">1</span><span class="mini-cell">2</span></div>' +
+          '<div style="font-size:6.8px;margin-top:8px;border-top:1px solid #000;padding-top:4px;">Memo &ndash; Note</div>' +
+          '<div style="height:48px;border-bottom:1px solid #ccc;font-size:7.5px;padding-top:3px;color:#333;">Remittances recorded: ' + s.remittanceCount + ' mo<br>As of: ' + escDemoHtml(today) + '</div>' +
+          '<div style="font-size:6.8px;margin-top:4px;">Prepared by &ndash; &Eacute;tabli par</div><div style="height:18px;border-bottom:1px solid #000;"></div>' +
+          '<div style="font-size:6.8px;margin-top:4px;">Date</div><div style="height:16px;border-bottom:1px solid #000;font-size:8.5px;padding-top:2px;">' + escDemoHtml(today) + '</div>' +
+        '</div></td>' +
+      '</tr></tbody></table>' +
+      '<table style="width:100%;border-collapse:collapse;margin-top:8px;"><tr>' +
+        '<td style="width:34%;padding-right:8px;">' + sBox('84', 'Overpayment &ndash; Paiement en trop', '', fmt(s.box84Overpayment), true) + '</td>' +
+        '<td style="width:34%;padding-right:8px;">' + sBox('86', 'Balance due &ndash; Solde d&ucirc;', '', fmt(s.box86BalanceDue), true) + '</td>' +
+        '<td style="width:32%;vertical-align:bottom;font-size:7px;text-align:center;padding-bottom:6px;">Internal use only<div style="border-bottom:1px solid #000;height:18px;"></div></td>' +
+      '</tr></table>' +
+      '<div class="cert-box"><div class="cert-hdr">Certification &ndash; Attestation</div>' +
+        '<div style="font-size:7.5px;margin-bottom:6px;">I certify that the information given on this T4 information return and on related slips is correct and complete.</div>' +
+        '<table style="width:100%;border-collapse:collapse;"><tr>' +
+          '<td style="width:22%;padding-right:6px;"><div class="sig-line">' + escDemoHtml(today) + '</div><div style="font-size:6.8px;text-align:center;">Date</div></td>' +
+          '<td style="width:48%;padding-right:6px;"><div class="sig-line">&nbsp;</div><div style="font-size:6.8px;text-align:center;">Signature of authorized person</div></td>' +
+          '<td style="width:30%;"><div class="sig-line">Finance Administrator</div><div style="font-size:6.8px;text-align:center;">Position or office</div></td>' +
+        '</tr></table></div>' +
+      '<div class="foot-bar"><div style="display:table-cell;width:70%;">T4 SUM (' + escDemoHtml(yrShort) + ') &middot; Protected B when completed</div><div style="display:table-cell;width:30%;text-align:right;font-size:13px;font-weight:900;">Canada</div></div>' +
+      '<div class="t4-kr-foot">*이 T4 Summary는 CRA 기준양식에 근거, ' + escDemoHtml(churchInfo.name) + ' 재정시스템에서 자동 생성되었습니다.</div>' +
+      '</div><' + '/body><' + '/html>';
+  }
+
+  /* 4. 헌금영수증 (TP헌금영수증_Template원본 2단: 교회보관용 + 세금보고서첨부용) 100% 동일 */
+  function buildDemoReceiptSampleHtml() {
+    var yr = String((AppState.config && AppState.config.fiscalYear) || '2026');
+    var today = AppState.serverTodayYmd || (yr + '-12-29');
+    var churchInfo = getDemoChurchInfo();
+    var renderHalf = function (copyLabel) {
+      return '<div class="rcpt-block">' +
+        '<div class="rcpt-title">Official Receipt for Tax Purposes</div>' +
+        '<div class="rcpt-church">' +
+          '<strong>' + escDemoHtml(churchInfo.name) + '</strong><br>' +
+          escDemoHtml(churchInfo.address) + '<br>' +
+          'Phone: ' + escDemoHtml(churchInfo.phone) + '<br>' +
+          'Registration No: ' + escDemoHtml(churchInfo.regNo) +
+        '</div>' +
+        '<table class="rcpt-info">' +
+          '<tr><td class="k">Date:</td><td>' + escDemoHtml(today) + '</td></tr>' +
+          '<tr><td class="k">Name:</td><td><strong>Jihoon Park (박지훈)</strong></td></tr>' +
+          '<tr><td class="k">Address:</td><td>#101-1234 Sample Ave, Vancouver, BC V6B 1A1</td></tr>' +
+          '<tr><td class="k">Total Amount Received:</td><td><strong style="font-size:14px;color:#195588;">$6,450.00</strong></td></tr>' +
+        '</table>' +
+        '<div class="rcpt-ack">We gratefully acknowledge your financial support to ' + escDemoHtml(churchInfo.name) + ' for the ' + escDemoHtml(yr) + ' calendar year.</div>' +
+        '<div class="rcpt-serial">Serial Number: OC-' + escDemoHtml(yr) + '-101</div>' +
+        '<div class="rcpt-foot">' +
+          '<span>OC Record (' + copyLabel + ')</span>' +
+          '<span>Treasurer &nbsp;&nbsp;&nbsp; <strong>Oikonomia Church Treasurer</strong></span>' +
+        '</div>' +
+      '</div>';
+    };
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>' +
+      'body{font-family:Georgia,"Times New Roman","Noto Sans KR",serif;color:#111827;margin:20px;font-size:12.5px;line-height:1.5;}' +
+      '.rcpt-block{padding:10px 6px;}' +
+      '.rcpt-title{font-size:16px;font-weight:800;text-align:center;text-decoration:underline;margin-bottom:8px;letter-spacing:0.02em;}' +
+      '.rcpt-church{text-align:center;font-size:12px;margin-bottom:14px;line-height:1.45;}' +
+      '.rcpt-info{width:100%;border-collapse:collapse;margin-bottom:10px;}' +
+      '.rcpt-info td{padding:3px 4px;vertical-align:top;} .rcpt-info td.k{width:165px;font-weight:700;color:#334155;}' +
+      '.rcpt-ack{margin:10px 0 8px;font-style:italic;}' +
+      '.rcpt-serial{font-weight:700;margin-bottom:14px;}' +
+      '.rcpt-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cbd5e1;padding-top:8px;font-size:12px;}' +
+      '.rcpt-cut{border-top:1.5px dashed #64748b;margin:18px 0;}' +
+      '</style></head><body>' +
+      renderHalf('교회보관용') +
+      '<div class="rcpt-cut"></div>' +
+      renderHalf('세금보고서첨부용') +
+      '<' + '/body><' + '/html>';
   }
 
   /* 체험판 세션은 sessionStorage에만 저장 (창을 닫으면 로그인+데이터 모두 초기화) */
@@ -16493,16 +16968,24 @@
       ribbon.id = 'demoModeRibbon';
       ribbon.style.cssText =
         'background:#e0f2fe; color:#0c4a6e; border-bottom:1px solid #7dd3fc;' +
-        'padding:5px 10px; font-size:11.5px; font-weight:700; text-align:center;' +
-        'display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;';
+        'padding:4px 8px; font-size:11px; font-weight:700; text-align:center;' +
+        'white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
       ribbon.innerHTML =
-        '<span>🧪 <strong>' + DEMO_APP_NAME + '</strong> (' + DEMO_VER + ') — 수정 내용은 창을 닫으면 처음 상태로 돌아갑니다</span>';
+        '🧪 <strong>' + DEMO_APP_NAME + '</strong>-수정내용은 프로그램이 닫히면 처음상태로 돌아감.';
       stack.insertBefore(ribbon, stack.firstChild);
     }
   }
 
-  /* 로그인 화면에 공용 체험 계정 안내 박스 자동 주입 */
+  /* 로그인 화면에 상단 제목 보정 및 공용 체험 계정 안내 박스 자동 주입 */
   function injectDemoLoginGuide() {
+    var brandBadge = document.querySelector('.login-shell-wrap .login-brand-badge');
+    if (brandBadge) {
+      brandBadge.textContent = 'Oikonomia 교회재정관리 체험판';
+      brandBadge.style.fontSize = '16px';
+      brandBadge.style.fontWeight = '800';
+      brandBadge.style.letterSpacing = '-0.01em';
+      brandBadge.style.padding = '6px 14px';
+    }
     var form = document.getElementById('emailLoginForm');
     if (!form || document.getElementById('demoLoginGuideBox')) return;
     var box = document.createElement('div');
@@ -16511,10 +16994,10 @@
       'background:#f0f9ff; border:1px solid #7dd3fc; border-left:4px solid #0284c7;' +
       'border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#0c4a6e; line-height:1.55;';
     box.innerHTML =
-      '<div style="font-weight:800; font-size:13px; margin-bottom:4px; color:#0369a1;">🧪 재정체험판 공용 로그인 안내 (' + DEMO_VER + ')</div>' +
+      '<div style="font-weight:800; font-size:13px; margin-bottom:4px; color:#0369a1;">🧪 체험판 로그인 안내 (' + DEMO_VER + ')</div>' +
       '<div>• 이메일: <strong>' + DEMO_EMAIL + '</strong></div>' +
       '<div>• 로그인 암호(PIN): <strong>' + DEMO_PIN + '</strong> &nbsp;|&nbsp; Admin 설정 암호: <strong>' + DEMO_ADMIN_PIN + '</strong></div>' +
-      '<div style="font-size:11.5px; color:#475569; margin-top:3px;">마음껏 입력·수정·Admin 설정까지 체험해 보세요. 실제 이메일은 발송되지 않으며, 창을 닫으면 원래 데이터로 돌아갑니다.</div>' +
+      '<div style="font-size:12px; color:#334155; margin-top:5px;">이 체험판은 최고등급 관리자와 동일한 기능을 체험할 수 있습니다. 입력, 수정부터 재정보고서, T4 만들기까지 모든 기능을 마음껏 시험해 보시기 바랍니다.</div>' +
       '<button type="button" id="btnDemoAutofill" class="btn btn-outline btn-sm v3-pill-btn-sm" style="margin-top:8px; background:#ffffff; border-color:#38bdf8; color:#0369a1;">⚡ 체험 계정 자동 입력</button>';
     form.parentNode.insertBefore(box, form);
 
@@ -16530,7 +17013,7 @@
     }
   }
 
-  /* renderAppChrome & renderLoginScreen 래핑 */
+  /* renderAppChrome & renderUnauthorizedView 래핑 */
   if (typeof window.renderAppChrome === 'function') {
     var _origChrome = window.renderAppChrome;
     window.renderAppChrome = function () {
@@ -16539,9 +17022,9 @@
       return r;
     };
   }
-  if (typeof window.renderLoginScreen === 'function') {
-    var _origLogin = window.renderLoginScreen;
-    window.renderLoginScreen = function () {
+  if (typeof window.renderUnauthorizedView === 'function') {
+    var _origLogin = window.renderUnauthorizedView;
+    window.renderUnauthorizedView = function () {
       var r = _origLogin.apply(this, arguments);
       ensureDemoBannerAndChrome();
       injectDemoLoginGuide();
@@ -16647,12 +17130,12 @@
         var newPin = String(args[1] || '').trim();
         if (!/^\d{4}$/.test(newPin)) return Promise.reject(new Error('4자리 숫자를 입력해 주세요.'));
         DemoMem.currentPin = newPin;
-        showEmailSkipNotice('가상 개인 PIN이 변경되었습니다.');
-        return Promise.resolve({ ok: true, message: 'PIN이 변경되었습니다. ' + EMAIL_SKIP_MSG });
+        showEmailSkipNotice(EMAIL_SKIP_MSG);
+        return Promise.resolve({ ok: true, message: EMAIL_SKIP_MSG });
       }
       if (fnName === 'apiResetUserPersonalPin' || fnName === 'apiResetRootPersonalPin') {
-        showEmailSkipNotice('가상 PIN이 1111로 초기화되었습니다.');
-        return Promise.resolve({ ok: true, message: '1111로 리셋되었습니다. ' + EMAIL_SKIP_MSG });
+        showEmailSkipNotice(EMAIL_SKIP_MSG);
+        return Promise.resolve({ ok: true, message: EMAIL_SKIP_MSG });
       }
 
       /* 2. 로그인 & 부트스트랩 (실제 서버 읽기 후 앱이름/버전 체험판 보정) */
@@ -16688,15 +17171,22 @@
       if (fnName === 'apiListDonors') {
         if (DemoMem.donors) return Promise.resolve(deepClone(DemoMem.donors));
         return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.donors = deepClone(d);
-          return d;
+          DemoMem.donors = sanitizeDemoList_(deepClone(d));
+          return deepClone(DemoMem.donors);
         });
       }
       if (fnName === 'apiListVendors') {
         if (DemoMem.vendors) return Promise.resolve(deepClone(DemoMem.vendors));
         return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.vendors = deepClone(d);
-          return d;
+          DemoMem.vendors = sanitizeDemoList_(deepClone(d));
+          return deepClone(DemoMem.vendors);
+        });
+      }
+      if (fnName === 'apiGetCraReceiptCandidates') {
+        return _origCallGasApi.apply(this, arguments).then(function (d) {
+          var copy = deepClone(d);
+          if (copy && Array.isArray(copy.candidates)) sanitizeDemoList_(copy.candidates);
+          return copy;
         });
       }
       if (fnName === 'apiListAllBudgetCategories') {
@@ -16726,19 +17216,121 @@
           return d;
         });
       }
-      if (fnName === 'apiGetPayrollOverview') {
-        if (DemoMem.payroll) return Promise.resolve(deepClone(DemoMem.payroll));
+      if (fnName === 'apiGetWarmupData') {
         return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.payroll = deepClone(d);
+          if (d && d.payrollData && !DemoMem.payroll) {
+            DemoMem.payroll = sanitizePayrollPayload_(deepClone(d.payrollData));
+          }
+          if (d && DemoMem.payroll) {
+            d.payrollData = deepClone(DemoMem.payroll);
+          }
           return d;
         });
       }
-      if (fnName === 'apiGetSystemAdminStatus') {
-        if (DemoMem.adminStatus) return Promise.resolve(deepClone(DemoMem.adminStatus));
+      if (fnName === 'apiGetPayrollOverview') {
+        if (DemoMem.payroll) return Promise.resolve(deepClone(DemoMem.payroll));
         return _origCallGasApi.apply(this, arguments).then(function (d) {
-          DemoMem.adminStatus = deepClone(d);
-          return d;
+          DemoMem.payroll = sanitizePayrollPayload_(deepClone(d));
+          return deepClone(DemoMem.payroll);
         });
+      }
+      if (fnName === 'apiGetSystemAdminStatus') {
+        var reqPin = String(args[0] || '').trim();
+        var wantDiag = Boolean(args[1]);
+        if (reqPin !== DEMO_ADMIN_PIN) {
+          return Promise.reject(new Error('체험판 Admin 암호는 ' + DEMO_ADMIN_PIN + ' 입니다.'));
+        }
+        if (!DemoMem.adminStatus) {
+          var cfg = AppState.config || {};
+          var curYr = String(cfg.fiscalYear || '2026');
+          var avail = Array.isArray(cfg.availableYears) && cfg.availableYears.length > 0
+            ? cfg.availableYears
+            : [{ year: curYr, appTitle: curYr + ' ' + DEMO_APP_NAME, themeHex: cfg.themeHex || '#195588', fiscalStartMmdd: cfg.fiscalStartMmdd || '01-01', fiscalEndMmdd: cfg.fiscalEndMmdd || '12-31', status: 'OPEN', isDefault: true, openingCashBalance: cfg.openingCashBalance || 0, openingBankBalance: cfg.openingBankBalance || 0 }];
+          var cf = (DemoMem.dashboard && DemoMem.dashboard.cashflow) || (AppState.cache && AppState.cache.dashboard && AppState.cache.dashboard.cashflow) || {};
+          DemoMem.adminStatus = {
+            activeYear: (avail.find(function (y) { return y.isDefault; }) || avail[0]).year || curYr,
+            currentYear: curYr,
+            fromProperties: true,
+            updatedAt: AppState.serverNowYmdHm || '2026-12-29 10:48',
+            gasWebAppUrl: window.OIKONOMIA_GAS_API_URL || '',
+            templateRoot: { configured: true, id: 'DEMO-TEMPLATE-FOLDER', name: '재정체험판 템플릿 폴더 (가상)', url: '', error: '' },
+            years: avail.map(function (y) {
+              return {
+                fiscalYear: String(y.year || curYr),
+                appTitle: String(y.appTitle || (y.year + ' ' + DEMO_APP_NAME)),
+                themeHex: String(y.themeHex || '#195588'),
+                fiscalStartMmdd: String(y.fiscalStartMmdd || '01-01'),
+                fiscalEndMmdd: String(y.fiscalEndMmdd || '12-31'),
+                status: (y.isClosed || y.status === 'CLOSED') ? 'CLOSED' : 'OPEN',
+                closedAt: String(y.closedAt || ''),
+                closedBy: String(y.closedBy || ''),
+                openingCashBalance: Number(y.openingCashBalance) || 0,
+                openingBankBalance: Number(y.openingBankBalance) || 0,
+                mainFolderId: 'DEMO-MAIN-FOLDER-' + (y.year || curYr),
+                incomeSheetId: 'DEMO-AA-INCOME-' + (y.year || curYr),
+                expenseSheetId: 'DEMO-BB-EXPENSE-' + (y.year || curYr),
+                payrollSheetId: 'DEMO-CC-PAYROLL-' + (y.year || curYr),
+                prevYearIncomeSheetId: '',
+                prevYearExpenseSheetId: '',
+                prevYearPayrollSheetId: '',
+                nextYearIncomeSheetId: '',
+                backupFolderId: 'DEMO-11-BACKUP',
+                receiptTemplateDocId: 'DEMO-TP-RECEIPT',
+                receiptOutputFolderId: 'DEMO-12-RECEIPTS',
+                eReceiptFolderId: 'DEMO-13-ERECEIPTS',
+                contentsFolderId: 'DEMO-14-CONTENTS',
+                payrollFolderId: 'DEMO-15-PAYROLL',
+                isDefault: Boolean(y.isDefault)
+              };
+            }),
+            closingPreview: {
+              executionBalance: Number(cf.executionBalance) || 0,
+              bankBalance: Number(cf.bankBalance) || 0,
+              pendingChequeCount: 0,
+              pendingChequeTotal: Number(cf.pendingChequeTotal) || 0
+            },
+            nextYearSuggestion: String((parseInt(curYr, 10) || 2026) + 1),
+            themePresets: [
+              { name: '클래식 네이비', hex: '#195588' },
+              { name: '포레스트 그린', hex: '#2f6f4e' },
+              { name: '버건디 와인', hex: '#7d2e46' },
+              { name: '딥 슬레이트', hex: '#37474f' },
+              { name: '코발트 블루', hex: '#1d4ed8' },
+              { name: '틸 그린', hex: '#0f766e' },
+              { name: '인디고 퍼플', hex: '#4338ca' },
+              { name: '웜 브라운', hex: '#7c4a21' }
+            ],
+            appLockEnabled: true,
+            appLockCustomSet: true,
+            skipPastYearWarn: false,
+            rootAdmins: {
+              churchAdminRootEmail: DEMO_EMAIL,
+              defaultChurchAdminEmail: DEMO_EMAIL,
+              appAdminRootEmails: [DEMO_EMAIL],
+              defaultAppAdminRootEmails: [DEMO_EMAIL]
+            },
+            diagnostics: null,
+            aiMigrationPrompt: '(가상 체험판) 기존 구글 시트를 Oikonomia 형식으로 변환할 때 사용하는 AI 안내 문구 예시입니다.'
+          };
+        }
+        var outSt = deepClone(DemoMem.adminStatus);
+        if (wantDiag) {
+          outSt.diagnostics = {
+            ok: true,
+            checks: [
+              { label: '메인 폴더', ok: true, detail: '2026_재정체험판 (가상 정상 연결)' },
+              { label: '헌금 시트 (AA)', ok: true, detail: 'AA2026헌금기록 (가상 정상)' },
+              { label: '지출 시트 (BB)', ok: true, detail: 'BB2026지출기록 (가상 정상)' },
+              { label: '급여세금 시트 (CC)', ok: true, detail: 'CC2026급여세금 (가상 정상)' },
+              { label: '백업 폴더 (11)', ok: true, detail: '11DataBackUp (가상 정상)' },
+              { label: '헌금 영수증 폴더 (12)', ok: true, detail: '12DonationReceipts (가상 정상)' },
+              { label: '헌금 영수증 템플릿 (TP)', ok: true, detail: 'TP헌금영수증_Template (가상 정상)' },
+              { label: '지출 영수증 폴더 (13)', ok: true, detail: '13ExpenseReceipts (가상 정상)' },
+              { label: '급여명세·세금서류 폴더 (15)', ok: true, detail: '15Payroll (가상 정상)' }
+            ]
+          };
+        }
+        return Promise.resolve(outSt);
       }
 
       /* 4. 헌금 입력 / 수정 / 삭제 (메모리 반영) */
@@ -16922,7 +17514,7 @@
           if (idxU >= 0) Object.assign(DemoMem.users[idxU], usr);
           else DemoMem.users.push(Object.assign({ active: 'Y' }, usr));
         }
-        showEmailSkipNotice('가상 사용자가 저장되었습니다.');
+        showEmailSkipNotice(EMAIL_SKIP_MSG);
         return Promise.resolve({ ok: true, demo: true });
       }
       if (fnName === 'apiDeleteUser') {
@@ -16937,27 +17529,28 @@
         return Promise.resolve(buildDemoFinancialReportSnap(args[0]));
       }
       if (fnName === 'apiExportFinancialReportPdf') {
-        showToast('가상 체험판에서는 실제 PDF 파일 저장을 생략하고 미리보기만 제공합니다.');
-        return Promise.resolve({ pdfName: '재정체험판_보고서_가상.pdf', pdfBase64: '', pdfUrl: '' });
+        showEmailSkipNotice('이것은 샘플입니다. 실제 재정보고서 PDF는 교회 서버에 자동 보관됩니다.');
+        return Promise.resolve({ pdfName: '재정체험판_재정보고서_샘플.pdf', pdfBase64: '', pdfUrl: '' });
       }
       if (fnName === 'apiSendFinancialReportPdf') {
-        showEmailSkipNotice();
+        showEmailSkipNotice('이것은 샘플입니다. 실제 재정보고서 PDF는 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.');
         return Promise.resolve({
-          pdfName: '재정체험판_보고서_가상.pdf',
-          recipients: ['(체험판 — 실제 발송 생략)'],
+          pdfName: '재정체험판_재정보고서_샘플.pdf',
+          recipients: ['(가상 발송 완료)'],
           pdfUrl: ''
         });
       }
       if (fnName === 'apiSendCraReceiptEmail' || fnName === 'apiIssueBatchCraReceipts') {
-        showEmailSkipNotice('가상 영수증 발급이 완료되었습니다.');
-        return Promise.resolve({ ok: true, issuedCount: 1, demo: true, message: EMAIL_SKIP_MSG });
+        var rcMsg = '이것은 샘플입니다. 실제 헌금영수증은 교인과 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+        showEmailSkipNotice(rcMsg);
+        openDemoDocPreviewModal('📄 가상 헌금영수증 PDF 샘플', rcMsg, buildDemoReceiptSampleHtml());
+        return Promise.resolve({ ok: true, issuedCount: 1, demo: true, message: rcMsg });
       }
       if (fnName === 'apiEmailBudgetTemplateXlsx' || fnName === 'apiEmailAiSheetMigrationPrompt') {
-        showEmailSkipNotice();
+        showEmailSkipNotice(EMAIL_SKIP_MSG);
         return Promise.resolve({ ok: true, message: EMAIL_SKIP_MSG });
       }
       if (fnName === 'apiApplyBudgetImport' || fnName === 'apiPreviewBudgetImportXlsx' || fnName === 'apiExportBudgetTemplateXlsx') {
-        showToast('가상 체험판에서 정상 시뮬레이션되었습니다.');
         return Promise.resolve({ ok: true, demo: true });
       }
 
@@ -16979,7 +17572,6 @@
             AppState.config.isClosed = (nextSt === 'CLOSED');
           }
         }
-        showEmailSkipNotice('가상 회계연도 마감 상태가 변경되었습니다.');
         return Promise.resolve({ config: deepClone(AppState.config), demo: true });
       }
       if (fnName === 'apiSetActiveDefaultYear') {
@@ -16987,7 +17579,6 @@
         if (AppState.config && Array.isArray(AppState.config.availableYears)) {
           AppState.config.availableYears.forEach(function (y) { y.isDefault = (String(y.year) === defYr); });
         }
-        showEmailSkipNotice('가상 기본 시작연도가 변경되었습니다.');
         return Promise.resolve({ config: deepClone(AppState.config), demo: true });
       }
       if (fnName === 'apiInitializeSheets') {
@@ -17006,23 +17597,105 @@
       if (fnName === 'apiSaveSystemSettings' || fnName === 'apiCreateNewFiscalYear' || fnName === 'apiConnectActiveFolder' ||
           fnName === 'apiSaveRootAdminAccounts' || fnName === 'apiSetSkipPastYearWarn' || fnName === 'apiSaveOfferingBaseCutoffDay' ||
           fnName === 'apiRunImmediateBackup' || fnName === 'apiSetMonthlyBackupTrigger') {
-        showEmailSkipNotice('가상 체험판에서 설정이 시뮬레이션되었습니다.');
+        showEmailSkipNotice(EMAIL_SKIP_MSG);
         return Promise.resolve({ ok: true, config: deepClone(AppState.config), demo: true });
       }
 
-      /* 9. 세금.Payroll 쓰기 계열 */
+      /* 9. 세금.Payroll 쓰기 계열 (메모리 반영 + 공식 PDF 샘플 미리보기 팝업) */
+      if (fnName === 'apiSavePayrollRun') {
+        var pr = args[0] || {};
+        var pGross = Number(pr.grossPay) || 0;
+        var pDed = Math.round(((Number(pr.fedTax) || 0) + (Number(pr.provTax) || 0) + (Number(pr.empCpp) || 0) + (Number(pr.empEi) || 0) + (Number(pr.otherDed) || 0)) * 100) / 100;
+        var pNet = Math.round((pGross - pDed) * 100) / 100;
+        var newRec = {
+          payrollId: nextId('PAY'),
+          employeeId: pr.employeeId || '',
+          employeeName: pr.employeeName || '',
+          payPeriod: pr.payPeriod || '2026-12',
+          payDate: pr.payDate || AppState.serverTodayYmd || '2026-12-29',
+          methodCode: pr.methodCode || '2',
+          grossPay: pGross,
+          housingAllowance: Number(pr.housingAllowance) || 0,
+          fedTax: Number(pr.fedTax) || 0,
+          provTax: Number(pr.provTax) || 0,
+          empCpp: Number(pr.empCpp) || 0,
+          erCpp: Number(pr.erCpp) || 0,
+          empEi: Number(pr.empEi) || 0,
+          erEi: Number(pr.erEi) || 0,
+          otherDed: Number(pr.otherDed) || 0,
+          totalDeductions: pDed,
+          netPay: pNet,
+          expenseCategory: pr.expenseCategory || '',
+          status: '확정',
+          stubLink: '#demo-paystub',
+          note: pr.note || ''
+        };
+        if (DemoMem.payroll && Array.isArray(DemoMem.payroll.records)) {
+          DemoMem.payroll.records.unshift(newRec);
+        }
+        if (pr.autoRecordExpense) {
+          adjustDashboardMoney('EXPENSE', pNet, pr.expenseCategory, false);
+        }
+        var psMsg = '이것은 샘플입니다. 실제 Pay Stub은 본인과 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+        showEmailSkipNotice(psMsg);
+        openDemoDocPreviewModal('📄 가상 Pay Stub PDF 샘플', psMsg, buildDemoPayStubSampleHtml(newRec));
+        return Promise.resolve({ ok: true, payrollId: newRec.payrollId, demo: true });
+      }
+      if (fnName === 'apiGeneratePayStubPdf') {
+        var targetPid = String(args[0] || '');
+        var foundRec = null;
+        if (DemoMem.payroll && Array.isArray(DemoMem.payroll.records)) {
+          foundRec = DemoMem.payroll.records.find(function (x) { return String(x.payrollId) === targetPid; }) || DemoMem.payroll.records[0];
+        }
+        var psMsg2 = '이것은 샘플입니다. 실제 Pay Stub은 본인과 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+        showEmailSkipNotice(psMsg2);
+        openDemoDocPreviewModal('📄 가상 Pay Stub PDF 샘플', psMsg2, buildDemoPayStubSampleHtml(foundRec));
+        return Promise.resolve({ ok: true, demo: true });
+      }
+      if (fnName === 'apiIssueT4Slips') {
+        var t4Msg = '이것은 샘플입니다. 실제 T4는 본인과 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+        showEmailSkipNotice(t4Msg);
+        openDemoDocPreviewModal('📄 가상 T4 PDF 샘플', t4Msg, buildDemoT4SampleHtml());
+        return Promise.resolve({ ok: true, issuedCount: 5, demo: true });
+      }
+      if (fnName === 'apiGenerateT4Summary') {
+        var sumYear = String(args[0] || (AppState.config && AppState.config.fiscalYear) || '2026');
+        var isEmailReq = Boolean(args[1]);
+        var t4sMsg = '이것은 샘플입니다. 실제 T4 Summary는 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+        showEmailSkipNotice(t4sMsg);
+        return Promise.resolve({
+          ok: true,
+          taxYear: sumYear,
+          html: buildDemoT4SummarySampleHtml(),
+          pdfBase64: '',
+          fileName: 'Oikonomia_T4_Summary_' + sumYear + '_Sample.pdf',
+          emailedTo: isEmailReq ? ['(가상 발송 생략)'] : [],
+          demo: true
+        });
+      }
       if (fnName === 'apiSavePayrollEmployee' || fnName === 'apiDeletePayrollEmployee' ||
-          fnName === 'apiSavePayrollRun' || fnName === 'apiCancelPayrollRun' ||
-          fnName === 'apiSaveCraRemittance' || fnName === 'apiIssueT4Slips' ||
-          fnName === 'apiGenerateT4Summary' || fnName === 'apiGeneratePayStubPdf') {
-        showEmailSkipNotice('가상 체험판에서 급여·세금 처리가 시뮬레이션되었습니다.');
-        return Promise.resolve({ ok: true, demo: true, message: EMAIL_SKIP_MSG });
+          fnName === 'apiCancelPayrollRun' || fnName === 'apiSaveCraRemittance') {
+        return Promise.resolve({ ok: true, demo: true });
       }
 
       /* 그 외 모든 읽기 전용 API는 실제 서버로 통과 */
       return _origCallGasApi.apply(this, arguments);
     };
   }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a') : null;
+    if (!link) return;
+    var href = String(link.getAttribute('href') || '');
+    var txt = String(link.textContent || '');
+    if (href === '#demo-paystub' || (txt.indexOf('Pay Stub') !== -1 && href.indexOf('drive.google.com') !== -1)) {
+      e.preventDefault();
+      var firstRec = (DemoMem.payroll && Array.isArray(DemoMem.payroll.records) && DemoMem.payroll.records[0]) || null;
+      var msg = '이것은 샘플입니다. 실제 Pay Stub은 본인과 재정운영자에게 발송되며, 교회 서버에 자동 보관됩니다.';
+      showEmailSkipNotice(msg);
+      openDemoDocPreviewModal('📄 가상 Pay Stub PDF 샘플', msg, buildDemoPayStubSampleHtml(firstRec));
+    }
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     ensureDemoBannerAndChrome();
