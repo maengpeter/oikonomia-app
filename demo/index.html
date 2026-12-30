@@ -15097,6 +15097,7 @@
           setLoading(true, '오류점검 결과 PDF를 생성하는 중...');
           callGasApi('apiExportFinanceAuditPdf', AppState.adminPin)
             .then(function (res) {
+              if (res && res.demo) return;
               if (!res || !res.pdfBase64) throw new Error('PDF 데이터를 생성하지 못했습니다.');
               if (typeof triggerBase64PdfDownload === 'function') {
                 triggerBase64PdfDownload(res.pdfBase64, res.pdfName || '오류점검결과.pdf');
@@ -18218,6 +18219,128 @@
         openDemoDocPreviewModal('📄 가상 헌금영수증 PDF 샘플', rcMsg, buildDemoReceiptSampleHtml());
         return Promise.resolve({ ok: true, issuedCount: 1, demo: true, message: rcMsg });
       }
+      if (fnName === 'apiRunFinanceDataAudit') {
+        var auditPin = String(args[0] || '').trim();
+        if (auditPin !== DEMO_ADMIN_PIN) {
+          return Promise.reject(new Error('체험판 Admin 암호는 ' + DEMO_ADMIN_PIN + ' 입니다.'));
+        }
+        var dCfg = AppState.config || {};
+        var dYr = String(dCfg.fiscalYear || '2026');
+        var nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        if (!DemoMem.auditFixedActions) DemoMem.auditFixedActions = {};
+        var baseFindings = [
+          {
+            id: 'sync_income_cat_totals',
+            severity: 'critical',
+            scope: 'AA',
+            title: '헌금항목 누적 합산 불일치 (2개 항목)',
+            summary: '시트 합계 $94,200.00 vs 원장 실합계 $96,450.00 (차이 -$2,250.00)',
+            details: [
+              '주일헌금: 시트 $21,300.00 vs 원장 $22,050.00 (차이 -$750.00)',
+              '십일조: 시트 $58,900.00 vs 원장 $60,400.00 (차이 -$1,500.00)'
+            ],
+            totalDetailCount: 2,
+            fixable: true,
+            fixAction: 'sync_income_cat_totals',
+            fixLabel: 'AA 헌금항목 누적 합산금액 및 진행률(%)을 원장 기준으로 일괄 재계산',
+            defaultChecked: true,
+            manualGuide: ''
+          },
+          {
+            id: 'fix_payroll_period_format',
+            severity: 'critical',
+            scope: 'CC',
+            title: '급여지급원장 급여기간 날짜 형식 오류 (1건)',
+            summary: '급여기간이 "YYYY-MM" 텍스트가 아닌 날짜 형식으로 저장되어 있습니다.',
+            details: ['행23 (PAY-20261130-DEMO 사역자B): 급여기간="2026-11-01 0:00" → "2026-11" 텍스트 변환 필요'],
+            totalDetailCount: 1,
+            fixable: true,
+            fixAction: 'fix_payroll_period_format',
+            fixLabel: 'CC 급여지급원장의 비정상 급여기간 셀을 "YYYY-MM" 텍스트 형식으로 변환',
+            defaultChecked: true,
+            manualGuide: ''
+          },
+          {
+            id: 'donor_receipt_info_missing',
+            severity: 'info',
+            scope: 'AA',
+            title: '연말 헌금영수증 필수정보 일부 누락 (2명)',
+            summary: dYr + '년 헌금 실적이 있는 교인 중 영문성명·주소가 비어 있는 체험 샘플입니다.',
+            details: [
+              '홍길동(번호:101, $1,200.00): 누락 [주소]',
+              '김은혜(번호:102, $850.00): 누락 [영문성명, 주소]'
+            ],
+            totalDetailCount: 2,
+            fixable: false,
+            fixAction: '',
+            fixLabel: '',
+            defaultChecked: false,
+            manualGuide: '메뉴 [헌금자명단]에서 영수증 발급 전 누락된 영문성명·주소·이메일을 보완해 주세요.'
+          }
+        ];
+        var activeFindings = baseFindings.filter(function (f) { return !f.fixAction || !DemoMem.auditFixedActions[f.fixAction]; });
+        var cnts = { critical: 0, warning: 0, info: 0, fixable: 0 };
+        activeFindings.forEach(function (f) {
+          cnts[f.severity] = (cnts[f.severity] || 0) + 1;
+          if (f.fixable) cnts.fixable++;
+        });
+        var passed = [
+          'AA·BB·CC 전체 시트 수식/셀 오류 없음',
+          '헌금·지출 고유ID 및 헌금번호 중복 없음',
+          'BB 지출항목·시재 관리 ↔ 원장 100% 일치',
+          'BB 수표발급관리 ↔ 지출원장 정합성 정상',
+          '스프레드시트 시간대(America/Los_Angeles) 일치'
+        ];
+        if (DemoMem.auditFixedActions.sync_income_cat_totals) passed.unshift('AA 헌금항목·헌금자명단 누적합계 ↔ 원장 100% 일치');
+        if (DemoMem.auditFixedActions.fix_payroll_period_format) passed.unshift('CC 급여지급원장 급여기간 형식 정상');
+
+        DemoMem.lastAuditReport = {
+          summary: {
+            fiscalYear: dYr,
+            churchName: DEMO_APP_NAME,
+            auditedAt: nowStr,
+            isClosed: Boolean(dCfg.isClosed),
+            incomeCount: 312,
+            incomeTotal: 96450.00,
+            incomePeriod: dYr + '-01-04 ~ ' + dYr + '-12-27',
+            expenseCount: 84,
+            expenseTotal: 81230.50,
+            expensePeriod: dYr + '-01-01 ~ ' + dYr + '-12-26',
+            cashflowCashBalance: 24780.24,
+            cashflowBankBalance: 24780.24,
+            cashflowLastDate: dYr + '-12-27',
+            chequePendingCount: 0,
+            chequePendingSum: 0,
+            payrollConnected: true,
+            payrollCount: 24,
+            craCount: 12,
+            counts: cnts
+          },
+          findings: activeFindings,
+          passedChecks: passed
+        };
+        return Promise.resolve(deepClone(DemoMem.lastAuditReport));
+      }
+      if (fnName === 'apiExportFinanceAuditPdf') {
+        var pdfPin = String(args[0] || '').trim();
+        if (pdfPin !== DEMO_ADMIN_PIN) {
+          return Promise.reject(new Error('체험판 Admin 암호는 ' + DEMO_ADMIN_PIN + ' 입니다.'));
+        }
+        var dYrPdf = String((AppState.config && AppState.config.fiscalYear) || '2026');
+        var samplePdfHtml =
+          '<div style="font-family:sans-serif; padding:24px; color:#0f172a;">' +
+            '<div style="background:#195588; color:#fff; padding:16px 20px; border-radius:10px 10px 0 0;">' +
+              '<h2 style="margin:0; font-size:18px;">🔎 ' + dYrPdf + ' 재정오류 점검결과 (체험판 샘플)</h2>' +
+              '<div style="font-size:12px; opacity:0.9; margin-top:4px;">가상 체험판 PDF 미리보기</div>' +
+            '</div>' +
+            '<div style="border:1px solid #cbd5e1; border-top:none; padding:16px 20px; border-radius:0 0 10px 10px;">' +
+              '<p>실제 교회 운영 앱에서는 이 버튼 클릭 시 Google 서버에서 생성된 정식 PDF 파일이 즉시 다운로드됩니다.</p>' +
+              '<ul><li>헌금 원장: 312건 · $96,450.00</li><li>지출 원장: 84건 · $81,230.50</li><li>최종 시재: 집행 $24,780.24 / 은행 $24,780.24</li></ul>' +
+            '</div>' +
+          '</div>';
+        openDemoDocPreviewModal(dYrPdf + ' 재정오류 점검결과 PDF 샘플', '체험판에서는 실제 파일 다운로드 대신 샘플 미리보기를 제공합니다.', samplePdfHtml);
+        return Promise.resolve({ pdfName: dYrPdf + '_재정오류_점검결과_샘플.pdf', pdfBase64: '', demo: true });
+      }
       if (fnName === 'apiEmailBudgetTemplateXlsx' || fnName === 'apiEmailAiSheetMigrationPrompt' || fnName === 'apiEmailFinanceAuditReport') {
         showEmailSkipNotice(EMAIL_SKIP_MSG);
         return Promise.resolve({ ok: true, emailedTo: DEMO_EMAIL, message: EMAIL_SKIP_MSG });
@@ -18231,17 +18354,27 @@
         });
       }
       if (fnName === 'apiApplyFinanceAuditFixes') {
+        var reqActions = Array.isArray(args[1]) ? args[1] : [];
+        if (!DemoMem.auditFixedActions) DemoMem.auditFixedActions = {};
+        reqActions.forEach(function (a) { DemoMem.auditFixedActions[a] = true; });
         showEmailSkipNotice('(가상 체험판에서는 실제 시트를 변경하지 않고 오류수정 흐름만 시뮬레이션합니다)');
-        return Promise.resolve({
-          applied: ['체험판 가상 오류수정 시뮬레이션 완료 (실제 시트 변경 없음)'],
-          demo: true
+        return window.callGasApi('apiRunFinanceDataAudit', DEMO_ADMIN_PIN).then(function (freshAudit) {
+          return {
+            applied: ['체험판 가상 오류수정 ' + reqActions.length + '건 완료 (실제 시트 변경 없음)'],
+            audit: freshAudit,
+            demo: true
+          };
         });
       }
       if (fnName === 'apiRestoreAuditPreBackup') {
+        DemoMem.auditFixedActions = {};
         showEmailSkipNotice('(가상 체험판에서 수정 전 상태로 되돌리기 시뮬레이션 완료)');
-        return Promise.resolve({
-          restoredTabs: ['AA', 'BB', 'CC'],
-          demo: true
+        return window.callGasApi('apiRunFinanceDataAudit', DEMO_ADMIN_PIN).then(function (freshAudit) {
+          return {
+            restoredTabs: ['AA', 'BB', 'CC'],
+            audit: freshAudit,
+            demo: true
+          };
         });
       }
       if (fnName === 'apiApplyBudgetImport' || fnName === 'apiPreviewBudgetImportXlsx' || fnName === 'apiExportBudgetTemplateXlsx') {
