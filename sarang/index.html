@@ -13819,7 +13819,7 @@
   <!--
   File: ViewsAdmin.html
   Version: v4.2.2
-  Updated: 2026-12-31 11:15
+  Updated: 2026-12-31 11:40
 -->
 <script>
   /* ========================================================================
@@ -14675,19 +14675,51 @@
       });
     }
 
+    function openRolloverResultPopup(isSuccess, titleText, bodyHtml, extraButtonsHtml) {
+      var prev = document.getElementById('rolloverNoticeOverlay');
+      if (prev) prev.remove();
+      var ov = document.createElement('div');
+      ov.id = 'rolloverNoticeOverlay';
+      ov.className = 't4-summary-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML =
+        '<div class="t4-summary-card" style="max-width:440px;">' +
+          '<div class="t4-summary-top" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px;' + (isSuccess ? '' : ' background:#b91c1c;') + '">' +
+            '<div style="font-size:15px; font-weight:800;">' + escapeHtml(titleText) + '</div>' +
+            '<button type="button" class="app-modal-close-x" id="btnCloseRolloverNoticeX" aria-label="닫기">×</button>' +
+          '</div>' +
+          '<div style="padding:16px; font-size:13px; line-height:1.6; color:var(--text-main);">' +
+            bodyHtml +
+            (extraButtonsHtml ? '<div class="year-actions-row" style="margin-top:12px;">' + extraButtonsHtml + '</div>' : '') +
+            '<div style="display:flex; justify-content:center; margin-top:16px;">' +
+              '<button type="button" class="btn btn-primary v3-pill-btn" id="btnCloseRolloverNoticeOk" style="min-width:120px;">확인</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      var close = function () { ov.remove(); };
+      ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); });
+      var xBtn = ov.querySelector('#btnCloseRolloverNoticeX');
+      var okBtn = ov.querySelector('#btnCloseRolloverNoticeOk');
+      if (xBtn) xBtn.addEventListener('click', close);
+      if (okBtn) okBtn.addEventListener('click', close);
+      return ov;
+    }
+
     document.getElementById('newYearRolloverForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var newYear = document.getElementById('nyYear').value.trim();
       var folderId = document.getElementById('nyFolderId').value.trim();
       var isOverwrite = Boolean(document.getElementById('optOverwriteExistingYear') && document.getElementById('optOverwriteExistingYear').checked);
       var confirmMsg = isOverwrite
-        ? (newYear + '년 기존 연결을 덮어쓰고 새 회계연도 폴더·시트를 다시 생성하시겠습니까?\n(거래 데이터가 없는 경우에만 진행됩니다.)')
-        : (newYear + '년 새 회계연도 폴더와 시트를 생성하시겠습니까?');
+        ? (newYear + '년 기존 연결을 덮어쓰고 새 회계연도 폴더·시트를 다시 생성하시겠습니까?\n(거래 데이터가 없는 경우에만 진행되며, 약 1~3분 정도 소요됩니다.)')
+        : (newYear + '년 새 회계연도 폴더와 시트를 생성하시겠습니까?\n(시트 복사 및 기준정보 이월에 약 1~3분 정도 소요됩니다.)');
       if (!(await showAppConfirm(confirmMsg))) return;
 
       var openCashNum = Number(String(document.getElementById('nyOpenCash').value || '').replace(/,/g, '').trim()) || 0;
       var openBankNum = Number(String(document.getElementById('nyOpenBank').value || '').replace(/,/g, '').trim()) || 0;
-      setLoading(true, newYear + ' 회계연도 템플릿 복사 및 기준정보 이월 중입니다... (약 15~30초 소요)');
+      setLoading(true, newYear + ' 회계연도 폴더·시트 생성 및 기준정보 이월 중입니다... (약 1~3분 소요 · 완료 팝업이 뜰 때까지 기다려 주세요)');
       callGasApi('apiCreateNewFiscalYear', AppState.adminPin, {
         newYear: newYear,
         sourceYear: document.getElementById('nySourceYear').value,
@@ -14718,20 +14750,22 @@
             renderAppChrome();
           }
           var cc = (res && res.carriedCounts) || {};
+          var summaryHtml =
+            '<strong>🎉 ' + escapeHtml(res.newYear) + ' 회계연도 개설 완료!</strong><br>' +
+            '헌금자 ' + (cc.donors || 0) + '명 · 사용자 ' + (cc.users || 0) + '명 · 헌금항목 ' + (cc.incomeCategories || 0) + '개 · 지출항목 ' + (cc.expenseCategories || 0) + '개 · 집행처 ' + (cc.vendors || 0) + '개 · 직원 ' + (cc.employees || 0) + '명 · <strong>미출금 수표 ' + (cc.pendingCheques || 0) + '건 이월</strong>';
+          var linksHtml =
+            (res.mainFolderUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.mainFolderUrl) + '" target="_blank" rel="noopener">새해 폴더 열기</a>' : '') +
+            (res.incomeSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.incomeSheetUrl) + '" target="_blank" rel="noopener">헌금 시트</a>' : '') +
+            (res.expenseSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.expenseSheetUrl) + '" target="_blank" rel="noopener">지출 시트</a>' : '') +
+            (res.payrollSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.payrollSheetUrl) + '" target="_blank" rel="noopener">급여세금 시트</a>' : '');
           var slot = document.getElementById('rolloverResultSlot');
           if (slot) {
             slot.innerHTML =
               '<div class="card detail-drawer-card">' +
-                '<div class="alert-box" style="margin-bottom:10px;">' +
-                  '<strong>🎉 ' + escapeHtml(res.newYear) + ' 회계연도 개설 완료!</strong><br>' +
-                  '헌금자 ' + (cc.donors || 0) + '명 · 사용자 ' + (cc.users || 0) + '명 · 헌금항목 ' + (cc.incomeCategories || 0) + '개 · 지출항목 ' + (cc.expenseCategories || 0) + '개 · 집행처 ' + (cc.vendors || 0) + '개 · 직원 ' + (cc.employees || 0) + '명 · <strong>미출금 수표 ' + (cc.pendingCheques || 0) + '건 이월</strong>' +
-                '</div>' +
+                '<div class="alert-box" style="margin-bottom:10px;">' + summaryHtml + '</div>' +
                 '<div class="year-actions-row">' +
                   '<button type="button" class="btn btn-primary btn-sm" id="btnSwitchCreatedYear">' + escapeHtml(res.newYear) + '년으로 바로 전환</button>' +
-                  (res.mainFolderUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.mainFolderUrl) + '" target="_blank" rel="noopener">새해 폴더 열기</a>' : '') +
-                  (res.incomeSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.incomeSheetUrl) + '" target="_blank" rel="noopener">헌금 시트</a>' : '') +
-                  (res.expenseSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.expenseSheetUrl) + '" target="_blank" rel="noopener">지출 시트</a>' : '') +
-                  (res.payrollSheetUrl ? '<a class="btn btn-outline btn-sm" href="' + escapeHtml(res.payrollSheetUrl) + '" target="_blank" rel="noopener">급여세금 시트</a>' : '') +
+                  linksHtml +
                 '</div>' +
               '</div>';
             var swBtn = document.getElementById('btnSwitchCreatedYear');
@@ -14739,9 +14773,33 @@
               swBtn.addEventListener('click', function () { switchFiscalYear(res.newYear); });
             }
           }
-          showToast(res.newYear + ' 회계연도가 성공적으로 개설되었습니다.');
+          var modalEl = openRolloverResultPopup(
+            true,
+            res.newYear + ' 회계연도 생성 완료',
+            '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px; color:#166534;">' + summaryHtml + '</div>' +
+            '<p style="margin:10px 0 0; font-size:12px; color:var(--text-muted);">AA(헌금)·BB(지출)·CC(급여세금) 시트와 5개 하위 폴더가 모두 생성·연결되었습니다.</p>',
+            '<button type="button" class="btn btn-primary btn-sm" id="btnPopupSwitchCreatedYear">' + escapeHtml(res.newYear) + '년으로 바로 전환</button>' + linksHtml
+          );
+          var popSwBtn = modalEl && modalEl.querySelector('#btnPopupSwitchCreatedYear');
+          if (popSwBtn) {
+            popSwBtn.addEventListener('click', function () {
+              modalEl.remove();
+              switchFiscalYear(res.newYear);
+            });
+          }
         })
-        .catch(function (err) { showToast('새해 개설 실패: ' + err.message); })
+        .catch(function (err) {
+          var errMsg = (err && err.message) ? err.message : String(err || '알 수 없는 오류');
+          openRolloverResultPopup(
+            false,
+            '새 회계연도 생성 실패',
+            '<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:12px; color:#991b1b; word-break:break-word;">' +
+              '<strong>오류 내용:</strong><br>' + escapeHtml(errMsg) +
+            '</div>' +
+            '<p style="margin:10px 0 0; font-size:12px; color:var(--text-muted);">위 오류 내용을 확인하신 후 다시 시도하거나 앱관리자에게 공유해 주세요.</p>',
+            ''
+          );
+        })
         .finally(function () { setLoading(false); });
     });
   }
