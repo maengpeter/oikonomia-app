@@ -1,0 +1,928 @@
+<!-- Version: 1.1.0 | Last Updated: 2027-01-01 11:33 -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oikonomia v4.4 프리뷰 — 지출입력 ↔ 세금·Payroll 자동연동</title>
+  <style>
+    :root {
+      --theme-primary: #195588;
+      --theme-primary-dark: #123e64;
+      --theme-soft: #eaf2fb;
+      --theme-border: #bfd6ec;
+      --bg-outer: #e5eaf0;
+      --bg-app: #f4f6f9;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #d8e1eb;
+      --warn-bg: #fff8eb;
+      --warn-text: #8a5300;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .preview-shell {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-app);
+      min-height: 100vh;
+      box-shadow: 0 0 24px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      background: var(--theme-primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .top-bar-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+    .top-bar-badge {
+      font-size: 11px;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .scenario-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    .scenario-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .scenario-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .sc-btn {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+      transition: all 0.15s;
+    }
+    .sc-btn.is-active {
+      background: var(--theme-primary);
+      border-color: var(--theme-primary);
+      color: #fff;
+    }
+    .page-title-bar {
+      background: #fff;
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--theme-primary);
+      border-bottom: 4px solid #e2e8f0;
+    }
+    .main-body {
+      padding: 14px 12px 28px;
+      flex: 1;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .grid-label-amt {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+    }
+    .form-row { margin-bottom: 9px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-main);
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--theme-primary);
+      box-shadow: 0 0 0 3px rgba(25, 85, 136, 0.12);
+    }
+    .net-box {
+      background: var(--theme-soft);
+      border: 1.8px solid var(--theme-primary);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    .net-box-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--theme-primary);
+    }
+    .net-box-val {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--theme-primary);
+    }
+    .section-box {
+      border: 1.5px solid var(--theme-border);
+      background: #f9fcff;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--theme-primary);
+      margin-bottom: 9px;
+    }
+    /* 접이식 펼침 카드 (앱 Admin/보고서 동일 28px 원형 화살표 스타일) */
+    .adv-details {
+      border: 1.5px solid var(--theme-border);
+      background: #f8fbff;
+      border-radius: 12px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    .adv-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+    .adv-details summary::-webkit-details-marker { display: none; }
+    .adv-sum-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .adv-sum-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--theme-primary);
+    }
+    .adv-sum-val {
+      font-size: 11.5px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .adv-circle-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1.5px solid var(--theme-border);
+      color: var(--theme-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+    .adv-details[open] .adv-circle-arrow {
+      transform: rotate(180deg);
+      background: var(--theme-primary);
+      color: #fff;
+      border-color: var(--theme-primary);
+    }
+    .adv-body {
+      padding: 2px 12px 12px;
+      border-top: 1px dashed var(--theme-border);
+      background: #fff;
+    }
+    .default-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eefaf2;
+      border: 1px solid #9ad8b1;
+      color: #14532d;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .sync-card {
+      border: 1.8px solid var(--theme-primary);
+      background: var(--theme-soft);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin: 10px 0 12px;
+    }
+    .sync-card.is-warn {
+      border-color: #d97706;
+      background: var(--warn-bg);
+    }
+    .sync-card.is-dup {
+      border-color: #dc2626;
+      background: var(--danger-bg);
+    }
+    .sync-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .sync-check-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--theme-primary);
+      cursor: pointer;
+    }
+    .sync-card.is-warn .sync-check-label { color: var(--warn-text); }
+    .sync-card.is-dup .sync-check-label { color: var(--danger-text); }
+    .sync-check-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--theme-primary);
+    }
+    .sync-meta {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.5;
+      background: rgba(255,255,255,0.8);
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-top: 6px;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    .chip {
+      border: 1.5px solid var(--theme-border);
+      background: #fff;
+      color: var(--theme-primary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.is-selected {
+      background: var(--theme-primary);
+      border-color: var(--theme-primary);
+      color: #fff;
+    }
+    .chip.is-paid {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .action-pill {
+      background: var(--theme-primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      min-width: 58%;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(25, 85, 136, 0.22);
+    }
+    .btn-ghost {
+      background: #fff;
+      color: #475569;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-link-pill {
+      display: inline-block;
+      margin-top: 7px;
+      background: #fff;
+      color: var(--warn-text);
+      border: 1.5px solid #d97706;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+      display: none;
+      max-width: 90%;
+      text-align: center;
+      z-index: 999;
+    }
+    .id-tag {
+      font-size: 10.5px;
+      color: var(--theme-primary);
+      background: var(--theme-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .method-flex {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-shell">
+    <div class="top-bar">
+      <div class="top-bar-title">Oikonomia교회재정</div>
+      <div class="top-bar-badge">UI 프리뷰 v1.1</div>
+    </div>
+
+    <div class="scenario-bar">
+      <div class="scenario-label">🔍 4개 화면을 클릭해 수정된 구성을 점검해 보세요</div>
+      <div class="scenario-tabs">
+        <button class="sc-btn is-active" data-sc="setup">① 직원·CRA<br>셋팅</button>
+        <button class="sc-btn" data-sc="single">② 지출입력<br>(단독 직원)</button>
+        <button class="sc-btn" data-sc="multi">③ 지출입력<br>(복수 직원)</button>
+        <button class="sc-btn" data-sc="cra">④ 지출입력<br>(CRA 세금)</button>
+      </div>
+    </div>
+
+    <div class="page-title-bar" id="pageTitle">세금·Payroll — 직원관리 · CRA 연동 셋팅</div>
+
+    <div class="main-body" id="mainBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SAVED_SETTINGS = {
+      empCatId: '7101',
+      empCatName: '71담임목사사례비',
+      empVendor: 'Shin, Yonggyu',
+      craCatId: '7109',
+      craCatName: '71교회부담세금',
+      craVendor: 'CRA'
+    };
+
+    const EMPLOYEES = [
+      { id: 'EMP-001', name: '신용규', vendor: 'Shin, Yonggyu', catId: '7101', catName: '71담임목사사례비', baseGross: 2650, housing: 1500, benefitLabel: '육아보조금', benefitAmt: 500, otherDedLabel: '', otherDedAmt: 0, tax: 275.70, cpp: 170.07, ei: 75.80, paidJan: false },
+      { id: 'EMP-002', name: '임선미', vendor: 'Sunmi Lim', catId: '7103', catName: '71부교역자사례비', baseGross: 600, housing: 0, benefitLabel: '', benefitAmt: 0, otherDedLabel: '', otherDedAmt: 0, tax: 0, cpp: 18.35, ei: 9.78, paidJan: true },
+      { id: 'EMP-003', name: '호세목사', vendor: 'Jose Mendoza', catId: '7103', catName: '71부교역자사례비', baseGross: 1000, housing: 0, benefitLabel: '', benefitAmt: 0, otherDedLabel: '', otherDedAmt: 0, tax: 0, cpp: 0, ei: 16.30, paidJan: false }
+    ];
+
+    function calcEmp(e) {
+      const gross = Math.round((e.baseGross + e.housing + e.benefitAmt) * 100) / 100;
+      const ded = Math.round((e.tax + e.cpp + e.ei + e.otherDedAmt) * 100) / 100;
+      const net = Math.round((gross - ded) * 100) / 100;
+      return { gross, ded, net };
+    }
+
+    const UNPAID_CRA = [
+      { ym: '2027-01', amount: 836.88, selected: true },
+      { ym: '2027-02', amount: 836.88, selected: true },
+      { ym: '2027-03', amount: 836.88, selected: true }
+    ];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderSetup() {
+      document.getElementById('pageTitle').textContent = '세금·Payroll — 직원관리 · CRA 연동 셋팅';
+      const emp = EMPLOYEES[0];
+      document.getElementById('mainBody').innerHTML = `
+        <div class="card">
+          <h3 class="card-title">1. 직원관리 — 급여·공제·Benefit 설정 (신용규)</h3>
+          <div class="section-box">
+            <div class="section-title">② 급여 및 CRA 세금 설정</div>
+            <div class="grid-2">
+              <div class="form-row">
+                <label class="form-label">기본총급여</label>
+                <input type="number" id="fBase" step="0.01" class="form-control" value="${emp.baseGross}">
+              </div>
+              <div class="form-row">
+                <label class="form-label">성직자 주거수당 (월)</label>
+                <input type="number" id="fHouse" step="0.01" class="form-control" value="${emp.housing}">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-row">
+                <label class="form-label">소득세 (연방+주)</label>
+                <input type="number" id="fTax" step="0.01" class="form-control" value="${emp.tax}">
+              </div>
+              <div class="form-row">
+                <label class="form-label">직원 CPP + EI</label>
+                <input type="number" id="fCppEi" step="0.01" class="form-control" value="${(emp.cpp + emp.ei).toFixed(2)}">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">기타 공제</label>
+              <div class="grid-label-amt">
+                <input type="text" id="fDedNote" class="form-control" placeholder="내용 (예: 직원보험 부담분)" value="${emp.otherDedLabel}">
+                <input type="number" id="fDedAmt" step="0.01" min="0" class="form-control" placeholder="금액" value="${emp.otherDedAmt}">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">기타 Benefit</label>
+              <div class="grid-label-amt">
+                <input type="text" id="fBenNote" class="form-control" placeholder="내용 (예: 육아보조금)" value="${emp.benefitLabel}">
+                <input type="number" id="fBenAmt" step="0.01" min="0" class="form-control" placeholder="금액" value="${emp.benefitAmt}">
+              </div>
+            </div>
+
+            <div class="net-box">
+              <span class="net-box-label">실수령액 (Net 급여)</span>
+              <span class="net-box-val" id="fNetDisplay">$0.00</span>
+            </div>
+          </div>
+
+          <details class="adv-details" id="empSyncDetails">
+            <summary>
+              <div class="adv-sum-left">
+                <span class="adv-sum-title">지출입력과 자동연동 셋팅</span>
+                <span class="adv-sum-val" id="empSyncSummary">저장됨: ${SAVED_SETTINGS.empCatName} · ${SAVED_SETTINGS.empVendor}</span>
+              </div>
+              <span class="adv-circle-arrow">▾</span>
+            </summary>
+            <div class="adv-body">
+              <div class="grid-2" style="margin-top:8px;">
+                <div class="form-row" style="margin-bottom:0;">
+                  <label class="form-label">기본 급여 지출항목</label>
+                  <select class="form-control" id="setEmpCat">
+                    <option value="7101" ${SAVED_SETTINGS.empCatId === '7101' ? 'selected' : ''}>71담임목사사례비</option>
+                    <option value="7103" ${SAVED_SETTINGS.empCatId === '7103' ? 'selected' : ''}>71부교역자사례비</option>
+                  </select>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <label class="form-label">연결 집행처</label>
+                  <select class="form-control" id="setEmpVendor">
+                    <option ${SAVED_SETTINGS.empVendor === 'Shin, Yonggyu' ? 'selected' : ''}>Shin, Yonggyu</option>
+                    <option ${SAVED_SETTINGS.empVendor === 'Jose Mendoza' ? 'selected' : ''}>Jose Mendoza</option>
+                    <option ${SAVED_SETTINGS.empVendor === 'Sunmi Lim' ? 'selected' : ''}>Sunmi Lim</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="action-row">
+            <button class="action-pill" id="btnSaveEmpSetup">저장하기</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">2. CRA 납부 페이지 (디폴트 자동 반영 확인)</h3>
+          <div class="default-pill" id="craDefaultBadge">✓ CRA 납부 기본 지출항목: ${SAVED_SETTINGS.craCatName} (${SAVED_SETTINGS.craVendor})</div>
+          <div class="form-row">
+            <label class="form-label">연동 지출항목 (저장된 값이 디폴트 선택됨)</label>
+            <select class="form-control" id="craPageCat">
+              <option value="7109" ${SAVED_SETTINGS.craCatId === '7109' ? 'selected' : ''}>71교회부담세금</option>
+              <option value="7199" ${SAVED_SETTINGS.craCatId === '7199' ? 'selected' : ''}>71기타세금</option>
+            </select>
+          </div>
+
+          <details class="adv-details" id="craSyncDetails">
+            <summary>
+              <div class="adv-sum-left">
+                <span class="adv-sum-title">지출입력과 자동연동 셋팅</span>
+                <span class="adv-sum-val" id="craSyncSummary">저장됨: ${SAVED_SETTINGS.craCatName} · ${SAVED_SETTINGS.craVendor}</span>
+              </div>
+              <span class="adv-circle-arrow">▾</span>
+            </summary>
+            <div class="adv-body">
+              <div class="grid-2" style="margin-top:8px;">
+                <div class="form-row">
+                  <label class="form-label">CRA 지출항목</label>
+                  <select class="form-control" id="setCraCat">
+                    <option value="7109" ${SAVED_SETTINGS.craCatId === '7109' ? 'selected' : ''}>71교회부담세금</option>
+                    <option value="7199" ${SAVED_SETTINGS.craCatId === '7199' ? 'selected' : ''}>71기타세금</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">기본 집행처</label>
+                  <input type="text" class="form-control" id="setCraVendor" value="${SAVED_SETTINGS.craVendor}">
+                </div>
+              </div>
+              <div class="action-row" style="margin-top:4px;">
+                <button class="action-pill" id="btnSaveCraSetup">연동 셋팅 저장</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      `;
+
+      function recalc() {
+        const g = (Number(document.getElementById('fBase').value) || 0)
+          + (Number(document.getElementById('fHouse').value) || 0)
+          + (Number(document.getElementById('fBenAmt').value) || 0);
+        const d = (Number(document.getElementById('fTax').value) || 0)
+          + (Number(document.getElementById('fCppEi').value) || 0)
+          + (Number(document.getElementById('fDedAmt').value) || 0);
+        document.getElementById('fNetDisplay').textContent = '$' + fmt(g - d);
+      }
+      ['fBase', 'fHouse', 'fTax', 'fCppEi', 'fDedAmt', 'fBenAmt'].forEach(id => {
+        document.getElementById(id).addEventListener('input', recalc);
+      });
+      recalc();
+
+      document.getElementById('btnSaveEmpSetup').addEventListener('click', () => {
+        const sel = document.getElementById('setEmpCat');
+        SAVED_SETTINGS.empCatId = sel.value;
+        SAVED_SETTINGS.empCatName = sel.options[sel.selectedIndex].text;
+        SAVED_SETTINGS.empVendor = document.getElementById('setEmpVendor').value;
+        document.getElementById('empSyncSummary').textContent = `저장됨: ${SAVED_SETTINGS.empCatName} · ${SAVED_SETTINGS.empVendor}`;
+        document.getElementById('empSyncDetails').open = false;
+        showToast('직원 정보 및 지출입력 자동연동 셋팅이 저장되었습니다.');
+      });
+
+      document.getElementById('btnSaveCraSetup').addEventListener('click', () => {
+        const sel = document.getElementById('setCraCat');
+        SAVED_SETTINGS.craCatId = sel.value;
+        SAVED_SETTINGS.craCatName = sel.options[sel.selectedIndex].text;
+        SAVED_SETTINGS.craVendor = document.getElementById('setCraVendor').value.trim() || 'CRA';
+        document.getElementById('craSyncSummary').textContent = `저장됨: ${SAVED_SETTINGS.craCatName} · ${SAVED_SETTINGS.craVendor}`;
+        document.getElementById('craDefaultBadge').textContent = `✓ CRA 납부 기본 지출항목: ${SAVED_SETTINGS.craCatName} (${SAVED_SETTINGS.craVendor})`;
+        document.getElementById('craPageCat').value = SAVED_SETTINGS.craCatId;
+        document.getElementById('craSyncDetails').open = false;
+        showToast('CRA 연동 셋팅이 저장되어 디폴트로 반영되었습니다.');
+      });
+    }
+
+    function renderExpenseSingle() {
+      document.getElementById('pageTitle').textContent = '지출입력 — 단독 직원 급여 계정 선택';
+      const emp = EMPLOYEES[0];
+      const c = calcEmp(emp);
+      document.getElementById('mainBody').innerHTML = `
+        <div class="card">
+          <div class="grid-2">
+            <div class="form-row">
+              <label class="form-label">집행일자</label>
+              <input type="date" class="form-control" value="2027-01-01">
+            </div>
+            <div class="form-row">
+              <label class="form-label">지출항목 <span class="id-tag">급여연동</span></label>
+              <select class="form-control" id="exCatSingle">
+                <option value="7101" selected>71담임목사사례비</option>
+                <option value="8901">89목양활동비 (일반지출)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-row">
+              <label class="form-label">집행처 (자동 채움)</label>
+              <input type="text" class="form-control" value="${emp.vendor}">
+            </div>
+            <div class="form-row">
+              <label class="form-label">금액 (자동 채움)</label>
+              <input type="number" step="0.01" class="form-control" id="exAmtSingle" value="${c.net}">
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">지급방법 / 수표번호</label>
+            <div class="method-flex">
+              <select class="form-control"><option>수표지급</option><option>자동출금</option><option>송금출금</option></select>
+              <input type="text" class="form-control" value="27001">
+            </div>
+          </div>
+
+          <div id="syncSlotSingle"></div>
+
+          <div class="action-row">
+            <button class="action-pill" id="btnSubmitSingle">지출입력하기 (BB + CC 동시 저장)</button>
+            <button class="btn-ghost" onclick="document.getElementById('exAmtSingle').value='3628.43'; document.getElementById('exAmtSingle').dispatchEvent(new Event('input'));">금액 변경 테스트</button>
+          </div>
+        </div>
+      `;
+
+      function updateSingleCard() {
+        const cat = document.getElementById('exCatSingle').value;
+        const amt = Number(document.getElementById('exAmtSingle').value || 0);
+        const slot = document.getElementById('syncSlotSingle');
+        const btn = document.getElementById('btnSubmitSingle');
+        if (cat !== '7101') {
+          slot.innerHTML = '';
+          btn.textContent = '지출입력하기';
+          return;
+        }
+        if (Math.abs(amt - c.net) < 0.009) {
+          slot.innerHTML = `
+            <div class="sync-card">
+              <div class="sync-head">
+                <label class="sync-check-label">
+                  <input type="checkbox" id="chkSyncSingle" checked>
+                  <span>Payroll(CC) 동시 기록 · ${emp.name}</span>
+                </label>
+                <input type="month" value="2027-01" style="border:1px solid #93c5fd; border-radius:7px; padding:3px 6px; font-size:12px; font-weight:700; color:#195588;">
+              </div>
+              <div class="sync-meta">
+                총급여 <strong>$${fmt(c.gross)}</strong> (기본 $${fmt(emp.baseGross)} + 주거 $${fmt(emp.housing)} + ${emp.benefitLabel} $${fmt(emp.benefitAmt)})<br>
+                공제 <strong>$${fmt(c.ded)}</strong> → 실지급 <strong>$${fmt(c.net)}</strong> · Pay Stub 자동 발송
+              </div>
+            </div>`;
+          btn.textContent = '지출입력하기 (BB + CC 동시 저장)';
+        } else {
+          slot.innerHTML = `
+            <div class="sync-card is-warn">
+              <div class="sync-head">
+                <label class="sync-check-label">
+                  <input type="checkbox" disabled>
+                  <span>설정 실수령액($${fmt(c.net)})과 다릅니다 (CC 연동 해제)</span>
+                </label>
+              </div>
+              <div style="font-size:12px; color:#8a5300;">일반 지출로만 저장됩니다. 세금·급여 조정은 Payroll에서 진행하세요.</div>
+              <button type="button" class="btn-link-pill" onclick="showToast('세금·Payroll > 급여지출 탭으로 이동합니다')">세금·Payroll에서 조정 입력하기 ↗</button>
+            </div>`;
+          btn.textContent = '일반 지출만 저장하기 (BB만 기록)';
+        }
+      }
+      document.getElementById('exCatSingle').addEventListener('change', updateSingleCard);
+      document.getElementById('exAmtSingle').addEventListener('input', updateSingleCard);
+      document.getElementById('btnSubmitSingle').addEventListener('click', () => {
+        const chk = document.getElementById('chkSyncSingle');
+        showToast(chk && chk.checked ? '✅ BB 지출기록 + CC 급여지급원장 + Pay Stub 동시 저장 완료!' : '✅ BB 지출기록원장에만 저장 완료!');
+      });
+      updateSingleCard();
+    }
+
+    function renderExpenseMulti() {
+      document.getElementById('pageTitle').textContent = '지출입력 — 복수 직원 공유 급여 계정';
+      let selectedEmpId = 'EMP-003';
+      const multiEmps = EMPLOYEES.filter(e => e.catId === '7103');
+
+      function paint() {
+        const emp = multiEmps.find(e => e.id === selectedEmpId);
+        const c = calcEmp(emp);
+        document.getElementById('mainBody').innerHTML = `
+          <div class="card">
+            <div class="grid-2">
+              <div class="form-row">
+                <label class="form-label">집행일자</label>
+                <input type="date" class="form-control" value="2027-01-01">
+              </div>
+              <div class="form-row">
+                <label class="form-label">지출항목 <span class="id-tag">2명 연결</span></label>
+                <select class="form-control"><option selected>71부교역자사례비</option></select>
+              </div>
+            </div>
+
+            <div class="sync-card ${emp.paidJan ? 'is-dup' : ''}" style="margin-top:4px;">
+              <div style="font-size:12px; font-weight:800; color:#334155; margin-bottom:4px;">
+                👥 연결된 직원 선택 (집행처·금액 자동 입력)
+              </div>
+              <div class="chip-row">
+                ${multiEmps.map(e => {
+                  const ec = calcEmp(e);
+                  return `<button type="button" class="chip ${e.id === selectedEmpId ? 'is-selected' : ''} ${e.paidJan ? 'is-paid' : ''}" data-emp="${e.id}">${e.name} ($${fmt(ec.net)})${e.paidJan ? ' · 1월지급됨' : ''}</button>`;
+                }).join('')}
+              </div>
+              ${emp.paidJan ? `
+                <div style="font-size:12px; color:#991b1b; font-weight:700; margin-top:6px;">
+                  ⚠️ ${emp.name} 님의 2027-01월 급여는 이미 CC에 등록되어 있습니다. (중복 차단)
+                </div>
+              ` : `
+                <div class="sync-head" style="margin-top:8px;">
+                  <label class="sync-check-label">
+                    <input type="checkbox" checked>
+                    <span>Payroll(CC) 동시 기록 · ${emp.name}</span>
+                  </label>
+                  <input type="month" value="2027-01" style="border:1px solid #93c5fd; border-radius:7px; padding:3px 6px; font-size:12px; font-weight:700; color:#195588;">
+                </div>
+                <div class="sync-meta">총급여 <strong>$${fmt(c.gross)}</strong> − 공제 <strong>$${fmt(c.ded)}</strong> = 실지급 <strong>$${fmt(c.net)}</strong></div>
+              `}
+            </div>
+
+            <div class="grid-2">
+              <div class="form-row"><label class="form-label">집행처</label><input type="text" class="form-control" value="${emp.vendor}"></div>
+              <div class="form-row"><label class="form-label">금액</label><input type="number" step="0.01" class="form-control" value="${c.net}"></div>
+            </div>
+
+            <div class="action-row">
+              <button class="action-pill" onclick="showToast('${emp.paidJan ? '이미 지급된 월입니다.' : '✅ ' + emp.name + ' BB 지출 + CC 급여 + Pay Stub 동시 저장 완료!'}')">
+                ${emp.paidJan ? '일반 지출만 저장하기' : '지출입력하기 (BB + CC 동시 저장)'}
+              </button>
+            </div>
+          </div>
+        `;
+        document.querySelectorAll('[data-emp]').forEach(btn => {
+          btn.addEventListener('click', () => { selectedEmpId = btn.getAttribute('data-emp'); paint(); });
+        });
+      }
+      paint();
+    }
+
+    function renderExpenseCra() {
+      document.getElementById('pageTitle').textContent = '지출입력 — CRA 세금 계정 선택';
+      let simulateNoPayroll = false;
+
+      function paint() {
+        const list = simulateNoPayroll ? [] : UNPAID_CRA;
+        const selMonths = list.filter(m => m.selected);
+        const total = Math.round(selMonths.reduce((s, m) => s + m.amount, 0) * 100) / 100;
+
+        document.getElementById('mainBody').innerHTML = `
+          <div class="card">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+              <button type="button" class="btn-ghost" id="btnToggleNoPay">
+                ${simulateNoPayroll ? '◀ 정상 미납월(3개월) 보기' : '⚡ 급여 미지급(미납 0건) 상태 테스트'}
+              </button>
+            </div>
+            <div class="grid-2">
+              <div class="form-row">
+                <label class="form-label">집행일자</label>
+                <input type="date" class="form-control" value="2027-03-28">
+              </div>
+              <div class="form-row">
+                <label class="form-label">지출항목 <span class="id-tag">CRA연동</span></label>
+                <select class="form-control"><option selected>71교회부담세금</option></select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-row">
+                <label class="form-label">집행처 (자동 채움)</label>
+                <input type="text" class="form-control" value="CRA">
+              </div>
+              <div class="form-row">
+                <label class="form-label">금액</label>
+                <input type="number" step="0.01" class="form-control" id="exAmtCra" value="${simulateNoPayroll ? '' : total}" placeholder="0.00">
+              </div>
+            </div>
+
+            ${simulateNoPayroll ? `
+              <div class="sync-card is-warn">
+                <div class="sync-head">
+                  <label class="sync-check-label">
+                    <input type="checkbox" disabled>
+                    <span>급여 미지급 상태 · 미납 CRA 내역 없음 (CC 자동연동 해제)</span>
+                  </label>
+                </div>
+                <div style="font-size:12px; color:#8a5300; line-height:1.5;">
+                  아직 확정된 급여 기록이 없어 CRA 세금을 자동 계산할 수 없습니다.<br>
+                  ① 급여를 먼저 입력한 뒤 CRA를 지출하시거나,<br>
+                  ② 선납/별도 납부는 <strong>CRA납부 → [CRA 별도 금액 납부]</strong>를 이용해 주세요.
+                </div>
+                <button type="button" class="btn-link-pill" onclick="showToast('세금·Payroll > CRA 별도 금액 납부로 이동합니다')">CRA 별도 금액 납부로 이동 ↗</button>
+              </div>
+            ` : `
+              <div class="sync-card" id="craCard">
+                <div class="sync-head">
+                  <label class="sync-check-label">
+                    <input type="checkbox" id="chkCraSync" ${selMonths.length ? 'checked' : ''}>
+                    <span>CRA 납부(CC) 동시 기록</span>
+                  </label>
+                  <span style="font-size:11.5px; font-weight:700; color:#195588;">미납 월 클릭해 선택/해제</span>
+                </div>
+                <div class="chip-row">
+                  ${list.map((m, idx) => `
+                    <button type="button" class="chip ${m.selected ? 'is-selected' : ''}" data-cra-idx="${idx}">
+                      ${m.ym} ($${fmt(m.amount)})
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="sync-meta">
+                  선택 대상: <strong>${selMonths.length ? selMonths.map(m => m.ym).join(', ') : '없음'}</strong><br>
+                  예상 CRA 납부 합계: <strong>$${fmt(total)}</strong>
+                </div>
+                <div id="craWarnSlot"></div>
+              </div>
+            `}
+
+            <div class="action-row">
+              <button class="action-pill" onclick="showToast('${simulateNoPayroll ? 'BB 일반 지출로만 저장됩니다 (CC 미기록).' : '✅ BB 71교회부담세금 + CC CRA납부관리 동시 저장 완료!'}')">
+                ${simulateNoPayroll ? '일반 지출만 저장하기 (BB만 기록)' : '지출입력하기 (BB + CRA 동시 저장)'}
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btnToggleNoPay').addEventListener('click', () => {
+          simulateNoPayroll = !simulateNoPayroll;
+          paint();
+        });
+        document.querySelectorAll('[data-cra-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-cra-idx'));
+            UNPAID_CRA[idx].selected = !UNPAID_CRA[idx].selected;
+            paint();
+          });
+        });
+        if (!simulateNoPayroll) {
+          document.getElementById('exAmtCra').addEventListener('input', (e) => {
+            const val = Number(e.target.value || 0);
+            const warn = document.getElementById('craWarnSlot');
+            const card = document.getElementById('craCard');
+            const chk = document.getElementById('chkCraSync');
+            if (Math.abs(val - total) > 0.009) {
+              card.classList.add('is-warn');
+              chk.checked = false;
+              warn.innerHTML = `<div style="font-size:12px; color:#8a5300; margin-top:6px;">⚠️ 예상 세금($${fmt(total)})과 다릅니다. 별도 조정 납부는 Payroll에서 진행하세요.</div><button type="button" class="btn-link-pill" onclick="showToast('세금·Payroll > CRA납부 탭으로 이동합니다')">CRA납부에서 조정 입력하기 ↗</button>`;
+            } else {
+              card.classList.remove('is-warn');
+              chk.checked = true;
+              warn.innerHTML = '';
+            }
+          });
+        }
+      }
+      paint();
+    }
+
+    document.querySelectorAll('.sc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const sc = btn.getAttribute('data-sc');
+        if (sc === 'setup') renderSetup();
+        else if (sc === 'single') renderExpenseSingle();
+        else if (sc === 'multi') renderExpenseMulti();
+        else if (sc === 'cra') renderExpenseCra();
+      });
+    });
+
+    renderSetup();
+  </script>
+</body>
+</html>
