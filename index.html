@@ -6092,13 +6092,18 @@
 
   async function validateDateInSelectedFiscalRange(dateYmd) {
     var d = String(dateYmd || '').trim();
-    var fr = AppState.config && AppState.config.fiscalRange;
-    if (!d || !fr || !fr.startDate || !fr.endDate) return true;
-    if (d < fr.startDate || d > fr.endDate) {
+    var startDate = (AppState.config && AppState.config.fiscalStartDate)
+      ? String(AppState.config.fiscalStartDate).trim()
+      : ((AppState.config && AppState.config.fiscalRange && AppState.config.fiscalRange.startDate) || '');
+    var endDate = (AppState.config && AppState.config.fiscalEndDate)
+      ? String(AppState.config.fiscalEndDate).trim()
+      : ((AppState.config && AppState.config.fiscalRange && AppState.config.fiscalRange.endDate) || '');
+    if (!d || !startDate || !endDate) return true;
+    if (d < startDate || d > endDate) {
       var fy = (AppState.config && AppState.config.fiscalYear) || '';
       await showAppConfirm(
-        '선택하신 날짜(' + d + ')는 현재 ' + fy + ' 회계기간(' + fr.startDate + ' ~ ' + fr.endDate + ') 범위를 벗어났습니다.\n\n날짜를 회계기간 내로 수정하거나, 상단 연도 선택에서 해당 회계연도로 전환해 주세요.',
-        '회계기간 외 날짜 입력 불가',
+        '회계년도의 일자가 아닙니다.\n(' + fy + ' 회계기간: ' + startDate + ' ~ ' + endDate + ')',
+        '입력 불가',
         { okText: '확인', cancelText: '닫기' }
       );
       return false;
@@ -9078,10 +9083,10 @@
           if (curEmp) {
             if (vendorInputEl) vendorInputEl.value = curEmp.linkedVendor || curEmp.name;
             if (amtInputEl && curEmp.expectedNet > 0) amtInputEl.value = curEmp.expectedNet;
-            showToast('🔗 급여(Payroll) 자동연동 항목입니다 · 연결 직원: ' + curEmp.name + ' ($' + formatAmount(curEmp.expectedNet) + ')');
+            showToast('🔗 급여원장 자동연동 항목입니다 · 연결 직원: ' + curEmp.name + ' ($' + formatAmount(curEmp.expectedNet) + ')');
           } else {
             var empNamesStr = linkedEmps.map(function (em) { return em.name; }).join(', ');
-            showToast('🔗 급여(Payroll) 자동연동 항목입니다 · 연결 직원: ' + empNamesStr + ' (직원을 선택해 주세요)');
+            showToast('🔗 급여원장 자동연동 항목입니다 · 연결 직원: ' + empNamesStr + ' (직원을 선택해 주세요)');
           }
         }
 
@@ -9116,15 +9121,15 @@
           var bodyHtml = '';
           if (isDup) {
             bodyHtml =
-              '<div class="ex-sync-warn-text">⚠️ ' + escapeHtml(curEmp.name) + ' 님의 ' + escapeHtml(ym) + '월 급여는 이미 CC에 등록되어 있습니다. (중복 차단)</div>';
+              '<div class="ex-sync-warn-text">⚠️ ' + escapeHtml(curEmp.name) + ' 님의 ' + escapeHtml(ym) + '월 급여는 이미 급여원장에 등록되어 있습니다. (중복 차단)</div>';
           } else if (!isMatch) {
             bodyHtml =
-              '<div class="ex-sync-warn-text">⚠️ 설정 실수령액($' + formatAmount(curEmp.expectedNet) + ')과 다릅니다. 일반 지출(BB만)로 저장되거나, 세금·급여 조정은 Payroll에서 입력해 주세요.</div>' +
+              '<div class="ex-sync-warn-text">⚠️ 설정 실수령액($' + formatAmount(curEmp.expectedNet) + ')과 다릅니다. 지출원장만 저장되거나, 세금·급여 조정은 세금·Payroll에서 입력해 주세요.</div>' +
               '<button type="button" class="ex-sync-link-btn" id="btnGoPayrollFromEx">세금·Payroll에서 조정 입력하기 ↗</button>';
           } else {
             bodyHtml =
               '<div class="ex-sync-head">' +
-                '<label class="ex-sync-check"><input type="checkbox" id="chkExPayrollSync" checked> <span>Payroll(CC) 동시 기록 · ' + escapeHtml(curEmp.name) + '</span></label>' +
+                '<label class="ex-sync-check"><input type="checkbox" id="chkExPayrollSync" checked> <span>급여원장 동시 기록 · ' + escapeHtml(curEmp.name) + '</span></label>' +
                 '<input type="month" id="exSyncPayPeriod" class="ex-sync-month" value="' + escapeHtml(ym) + '">' +
               '</div>' +
               '<div class="ex-sync-meta">총급여 <strong>$' + formatAmount(curEmp.grossPay) + '</strong>' + escapeHtml(benTxt) + ' − 공제 <strong>$' + formatAmount(curEmp.totalDeductions) + '</strong> = 실지급 <strong>$' + formatAmount(curEmp.expectedNet) + '</strong> · Pay Stub 자동 발송</div>';
@@ -9135,7 +9140,7 @@
               (linkedEmps.length > 1 ? ('<div class="ex-sync-title">👥 연결된 직원 선택</div>' + chipsHtml) : '') +
               bodyHtml +
             '</div>';
-          if (submitBtnEl) submitBtnEl.textContent = canSync ? '지출입력하기 (BB + CC 동시 저장)' : eLabels.submitBtn;
+          if (submitBtnEl) submitBtnEl.textContent = canSync ? '지출입력하기 (지출원장 + 급여원장 동시 저장)' : eLabels.submitBtn;
         }
 
         syncSlotEl.querySelectorAll('[data-sync-emp]').forEach(function (btn) {
@@ -9161,7 +9166,7 @@
         if (chkEl) {
           chkEl.addEventListener('change', function () {
             syncState.checked = chkEl.checked;
-            if (submitBtnEl) submitBtnEl.textContent = chkEl.checked ? '지출입력하기 (BB + CC 동시 저장)' : eLabels.submitBtn;
+            if (submitBtnEl) submitBtnEl.textContent = chkEl.checked ? '지출입력하기 (지출원장 + 급여원장 동시 저장)' : eLabels.submitBtn;
           });
         }
         var goBtn = document.getElementById('btnGoPayrollFromEx');
@@ -9186,8 +9191,8 @@
           }
           if (autoFill) {
             showToast(unpaid.length > 0
-              ? ('🔗 CRA 세금 자동연동 항목입니다 · 미납 ' + unpaid.length + '개월 자동 조회됨')
-              : '🔗 CRA 세금 자동연동 항목입니다 · 현재 미납 급여 월이 없습니다');
+              ? ('🔗 세금납부기록 자동연동 항목입니다 · 미납 ' + unpaid.length + '개월 자동 조회됨')
+              : '🔗 세금납부기록 자동연동 항목입니다 · 현재 미납 급여 월이 없습니다');
           }
         }
 
@@ -9195,7 +9200,7 @@
           syncState.checked = false;
           syncSlotEl.innerHTML =
             '<div class="ex-sync-card is-warn">' +
-              '<div class="ex-sync-warn-text">⚠️ 급여 미지급 상태 · 미납 CRA 내역이 없습니다. (CC 자동연동 해제)<br>급여를 먼저 입력하거나, 선납·별도 납부는 <strong>CRA납부 → CRA 별도 금액 납부</strong>를 이용해 주세요.</div>' +
+              '<div class="ex-sync-warn-text">⚠️ 급여 미지급 상태 · 미납 세금 내역이 없습니다. (세금납부기록 자동연동 해제)<br>급여를 먼저 입력하거나, 선납·별도 납부는 <strong>CRA납부 → CRA 별도 금액 납부</strong>를 이용해 주세요.</div>' +
               '<button type="button" class="ex-sync-link-btn" id="btnGoCraFromEx">CRA납부로 이동 ↗</button>' +
             '</div>';
           if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
@@ -9216,7 +9221,7 @@
           syncSlotEl.innerHTML =
             '<div class="ex-sync-card' + (!craMatch ? ' is-warn' : '') + '">' +
               '<div class="ex-sync-head">' +
-                '<label class="ex-sync-check"><input type="checkbox" id="chkExCraSync"' + (craMatch ? ' checked' : ' disabled') + '> <span>CRA 납부(CC) 동시 기록</span></label>' +
+                '<label class="ex-sync-check"><input type="checkbox" id="chkExCraSync"' + (craMatch ? ' checked' : ' disabled') + '> <span>세금납부기록 동시 기록</span></label>' +
                 '<span style="font-size:11px; color:#64748b; font-weight:700;">미납 월 클릭 선택</span>' +
               '</div>' +
               craChips +
@@ -9224,7 +9229,7 @@
                 ? '<div class="ex-sync-meta">선택 대상: <strong>' + escapeHtml(selList.map(function (u) { return u.ym; }).join(', ')) + '</strong> · 합계 <strong>$' + formatAmount(selSum) + '</strong></div>'
                 : '<div class="ex-sync-warn-text">⚠️ 예상 세금($' + formatAmount(selSum) + ')과 다릅니다. 별도 조정 납부는 CRA납부에서 진행하세요.</div><button type="button" class="ex-sync-link-btn" id="btnGoCraFromEx">CRA납부에서 조정 입력하기 ↗</button>') +
             '</div>';
-          if (submitBtnEl) submitBtnEl.textContent = craMatch ? '지출입력하기 (BB + CRA 동시 저장)' : eLabels.submitBtn;
+          if (submitBtnEl) submitBtnEl.textContent = craMatch ? '지출입력하기 (지출원장 + 세금납부기록 동시 저장)' : eLabels.submitBtn;
         }
 
         syncSlotEl.querySelectorAll('[data-sync-cra-ym]').forEach(function (btn) {
@@ -9241,7 +9246,7 @@
         if (chkCra) {
           chkCra.addEventListener('change', function () {
             syncState.checked = chkCra.checked;
-            if (submitBtnEl) submitBtnEl.textContent = chkCra.checked ? '지출입력하기 (BB + CRA 동시 저장)' : eLabels.submitBtn;
+            if (submitBtnEl) submitBtnEl.textContent = chkCra.checked ? '지출입력하기 (지출원장 + 세금납부기록 동시 저장)' : eLabels.submitBtn;
           });
         }
         var goCraBtn = document.getElementById('btnGoCraFromEx');
@@ -9262,7 +9267,13 @@
     if (catSelEl) catSelEl.addEventListener('change', function () { syncState.emp = null; renderExpensePayrollSyncCard(true); });
     if (amtInputEl) amtInputEl.addEventListener('input', function () { renderExpensePayrollSyncCard(false); });
     if (vendorInputEl) vendorInputEl.addEventListener('change', function () { renderExpensePayrollSyncCard(false); });
-    if (execDateEl) execDateEl.addEventListener('change', function () { syncState.payPeriod = ''; renderExpensePayrollSyncCard(false); });
+    if (execDateEl) {
+      execDateEl.addEventListener('change', async function () {
+        if (execDateEl.value) await validateDateInSelectedFiscalRange(execDateEl.value);
+        syncState.payPeriod = '';
+        renderExpensePayrollSyncCard(false);
+      });
+    }
 
     function updateMethodHint() {
       var v = methodInput.value.trim();
@@ -9332,15 +9343,15 @@
       }
       if (!(await confirmDuplicateChequeIfNeeded(payload.methodCode, payload.category, ''))) return;
 
-      // Payroll(CC) 동시 기록 모드
+      // 급여원장 동시 기록 모드
       if (syncState.mode === 'PAYROLL' && syncState.checked && syncState.emp) {
         var emp = syncState.emp;
         var ymVal = syncState.payPeriod || payload.execDate.slice(0, 7);
         var okPay = await showAppConfirm(
-          emp.name + ' (' + ymVal + ') 급여를 BB 지출과 CC 급여원장에 동시 저장하시겠습니까?\n- 총급여: $' + formatAmount(emp.grossPay) + '\n- 공제합계: -$' + formatAmount(emp.totalDeductions) + '\n- 실지급(Net): $' + formatAmount(emp.expectedNet)
+          emp.name + ' (' + ymVal + ') 급여를 지출원장과 급여원장에 동시 저장하시겠습니까?\n- 총급여: $' + formatAmount(emp.grossPay) + '\n- 공제합계: -$' + formatAmount(emp.totalDeductions) + '\n- 실지급(Net): $' + formatAmount(emp.expectedNet)
         );
         if (!okPay) return;
-        setLoading(true, 'BB 지출 + CC 급여지급원장 및 Pay Stub 동시 저장 중...');
+        setLoading(true, '지출원장 + 급여원장 및 Pay Stub 동시 저장 중...');
         callGasApi('apiSavePayrollRun', {
           employeeId: emp.employeeId,
           employeeName: emp.name,
@@ -9368,7 +9379,7 @@
               AppState.cache.dirty.expenseMeta = true;
               AppState.cache.dirty.payrollData = true;
             }
-            showToast('✅ BB 지출기록 + CC 급여지급원장 + Pay Stub 동시 저장 완료!');
+            showToast('✅ 지출원장 + 급여원장 + Pay Stub 동시 저장 완료!');
             renderExpenseEntryView();
           })
           .catch(function (err) { showToast('저장 실패: ' + err.message); })
@@ -9376,7 +9387,7 @@
         return;
       }
 
-      // CRA(CC) 동시 기록 모드
+      // 세금납부기록 동시 기록 모드
       if (syncState.mode === 'CRA' && syncState.checked && payrollSync && payrollSync.craLink) {
         var craUnpaid = payrollSync.craLink.unpaidMonths || [];
         var chosenMonths = craUnpaid
@@ -9384,10 +9395,10 @@
           .map(function (u) { return { targetMonth: u.ym, adjustmentAmount: 0 }; });
         if (chosenMonths.length > 0) {
           var okCra = await showAppConfirm(
-            'CRA 납부(' + chosenMonths.map(function (m) { return m.targetMonth; }).join(', ') + ' / $' + formatAmount(payload.amount) + ')를 BB 지출과 CC CRA납부관리에 동시 저장하시겠습니까?'
+            '세금납부(' + chosenMonths.map(function (m) { return m.targetMonth; }).join(', ') + ' / $' + formatAmount(payload.amount) + ')를 지출원장과 세금납부기록에 동시 저장하시겠습니까?'
           );
           if (!okCra) return;
-          setLoading(true, 'BB 지출 + CC CRA납부관리 동시 저장 중...');
+          setLoading(true, '지출원장 + 세금납부기록 동시 저장 중...');
           callGasApi('apiSaveCraRemittance', {
             targetMonth: chosenMonths[chosenMonths.length - 1].targetMonth,
             confirmedMonths: chosenMonths,
@@ -9404,7 +9415,7 @@
                 AppState.cache.dirty.expenseMeta = true;
                 AppState.cache.dirty.payrollData = true;
               }
-              showToast('✅ BB 지출기록 + CC CRA납부관리 동시 저장 완료!');
+              showToast('✅ 지출원장 + 세금납부기록 동시 저장 완료!');
               renderExpenseEntryView();
             })
             .catch(function (err) { showToast('저장 실패: ' + err.message); })
@@ -9413,24 +9424,24 @@
         }
       }
 
-      // 급여/CRA 연동 계정인데 금액 불일치·중복월·체크해제 등으로 CC 미기록 상태인 경우 명시적 경고 확인
+      // 급여/세금 연동 계정인데 금액 불일치·중복월·체크해제 등으로 급여원장/세금납부기록 미기록 상태인 경우 명시적 경고 확인
       if (syncState.mode === 'PAYROLL' && !syncState.checked) {
         var warnPayMsg = '';
         if (syncState.emp) {
           var ymChk = syncState.payPeriod || payload.execDate.slice(0, 7);
           var isDupChk = Boolean(syncState.emp.paidMonths && syncState.emp.paidMonths[ymChk]);
           if (isDupChk) {
-            warnPayMsg = syncState.emp.name + ' 님의 ' + ymChk + '월 급여는 이미 CC 급여원장에 등록되어 있습니다.\n이대로 저장하면 BB 지출원장에만 기록되고 CC에는 기록되지 않습니다.\n\n그래도 일반 지출(BB만)로 저장하시겠습니까?';
+            warnPayMsg = syncState.emp.name + ' 님의 ' + ymChk + '월 급여는 이미 급여원장에 등록되어 있습니다.\n이대로 저장하면 지출원장에만 기록되고 급여원장에는 기록되지 않습니다.\n\n그래도 지출원장만 저장하시겠습니까?';
           } else {
-            warnPayMsg = '입력 금액($' + formatAmount(payload.amount) + ')이 ' + syncState.emp.name + ' 님의 설정 실수령액($' + formatAmount(syncState.emp.expectedNet) + ')과 다릅니다.\n이대로 저장하면 BB 지출원장에만 기록되고 CC 급여원장에는 기록되지 않습니다.\n(세금·급여 조정은 [세금·Payroll] 메뉴에서 입력해 주세요.)\n\n그래도 일반 지출(BB만)로 저장하시겠습니까?';
+            warnPayMsg = '입력 금액($' + formatAmount(payload.amount) + ')이 ' + syncState.emp.name + ' 님의 설정 실수령액($' + formatAmount(syncState.emp.expectedNet) + ')과 다릅니다.\n이대로 저장하면 지출원장에만 기록되고 급여원장에는 기록되지 않습니다.\n(세금·급여 조정은 [세금·Payroll] 메뉴에서 입력해 주세요.)\n\n그래도 지출원장만 저장하시겠습니까?';
           }
         } else {
-          warnPayMsg = '급여 연동 계정이나 대상 직원이 선택되지 않았습니다.\n이대로 저장하면 BB 지출원장에만 기록되고 CC 급여원장에는 기록되지 않습니다.\n\n그래도 일반 지출(BB만)로 저장하시겠습니까?';
+          warnPayMsg = '급여 연동 계정이나 대상 직원이 선택되지 않았습니다.\n이대로 저장하면 지출원장에만 기록되고 급여원장에는 기록되지 않습니다.\n\n그래도 지출원장만 저장하시겠습니까?';
         }
-        if (!(await showAppConfirm(warnPayMsg, 'CC 급여 미연동 안내', { okText: 'BB만 저장', cancelText: '취소' }))) return;
+        if (!(await showAppConfirm(warnPayMsg, '급여원장 미연동 안내', { okText: '지출원장만 저장', cancelText: '취소' }))) return;
       } else if (syncState.mode === 'CRA' && !syncState.checked) {
-        var warnCraMsg = 'CRA 연동 계정이나 예상 세금과 다르거나 미납 대상 월이 없어 CC CRA납부관리에는 기록되지 않습니다.\n(별도 조정·선납은 [세금·Payroll → CRA납부]에서 입력해 주세요.)\n\n그래도 일반 지출(BB만)로 저장하시겠습니까?';
-        if (!(await showAppConfirm(warnCraMsg, 'CC CRA 미연동 안내', { okText: 'BB만 저장', cancelText: '취소' }))) return;
+        var warnCraMsg = '세금납부 연동 계정이나 예상 세금과 다르거나 미납 대상 월이 없어 세금납부기록에는 기록되지 않습니다.\n(별도 조정·선납은 [세금·Payroll → CRA납부]에서 입력해 주세요.)\n\n그래도 지출원장만 저장하시겠습니까?';
+        if (!(await showAppConfirm(warnCraMsg, '세금납부기록 미연동 안내', { okText: '지출원장만 저장', cancelText: '취소' }))) return;
       }
 
       // 낙관적 즉시 초기화 + 백그라운드 순차 저장
@@ -9713,6 +9724,11 @@
       if (!slot) return;
       var cats = meta.expenseCategories || [];
       var catOpts = cats.map(function (c) { return '<option value="' + escapeHtml(c) + '"' + (c === it.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>'; }).join('');
+      var srNote = String(it.note || '');
+      var srLinkedKind = srNote.indexOf('[급여 ') !== -1 ? 'PAYROLL' : (srNote.indexOf('[CRA 납부 ') !== -1 ? 'CRA' : '');
+      var srLockBanner = srLinkedKind
+        ? '<div class="alert-box is-warning" style="margin-bottom:10px; font-size:12.5px; font-weight:700;">⚠️ ' + (srLinkedKind === 'PAYROLL' ? '급여원장' : '세금납부기록') + '과 연동된 데이터입니다. 수정 불가 — 필요시 삭제 후 다시 입력하세요.</div>'
+        : '';
 
       slot.innerHTML =
         '<div class="card detail-drawer-card">' +
@@ -9720,6 +9736,7 @@
             '<h3 class="card-title">지출 빠른 수정</h3>' +
             '<button type="button" class="btn btn-outline btn-sm" id="btnCancelSrExEdit">취소</button>' +
           '</div>' +
+          srLockBanner +
           '<form id="srEditExpenseForm">' +
             '<div class="grid-2-always">' +
               '<div class="form-row form-row-tight"><label class="form-label" for="srEdExDate">집행일자</label><input type="date" id="srEdExDate" class="form-control" required value="' + escapeHtml(it.execDate) + '"></div>' +
@@ -9735,19 +9752,25 @@
             '</div>' +
             '<div class="form-row"><label class="form-label" for="srEdExNote">비고</label><textarea id="srEdExNote" class="form-control v3-resizable-note" rows="2">' + escapeHtml(it.note || '') + '</textarea></div>' +
             '<div class="form-actions-row">' +
-              '<button type="submit" class="btn btn-primary">수정 저장</button>' +
+              '<button type="submit" class="btn btn-primary" id="btnSrSaveEx"' + (srLinkedKind ? ' disabled style="opacity:0.45; cursor:not-allowed;"' : '') + '>수정 저장</button>' +
               '<button type="button" class="btn btn-danger" id="btnSrDelEx">삭제</button>' +
             '</div>' +
           '</form>' +
         '</div>';
+
+      if (srLinkedKind) {
+        slot.querySelectorAll('#srEditExpenseForm input, #srEditExpenseForm select, #srEditExpenseForm textarea').forEach(function (el) { el.disabled = true; });
+      }
+      var srDateInput = document.getElementById('srEdExDate');
+      if (srDateInput) srDateInput.addEventListener('change', function () { if (srDateInput.value) validateDateInSelectedFiscalRange(srDateInput.value); });
 
       document.getElementById('btnCancelSrExEdit').addEventListener('click', function () { showExpenseSearchDetail(it); });
       document.getElementById('btnSrDelEx').addEventListener('click', async function () {
         if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
         var noteStr = String(it.note || '');
         var extraWarn = noteStr.indexOf('[급여 ') !== -1
-          ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
-          : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+          ? '\n\n⚠️ 이 지출과 연결된 급여원장 기록도 함께 삭제됩니다.'
+          : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 세금납부기록도 함께 삭제됩니다.' : '');
         if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
         setLoading(true, '지출 기록을 삭제하는 중...');
         callGasApi('apiDeleteExpenseEntry', it.expenseId)
@@ -9758,8 +9781,8 @@
               AppState.cache.dirty.payrollData = true;
             }
             var delMsg = (res && res.deletedPayrollCount)
-              ? '지출 기록과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
-              : ((res && res.deletedCraCount) ? '지출 기록과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
+              ? '지출원장과 연결된 급여원장 기록이 함께 삭제되었습니다.'
+              : ((res && res.deletedCraCount) ? '지출원장과 연결된 세금납부기록이 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
             showToast(delMsg);
             slot.innerHTML = '';
             reloadCurrentSearchView(true);
@@ -9769,7 +9792,9 @@
       });
       document.getElementById('srEditExpenseForm').addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (srLinkedKind) return;
         if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        if (!(await validateDateInSelectedFiscalRange(document.getElementById('srEdExDate').value))) return;
         var nextCat = document.getElementById('srEdExCategory').value;
         var nextMethod = document.getElementById('srEdExMethod').value.trim();
         if (!(await confirmDuplicateChequeIfNeeded(nextMethod, nextCat, it.expenseId))) return;
@@ -9881,8 +9906,8 @@
           if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
           var noteStr = String(it.note || '');
           var extraWarn = noteStr.indexOf('[급여 ') !== -1
-            ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
-            : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+            ? '\n\n⚠️ 이 지출과 연결된 급여원장 기록도 함께 삭제됩니다.'
+            : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 세금납부기록도 함께 삭제됩니다.' : '');
           if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
           setLoading(true, '지출 기록을 삭제하는 중...');
           callGasApi('apiDeleteExpenseEntry', it.expenseId)
@@ -9893,8 +9918,8 @@
                 AppState.cache.dirty.payrollData = true;
               }
               var delMsg = (res && res.deletedPayrollCount)
-                ? '지출 기록과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
-                : ((res && res.deletedCraCount) ? '지출 기록과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
+                ? '지출원장과 연결된 급여원장 기록이 함께 삭제되었습니다.'
+                : ((res && res.deletedCraCount) ? '지출원장과 연결된 세금납부기록이 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
               showToast(delMsg);
               slot.innerHTML = '';
               reloadCurrentSearchView(true);
@@ -10512,6 +10537,7 @@
     document.getElementById('editIncomeLedgerForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+      if (!(await validateDateInSelectedFiscalRange(document.getElementById('edInBaseDate').value))) return;
       if (!(await showAppConfirm('헌금 원장 기록을 수정하시겠습니까?', null, { okText: '예', cancelText: '아니오' }))) return;
       var payload = {
         entryId: it.entryId,
@@ -10547,10 +10573,16 @@
     var slot = document.getElementById('ledgerEditSlot');
     if (!slot) return;
     var catOpts = categories.map(function (c) { return '<option value="' + escapeHtml(c) + '"' + (c === it.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>'; }).join('');
+    var edNote = String(it.note || '');
+    var edLinkedKind = edNote.indexOf('[급여 ') !== -1 ? 'PAYROLL' : (edNote.indexOf('[CRA 납부 ') !== -1 ? 'CRA' : '');
+    var edLockBanner = edLinkedKind
+      ? '<div class="alert-box is-warning" style="margin-bottom:10px; font-size:12.5px; font-weight:700;">⚠️ ' + (edLinkedKind === 'PAYROLL' ? '급여원장' : '세금납부기록') + '과 연동된 데이터입니다. 수정 불가 — 필요시 삭제 후 다시 입력하세요.</div>'
+      : '';
 
     slot.innerHTML =
       '<div class="card detail-drawer-card">' +
         '<div class="card-header" style="margin-bottom:8px;"><h3 class="card-title">지출 원장 수정 / 삭제</h3><button type="button" class="btn btn-outline btn-sm" id="btnCancelExLedgerEdit">닫기</button></div>' +
+        edLockBanner +
         '<form id="editExpenseLedgerForm">' +
           '<div class="grid-2-always">' +
             '<div class="form-row form-row-tight"><label class="form-label" for="edExDate">집행일자</label><input type="date" id="edExDate" class="form-control" required value="' + escapeHtml(it.execDate) + '"></div>' +
@@ -10566,11 +10598,17 @@
           '</div>' +
           '<div class="form-row"><label class="form-label" for="edExNote">비고</label><textarea id="edExNote" class="form-control v3-resizable-note" rows="2" placeholder="비고 입력">' + escapeHtml(it.note || '') + '</textarea></div>' +
           '<div class="form-actions-row">' +
-            '<button type="submit" class="btn btn-primary">수정 저장</button>' +
+            '<button type="submit" class="btn btn-primary" id="btnSaveExpenseLedger"' + (edLinkedKind ? ' disabled style="opacity:0.45; cursor:not-allowed;"' : '') + '>수정 저장</button>' +
             '<button type="button" class="btn btn-danger" id="btnDeleteExpenseLedger">삭제</button>' +
           '</div>' +
         '</form>' +
       '</div>';
+
+    if (edLinkedKind) {
+      slot.querySelectorAll('#editExpenseLedgerForm input, #editExpenseLedgerForm select, #editExpenseLedgerForm textarea').forEach(function (el) { el.disabled = true; });
+    }
+    var edDateInput = document.getElementById('edExDate');
+    if (edDateInput) edDateInput.addEventListener('change', function () { if (edDateInput.value) validateDateInSelectedFiscalRange(edDateInput.value); });
 
     document.getElementById('btnCancelExLedgerEdit').addEventListener('click', function () { slot.innerHTML = ''; });
     applyClosedYearLock(slot, '#btnCancelExLedgerEdit');
@@ -10578,8 +10616,8 @@
       if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
       var noteStr = String(it.note || '');
       var extraWarn = noteStr.indexOf('[급여 ') !== -1
-        ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
-        : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+        ? '\n\n⚠️ 이 지출과 연결된 급여원장 기록도 함께 삭제됩니다.'
+        : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 세금납부기록도 함께 삭제됩니다.' : '');
       if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
       setLoading(true, '지출 원장을 삭제하는 중...');
       callGasApi('apiDeleteExpenseEntry', it.expenseId)
@@ -10594,8 +10632,8 @@
             AppState.cache.dirty.payrollData = true;
           }
           var delMsg = (res && res.deletedPayrollCount)
-            ? '지출 원장과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
-            : ((res && res.deletedCraCount) ? '지출 원장과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 원장이 삭제되었습니다.');
+            ? '지출원장과 연결된 급여원장 기록이 함께 삭제되었습니다.'
+            : ((res && res.deletedCraCount) ? '지출원장과 연결된 세금납부기록이 함께 삭제되었습니다.' : '지출 원장이 삭제되었습니다.');
           showToast(delMsg);
           renderLedgerView(false);
         })
@@ -10604,7 +10642,9 @@
     });
     document.getElementById('editExpenseLedgerForm').addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (edLinkedKind) return;
       if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+      if (!(await validateDateInSelectedFiscalRange(document.getElementById('edExDate').value))) return;
       var nextCatLdg = document.getElementById('edExCategory').value;
       var nextMethodLdg = document.getElementById('edExMethod').value.trim();
       if (!(await confirmDuplicateChequeIfNeeded(nextMethodLdg, nextCatLdg, it.expenseId))) return;
@@ -14229,14 +14269,22 @@
       _selTouchStartY = e.touches[0].clientY;
     }, { passive: true });
 
+    var _selLastOpenTs = 0;
+    function openAppSelectPopupGuarded(sel) {
+      var now = Date.now();
+      if (now - _selLastOpenTs < 350) return;
+      _selLastOpenTs = now;
+      openAppSelectPopup(sel);
+    }
+
     document.addEventListener('touchend', function (e) {
       if (!_selTouchTarget) return;
       var sel = _selTouchTarget;
       _selTouchTarget = null;
       var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : _selTouchStartY;
-      if (Math.abs(endY - _selTouchStartY) < 8) {
+      if (Math.abs(endY - _selTouchStartY) < 18) {
         e.preventDefault();
-        openAppSelectPopup(sel);
+        openAppSelectPopupGuarded(sel);
       }
     }, { passive: false });
 
@@ -14244,7 +14292,14 @@
       var sel = e.target && e.target.closest ? e.target.closest('select') : null;
       if (!isCustomSelectTarget(sel)) return;
       e.preventDefault();
-      openAppSelectPopup(sel);
+      openAppSelectPopupGuarded(sel);
+    });
+
+    document.addEventListener('click', function (e) {
+      var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+      if (!isCustomSelectTarget(sel)) return;
+      e.preventDefault();
+      openAppSelectPopupGuarded(sel);
     });
 
     document.addEventListener('keydown', function (e) {
