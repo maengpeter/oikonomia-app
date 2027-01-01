@@ -6554,6 +6554,7 @@
     _warmupPromise = null;
     hideAppLockOverlay();
     clearAuthSession();
+    clearLastRouteFromSession();
     AppState.cache = createEmptyCache();
     AppState.user = { authorized: false, email: '', role: '', reason: 'AUTH_INVALIDATED', message: message || '' };
     AppState.loginError = message || getLabels().auth.deniedUnauthorized;
@@ -7110,6 +7111,34 @@
   /**
    * 화면 이동 라우터
    */
+  function getLastRouteStorageKey_() {
+    var prefix = (typeof getChurchStoragePrefix === 'function') ? getChurchStoragePrefix() : 'oikonomia';
+    return prefix + '_last_active_route';
+  }
+
+  function saveLastRouteToSession(scope, key) {
+    try {
+      if (!scope || !key || key === 'systemAdmin') return;
+      window.sessionStorage.setItem(getLastRouteStorageKey_(), JSON.stringify({ scope: scope, key: key }));
+    } catch (e) {}
+  }
+
+  function loadLastRouteFromSession() {
+    try {
+      var raw = window.sessionStorage.getItem(getLastRouteStorageKey_());
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.scope && parsed.key && parsed.key !== 'systemAdmin' && hasPermission(parsed.scope, parsed.key)) {
+        return { scope: parsed.scope, key: parsed.key };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function clearLastRouteFromSession() {
+    try { window.sessionStorage.removeItem(getLastRouteStorageKey_()); } catch (e) {}
+  }
+
   function navigateTo(scope, key) {
     if (!AppState.user || !AppState.user.authorized) {
       renderUnauthorizedView();
@@ -7120,6 +7149,7 @@
       return;
     }
     AppState.activeRoute = { scope: scope, key: key };
+    saveLastRouteToSession(scope, key);
     if (scope === 'admin') {
       toggleSidebar(false);
     }
@@ -7399,6 +7429,7 @@
           hideAppLockOverlay();
           if (savedAuth && savedAuth.email) {
             clearAuthSession();
+    clearLastRouteFromSession();
             AppState.loginError = (data.user && data.user.message) || labels.auth.deniedUnauthorized;
           } else {
             AppState.loginError = '';
@@ -7411,7 +7442,8 @@
         saveAuthSession(data.user);
         applyPreloadData(data.preload);
         AppState.loginError = '';
-        AppState.activeRoute = { scope: 'bottom', key: 'dashboard' };
+        var restoredRoute = loadLastRouteFromSession();
+        AppState.activeRoute = restoredRoute || { scope: 'bottom', key: 'dashboard' };
         renderAppChrome();
         renderCurrentView();
         startBackgroundWarmup();
@@ -7491,6 +7523,7 @@
       .catch(function (err) {
         _warmupPromise = null;
         clearAuthSession();
+    clearLastRouteFromSession();
         AppState.cache = createEmptyCache();
         AppState.loginError = (err && err.message) || labels.auth.deniedUnauthorized;
         renderUnauthorizedView();
@@ -7508,6 +7541,7 @@
     AppState.adminPin = '';
     hideAppLockOverlay();
     clearAuthSession();
+    clearLastRouteFromSession();
     AppState.cache = createEmptyCache();
     AppState.user = { authorized: false, email: '', role: '', reason: 'LOGIN_REQUIRED' };
     AppState.loginError = noticeMessage || '';
@@ -17094,14 +17128,49 @@
               '</div>' +
               '<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">직원별 납부 내역 (본인 / 교회)</div>' +
               '<div>' + empLinesHtml + '</div>' +
+              '<div class="alert-box is-warning" style="margin-top:10px; font-size:12px; line-height:1.45;">⚠️ 지출원장과 연동된 내역이라 수정 불가, 삭제만 가능합니다. 필요시 삭제 후 다시 입력해 주세요.</div>' +
+              (!isClosedFiscalYear()
+                ? '<div style="display:flex; justify-content:center; margin-top:10px;"><button type="button" class="btn btn-danger v3-pill-btn-sm" id="btnDeleteCraHistModal" style="min-width:120px;">삭제하기</button></div>'
+                : '') +
             '</div>' +
           '</div>' +
         '</div>';
 
       var overlay = document.getElementById('craHistOverlay');
       var closeBtn = document.getElementById('btnCloseCraHistModal');
+      var delBtn = document.getElementById('btnDeleteCraHistModal');
       if (closeBtn) closeBtn.addEventListener('click', function () { modalHost.innerHTML = ''; });
       if (overlay) overlay.addEventListener('click', function (evt) { if (evt.target === overlay) modalHost.innerHTML = ''; });
+      if (delBtn) {
+        delBtn.addEventListener('click', async function () {
+          if (isClosedFiscalYear()) return;
+          if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+          var ok = await showAppConfirm(
+            '세금납부기록 [' + (rm.targetMonth || '-') + ' / $' + formatAmount(rm.totalRemittance) + ']을 삭제하시겠습니까?\n\n⚠️ 지출원장에 연결된 세금 지출 기록도 함께 삭제됩니다.',
+            '세금납부기록 삭제 확인',
+            { okText: '삭제', cancelText: '취소' }
+          );
+          if (!ok) return;
+          setLoading(true, '세금납부기록 및 연결 지출원장을 삭제하는 중...');
+          callGasApi('apiDeleteCraRemittance', rm.remitId)
+            .then(function (res) {
+              modalHost.innerHTML = '';
+              invalidateFinanceCache('LEDGER_CHANGED');
+              if (AppState.cache && AppState.cache.dirty) {
+                AppState.cache.dirty.expenseMeta = true;
+                AppState.cache.dirty.payrollData = true;
+              }
+              showToast(res && res.deletedExpenseId
+                ? '세금납부기록과 연결된 지출원장 기록이 함께 삭제되었습니다.'
+                : '세금납부기록이 삭제되었습니다.');
+              renderPayrollView(true);
+            })
+            .catch(function (err) {
+              showAppConfirm(err.message || '삭제할 수 없습니다.', '삭제 불가 안내', { okText: '확인', cancelText: '닫기' });
+            })
+            .finally(function () { setLoading(false); });
+        });
+      }
     }
 
     function refreshCraMonthSummary() {
