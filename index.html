@@ -9074,9 +9074,15 @@
           : String(meta.defaultExecDate || '').slice(0, 7);
         var ym = (syncState.mode === 'PAYROLL' && syncState.payPeriod) ? syncState.payPeriod : defaultYm;
 
-        if (autoFill && curEmp) {
-          if (vendorInputEl) vendorInputEl.value = curEmp.linkedVendor || curEmp.name;
-          if (amtInputEl && curEmp.expectedNet > 0) amtInputEl.value = curEmp.expectedNet;
+        if (autoFill) {
+          if (curEmp) {
+            if (vendorInputEl) vendorInputEl.value = curEmp.linkedVendor || curEmp.name;
+            if (amtInputEl && curEmp.expectedNet > 0) amtInputEl.value = curEmp.expectedNet;
+            showToast('🔗 급여(Payroll) 자동연동 항목입니다 · 연결 직원: ' + curEmp.name + ' ($' + formatAmount(curEmp.expectedNet) + ')');
+          } else {
+            var empNamesStr = linkedEmps.map(function (em) { return em.name; }).join(', ');
+            showToast('🔗 급여(Payroll) 자동연동 항목입니다 · 연결 직원: ' + empNamesStr + ' (직원을 선택해 주세요)');
+          }
         }
 
         var enteredAmt = Number(amtInputEl && amtInputEl.value) || 0;
@@ -9177,6 +9183,11 @@
           if (unpaid.length > 0 && amtInputEl) {
             var initSum = Math.round(unpaid.reduce(function (s, u) { return s + Number(u.total || 0); }, 0) * 100) / 100;
             amtInputEl.value = initSum;
+          }
+          if (autoFill) {
+            showToast(unpaid.length > 0
+              ? ('🔗 CRA 세금 자동연동 항목입니다 · 미납 ' + unpaid.length + '개월 자동 조회됨')
+              : '🔗 CRA 세금 자동연동 항목입니다 · 현재 미납 급여 월이 없습니다');
           }
         }
 
@@ -9733,10 +9744,26 @@
       document.getElementById('btnCancelSrExEdit').addEventListener('click', function () { showExpenseSearchDetail(it); });
       document.getElementById('btnSrDelEx').addEventListener('click', async function () {
         if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
-        if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?', null, { okText: '예', cancelText: '아니오' }))) return;
+        var noteStr = String(it.note || '');
+        var extraWarn = noteStr.indexOf('[급여 ') !== -1
+          ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
+          : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+        if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
         setLoading(true, '지출 기록을 삭제하는 중...');
         callGasApi('apiDeleteExpenseEntry', it.expenseId)
-          .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
+          .then(function (res) {
+            invalidateFinanceCache('LEDGER_CHANGED');
+            if (AppState.cache && AppState.cache.dirty) {
+              AppState.cache.dirty.expenseMeta = true;
+              AppState.cache.dirty.payrollData = true;
+            }
+            var delMsg = (res && res.deletedPayrollCount)
+              ? '지출 기록과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
+              : ((res && res.deletedCraCount) ? '지출 기록과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
+            showToast(delMsg);
+            slot.innerHTML = '';
+            reloadCurrentSearchView(true);
+          })
           .catch(function (err) { showAppConfirm(err.message || '삭제할 수 없습니다.', '삭제 불가 안내', { okText: '확인', cancelText: '닫기' }); })
           .finally(function () { setLoading(false); });
       });
@@ -9759,7 +9786,7 @@
           note: document.getElementById('srEdExNote').value.trim()
         })
           .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 기록이 수정되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
-          .catch(function (err) { showToast('수정 실패: ' + err.message); })
+          .catch(function (err) { showAppConfirm(err.message || '수정할 수 없습니다.', '수정 불가 안내', { okText: '확인', cancelText: '닫기' }); })
           .finally(function () { setLoading(false); });
       });
       scrollToElementWithOffset(slot);
@@ -9852,10 +9879,26 @@
       if (delBtn) {
         delBtn.addEventListener('click', async function () {
           if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
-          if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?', null, { okText: '예', cancelText: '아니오' }))) return;
+          var noteStr = String(it.note || '');
+          var extraWarn = noteStr.indexOf('[급여 ') !== -1
+            ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
+            : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+          if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
           setLoading(true, '지출 기록을 삭제하는 중...');
           callGasApi('apiDeleteExpenseEntry', it.expenseId)
-            .then(function () { invalidateFinanceCache('LEDGER_CHANGED'); showToast('지출 기록이 삭제되었습니다.'); slot.innerHTML = ''; reloadCurrentSearchView(true); })
+            .then(function (res) {
+              invalidateFinanceCache('LEDGER_CHANGED');
+              if (AppState.cache && AppState.cache.dirty) {
+                AppState.cache.dirty.expenseMeta = true;
+                AppState.cache.dirty.payrollData = true;
+              }
+              var delMsg = (res && res.deletedPayrollCount)
+                ? '지출 기록과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
+                : ((res && res.deletedCraCount) ? '지출 기록과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 기록이 삭제되었습니다.');
+              showToast(delMsg);
+              slot.innerHTML = '';
+              reloadCurrentSearchView(true);
+            })
             .catch(function (err) { showAppConfirm(err.message || '삭제할 수 없습니다.', '삭제 불가 안내', { okText: '확인', cancelText: '닫기' }); })
             .finally(function () { setLoading(false); });
         });
@@ -10533,16 +10576,27 @@
     applyClosedYearLock(slot, '#btnCancelExLedgerEdit');
     document.getElementById('btnDeleteExpenseLedger').addEventListener('click', async function () {
       if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
-      if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?', null, { okText: '예', cancelText: '아니오' }))) return;
+      var noteStr = String(it.note || '');
+      var extraWarn = noteStr.indexOf('[급여 ') !== -1
+        ? '\n\n⚠️ 이 지출과 연결된 Payroll(급여) 데이터도 함께 삭제됩니다.'
+        : (noteStr.indexOf('[CRA 납부 ') !== -1 ? '\n\n⚠️ 이 지출과 연결된 CRA 세금 데이터도 함께 삭제됩니다.' : '');
+      if (!(await showAppConfirm('지출 [' + it.execDate + ' / ' + it.vendor + ' / ' + formatCurrency(it.amount) + '] 기록을 삭제하시겠습니까?' + extraWarn, null, { okText: '예', cancelText: '아니오' }))) return;
       setLoading(true, '지출 원장을 삭제하는 중...');
       callGasApi('apiDeleteExpenseEntry', it.expenseId)
-        .then(function () {
+        .then(function (res) {
           slot.innerHTML = '';
           if (AppState.cache && AppState.cache.ledgerData && Array.isArray(AppState.cache.ledgerData.expenseItems)) {
             AppState.cache.ledgerData.expenseItems = AppState.cache.ledgerData.expenseItems.filter(function (x) { return x.expenseId !== it.expenseId; });
           }
           invalidateFinanceCache('LEDGER_CHANGED');
-          showToast('지출 원장이 삭제되었습니다.');
+          if (AppState.cache && AppState.cache.dirty) {
+            AppState.cache.dirty.expenseMeta = true;
+            AppState.cache.dirty.payrollData = true;
+          }
+          var delMsg = (res && res.deletedPayrollCount)
+            ? '지출 원장과 연결된 Payroll(급여) 데이터가 함께 삭제되었습니다.'
+            : ((res && res.deletedCraCount) ? '지출 원장과 연결된 CRA 세금 데이터가 함께 삭제되었습니다.' : '지출 원장이 삭제되었습니다.');
+          showToast(delMsg);
           renderLedgerView(false);
         })
         .catch(function (err) { showAppConfirm(err.message || '삭제할 수 없습니다.', '삭제 불가 안내', { okText: '확인', cancelText: '닫기' }); })
@@ -10578,7 +10632,7 @@
           showToast('지출 원장이 수정되었습니다.');
           renderLedgerView(false);
         })
-        .catch(function (err) { showToast('수정 실패: ' + err.message); })
+        .catch(function (err) { showAppConfirm(err.message || '수정할 수 없습니다.', '수정 불가 안내', { okText: '확인', cancelText: '닫기' }); })
         .finally(function () { setLoading(false); });
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
