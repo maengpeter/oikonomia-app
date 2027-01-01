@@ -5107,6 +5107,140 @@
     background: #f1f5f9;
     color: #475569;
   }
+  /* v4.4.0: 직원관리 기타공제/기타Benefit 2칸 입력 & 실수령액 배너 & 지출입력 Payroll/CRA 자동연동 카드 */
+  .pe-label-amt-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 8px;
+  }
+  .pe-net-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    margin: 4px 0 8px;
+    border-radius: 10px;
+    background: var(--theme-primary-soft);
+    border: 1.8px solid var(--theme-primary);
+  }
+  .pe-net-banner-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--theme-primary);
+  }
+  .pe-net-banner-val {
+    width: 130px;
+    border: none;
+    background: transparent;
+    text-align: right;
+    font-size: 16.5px;
+    font-weight: 900;
+    color: var(--theme-primary);
+    pointer-events: none;
+  }
+  .ex-sync-card {
+    border: 1.8px solid var(--theme-primary);
+    background: var(--theme-primary-soft);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 6px 0 10px;
+  }
+  .ex-sync-card.is-warn {
+    border-color: #d97706;
+    background: #fff8eb;
+  }
+  .ex-sync-card.is-dup {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+  .ex-sync-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 5px;
+  }
+  .ex-sync-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .ex-sync-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--theme-primary);
+    cursor: pointer;
+  }
+  .ex-sync-month {
+    border: 1px solid var(--theme-primary-border);
+    border-radius: 7px;
+    padding: 3px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--theme-primary);
+    background: #fff;
+  }
+  .ex-sync-meta {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.45;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .ex-sync-warn-text {
+    font-size: 12px;
+    font-weight: 700;
+    color: #8a5300;
+    line-height: 1.45;
+  }
+  .ex-sync-card.is-dup .ex-sync-warn-text {
+    color: #991b1b;
+  }
+  .ex-sync-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 6px;
+  }
+  .ex-sync-chip {
+    border: 1.5px solid var(--theme-primary-border);
+    background: #fff;
+    color: var(--theme-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ex-sync-chip.is-active {
+    background: var(--theme-primary);
+    border-color: var(--theme-primary);
+    color: #fff;
+  }
+  .ex-sync-chip.is-paid {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+    color: #64748b;
+  }
+  .ex-sync-link-btn {
+    display: inline-block;
+    margin-top: 6px;
+    background: #fff;
+    color: #8a5300;
+    border: 1.5px solid #d97706;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 </style>
 
 </head>
@@ -8821,6 +8955,8 @@
             '</div>' +
           '</div>' +
 
+          '<div id="exPayrollSyncSlot"></div>' +
+
           '<div class="form-row form-row-tight">' +
             '<label class="form-label" for="exReceiptType">' + escapeHtml(eLabels.receiptTypeLabel) + '</label>' +
             '<select id="exReceiptType" class="form-control">' + receiptOptions + '</select>' +
@@ -8850,6 +8986,235 @@
     var previewImg = document.getElementById('exReceiptPreview');
     var receiptMetaEl = document.getElementById('exReceiptMeta');
     var resizedReceiptDataUrl = '';
+
+    var catSelEl = document.getElementById('exCategory');
+    var vendorInputEl = document.getElementById('exVendor');
+    var amtInputEl = document.getElementById('exAmount');
+    var execDateEl = document.getElementById('exExecDate');
+    var syncSlotEl = document.getElementById('exPayrollSyncSlot');
+    var submitBtnEl = document.querySelector('#expenseEntryForm button[type="submit"]');
+    var catIdByName = {};
+    categories.forEach(function (c) { if (c && c.name) catIdByName[c.name] = String(c.categoryId || '').trim(); });
+    var payrollSync = meta.payrollSync || null;
+    var syncState = { mode: 'NONE', emp: null, payPeriod: '', craSelected: {}, checked: false };
+
+    function renderExpensePayrollSyncCard(autoFill) {
+      if (!syncSlotEl) return;
+      if (!payrollSync || !payrollSync.configured) {
+        syncSlotEl.innerHTML = '';
+        syncState = { mode: 'NONE', emp: null, payPeriod: '', craSelected: {}, checked: false };
+        if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
+        return;
+      }
+      var catName = catSelEl ? catSelEl.value : '';
+      var catId = catIdByName[catName] || '';
+      if (!catId) {
+        syncSlotEl.innerHTML = '';
+        syncState = { mode: 'NONE', emp: null, payPeriod: '', craSelected: {}, checked: false };
+        if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
+        return;
+      }
+
+      var linkedEmps = (payrollSync.employees || []).filter(function (em) {
+        return em.defaultExpenseCategoryId && em.defaultExpenseCategoryId === catId;
+      });
+      var craLink = payrollSync.craLink || {};
+      var isCraCat = Boolean(craLink.categoryId && craLink.categoryId === catId);
+
+      // 1) 급여 계정
+      if (linkedEmps.length > 0) {
+        var curEmp = syncState.emp && linkedEmps.find(function (em) { return em.employeeId === syncState.emp.employeeId; });
+        if (!curEmp) {
+          var vCur = (vendorInputEl && vendorInputEl.value.trim()) || '';
+          if (linkedEmps.length === 1) {
+            curEmp = linkedEmps[0];
+          } else if (vCur) {
+            curEmp = linkedEmps.find(function (em) { return em.linkedVendor === vCur || em.name === vCur; }) || null;
+          }
+        }
+        var defaultYm = (execDateEl && execDateEl.value && execDateEl.value.length >= 7)
+          ? execDateEl.value.slice(0, 7)
+          : String(meta.defaultExecDate || '').slice(0, 7);
+        var ym = (syncState.mode === 'PAYROLL' && syncState.payPeriod) ? syncState.payPeriod : defaultYm;
+
+        if (autoFill && curEmp) {
+          if (vendorInputEl) vendorInputEl.value = curEmp.linkedVendor || curEmp.name;
+          if (amtInputEl && curEmp.expectedNet > 0) amtInputEl.value = curEmp.expectedNet;
+        }
+
+        var enteredAmt = Number(amtInputEl && amtInputEl.value) || 0;
+        var chipsHtml = linkedEmps.length > 1
+          ? '<div class="ex-sync-chip-row">' + linkedEmps.map(function (em) {
+              var isSel = curEmp && curEmp.employeeId === em.employeeId;
+              var isPaid = Boolean(em.paidMonths && em.paidMonths[ym]);
+              return '<button type="button" class="ex-sync-chip' + (isSel ? ' is-active' : '') + (isPaid ? ' is-paid' : '') + '" data-sync-emp="' + escapeHtml(em.employeeId) + '">' +
+                escapeHtml(em.name) + ' ($' + formatAmount(em.expectedNet) + ')' + (isPaid ? ' · 지급됨' : '') +
+              '</button>';
+            }).join('') + '</div>'
+          : '';
+
+        if (!curEmp) {
+          syncState = { mode: 'PAYROLL', emp: null, payPeriod: ym, craSelected: {}, checked: false };
+          syncSlotEl.innerHTML =
+            '<div class="ex-sync-card">' +
+              '<div class="ex-sync-title">👥 연결된 직원 선택 (선택 시 집행처·금액 자동 입력)</div>' +
+              chipsHtml +
+            '</div>';
+          if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
+        } else {
+          var isDup = Boolean(curEmp.paidMonths && curEmp.paidMonths[ym]);
+          var isMatch = Math.abs(enteredAmt - curEmp.expectedNet) < 0.009;
+          var canSync = !isDup && isMatch && curEmp.expectedNet > 0;
+          syncState = { mode: 'PAYROLL', emp: curEmp, payPeriod: ym, craSelected: {}, checked: canSync };
+
+          var benTxt = curEmp.fixedOtherBenefit > 0
+            ? (' + ' + (curEmp.otherBenefitLabel || '기타Benefit') + ' $' + formatAmount(curEmp.fixedOtherBenefit))
+            : '';
+          var bodyHtml = '';
+          if (isDup) {
+            bodyHtml =
+              '<div class="ex-sync-warn-text">⚠️ ' + escapeHtml(curEmp.name) + ' 님의 ' + escapeHtml(ym) + '월 급여는 이미 CC에 등록되어 있습니다. (중복 차단)</div>';
+          } else if (!isMatch) {
+            bodyHtml =
+              '<div class="ex-sync-warn-text">⚠️ 설정 실수령액($' + formatAmount(curEmp.expectedNet) + ')과 다릅니다. 일반 지출(BB만)로 저장되거나, 세금·급여 조정은 Payroll에서 입력해 주세요.</div>' +
+              '<button type="button" class="ex-sync-link-btn" id="btnGoPayrollFromEx">세금·Payroll에서 조정 입력하기 ↗</button>';
+          } else {
+            bodyHtml =
+              '<div class="ex-sync-head">' +
+                '<label class="ex-sync-check"><input type="checkbox" id="chkExPayrollSync" checked> <span>Payroll(CC) 동시 기록 · ' + escapeHtml(curEmp.name) + '</span></label>' +
+                '<input type="month" id="exSyncPayPeriod" class="ex-sync-month" value="' + escapeHtml(ym) + '">' +
+              '</div>' +
+              '<div class="ex-sync-meta">총급여 <strong>$' + formatAmount(curEmp.grossPay) + '</strong>' + escapeHtml(benTxt) + ' − 공제 <strong>$' + formatAmount(curEmp.totalDeductions) + '</strong> = 실지급 <strong>$' + formatAmount(curEmp.expectedNet) + '</strong> · Pay Stub 자동 발송</div>';
+          }
+
+          syncSlotEl.innerHTML =
+            '<div class="ex-sync-card' + (isDup ? ' is-dup' : (!isMatch ? ' is-warn' : '')) + '">' +
+              (linkedEmps.length > 1 ? ('<div class="ex-sync-title">👥 연결된 직원 선택</div>' + chipsHtml) : '') +
+              bodyHtml +
+            '</div>';
+          if (submitBtnEl) submitBtnEl.textContent = canSync ? '지출입력하기 (BB + CC 동시 저장)' : eLabels.submitBtn;
+        }
+
+        syncSlotEl.querySelectorAll('[data-sync-emp]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var eid = btn.getAttribute('data-sync-emp');
+            var picked = linkedEmps.find(function (em) { return em.employeeId === eid; });
+            if (picked) {
+              syncState.emp = picked;
+              if (vendorInputEl) vendorInputEl.value = picked.linkedVendor || picked.name;
+              if (amtInputEl && picked.expectedNet > 0) amtInputEl.value = picked.expectedNet;
+              renderExpensePayrollSyncCard(false);
+            }
+          });
+        });
+        var ymEl = document.getElementById('exSyncPayPeriod');
+        if (ymEl) {
+          ymEl.addEventListener('change', function () {
+            syncState.payPeriod = ymEl.value;
+            renderExpensePayrollSyncCard(false);
+          });
+        }
+        var chkEl = document.getElementById('chkExPayrollSync');
+        if (chkEl) {
+          chkEl.addEventListener('change', function () {
+            syncState.checked = chkEl.checked;
+            if (submitBtnEl) submitBtnEl.textContent = chkEl.checked ? '지출입력하기 (BB + CC 동시 저장)' : eLabels.submitBtn;
+          });
+        }
+        var goBtn = document.getElementById('btnGoPayrollFromEx');
+        if (goBtn) {
+          goBtn.addEventListener('click', function () {
+            if (typeof navigateToView === 'function') navigateToView('payroll');
+          });
+        }
+        return;
+      }
+
+      // 2) CRA 세금 계정
+      if (isCraCat) {
+        var unpaid = craLink.unpaidMonths || [];
+        if (autoFill || syncState.mode !== 'CRA') {
+          syncState = { mode: 'CRA', emp: null, payPeriod: '', craSelected: {}, checked: false };
+          unpaid.forEach(function (u) { syncState.craSelected[u.ym] = true; });
+          if (vendorInputEl) vendorInputEl.value = craLink.vendor || 'CRA';
+          if (unpaid.length > 0 && amtInputEl) {
+            var initSum = Math.round(unpaid.reduce(function (s, u) { return s + Number(u.total || 0); }, 0) * 100) / 100;
+            amtInputEl.value = initSum;
+          }
+        }
+
+        if (unpaid.length === 0) {
+          syncState.checked = false;
+          syncSlotEl.innerHTML =
+            '<div class="ex-sync-card is-warn">' +
+              '<div class="ex-sync-warn-text">⚠️ 급여 미지급 상태 · 미납 CRA 내역이 없습니다. (CC 자동연동 해제)<br>급여를 먼저 입력하거나, 선납·별도 납부는 <strong>CRA납부 → CRA 별도 금액 납부</strong>를 이용해 주세요.</div>' +
+              '<button type="button" class="ex-sync-link-btn" id="btnGoCraFromEx">CRA납부로 이동 ↗</button>' +
+            '</div>';
+          if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
+        } else {
+          var selList = unpaid.filter(function (u) { return syncState.craSelected[u.ym]; });
+          var selSum = Math.round(selList.reduce(function (s, u) { return s + Number(u.total || 0); }, 0) * 100) / 100;
+          var enteredCraAmt = Number(amtInputEl && amtInputEl.value) || 0;
+          var craMatch = selList.length > 0 && Math.abs(enteredCraAmt - selSum) < 0.009;
+          syncState.checked = craMatch;
+
+          var craChips = '<div class="ex-sync-chip-row">' + unpaid.map(function (u) {
+            var isOn = Boolean(syncState.craSelected[u.ym]);
+            return '<button type="button" class="ex-sync-chip' + (isOn ? ' is-active' : '') + '" data-sync-cra-ym="' + escapeHtml(u.ym) + '">' +
+              escapeHtml(u.ym) + ' ($' + formatAmount(u.total) + ')' +
+            '</button>';
+          }).join('') + '</div>';
+
+          syncSlotEl.innerHTML =
+            '<div class="ex-sync-card' + (!craMatch ? ' is-warn' : '') + '">' +
+              '<div class="ex-sync-head">' +
+                '<label class="ex-sync-check"><input type="checkbox" id="chkExCraSync"' + (craMatch ? ' checked' : ' disabled') + '> <span>CRA 납부(CC) 동시 기록</span></label>' +
+                '<span style="font-size:11px; color:#64748b; font-weight:700;">미납 월 클릭 선택</span>' +
+              '</div>' +
+              craChips +
+              (craMatch
+                ? '<div class="ex-sync-meta">선택 대상: <strong>' + escapeHtml(selList.map(function (u) { return u.ym; }).join(', ')) + '</strong> · 합계 <strong>$' + formatAmount(selSum) + '</strong></div>'
+                : '<div class="ex-sync-warn-text">⚠️ 예상 세금($' + formatAmount(selSum) + ')과 다릅니다. 별도 조정 납부는 CRA납부에서 진행하세요.</div><button type="button" class="ex-sync-link-btn" id="btnGoCraFromEx">CRA납부에서 조정 입력하기 ↗</button>') +
+            '</div>';
+          if (submitBtnEl) submitBtnEl.textContent = craMatch ? '지출입력하기 (BB + CRA 동시 저장)' : eLabels.submitBtn;
+        }
+
+        syncSlotEl.querySelectorAll('[data-sync-cra-ym]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ymKey = btn.getAttribute('data-sync-cra-ym');
+            syncState.craSelected[ymKey] = !syncState.craSelected[ymKey];
+            var newSum = Math.round(unpaid.filter(function (u) { return syncState.craSelected[u.ym]; })
+              .reduce(function (s, u) { return s + Number(u.total || 0); }, 0) * 100) / 100;
+            if (amtInputEl) amtInputEl.value = newSum > 0 ? newSum : '';
+            renderExpensePayrollSyncCard(false);
+          });
+        });
+        var chkCra = document.getElementById('chkExCraSync');
+        if (chkCra) {
+          chkCra.addEventListener('change', function () {
+            syncState.checked = chkCra.checked;
+            if (submitBtnEl) submitBtnEl.textContent = chkCra.checked ? '지출입력하기 (BB + CRA 동시 저장)' : eLabels.submitBtn;
+          });
+        }
+        var goCraBtn = document.getElementById('btnGoCraFromEx');
+        if (goCraBtn) {
+          goCraBtn.addEventListener('click', function () {
+            if (typeof _payrollTab !== 'undefined') _payrollTab = 'CRA';
+            if (typeof navigateToView === 'function') navigateToView('payroll');
+          });
+        }
+        return;
+      }
+
+      syncSlotEl.innerHTML = '';
+      syncState = { mode: 'NONE', emp: null, payPeriod: '', craSelected: {}, checked: false };
+      if (submitBtnEl) submitBtnEl.textContent = eLabels.submitBtn;
+    }
+
+    if (catSelEl) catSelEl.addEventListener('change', function () { syncState.emp = null; renderExpensePayrollSyncCard(true); });
+    if (amtInputEl) amtInputEl.addEventListener('input', function () { renderExpensePayrollSyncCard(false); });
+    if (vendorInputEl) vendorInputEl.addEventListener('change', function () { renderExpensePayrollSyncCard(false); });
+    if (execDateEl) execDateEl.addEventListener('change', function () { syncState.payPeriod = ''; renderExpensePayrollSyncCard(false); });
 
     function updateMethodHint() {
       var v = methodInput.value.trim();
@@ -8918,11 +9283,93 @@
       }
       if (!(await confirmDuplicateChequeIfNeeded(payload.methodCode, payload.category, ''))) return;
 
+      // Payroll(CC) 동시 기록 모드
+      if (syncState.mode === 'PAYROLL' && syncState.checked && syncState.emp) {
+        var emp = syncState.emp;
+        var ymVal = syncState.payPeriod || payload.execDate.slice(0, 7);
+        var okPay = await showAppConfirm(
+          emp.name + ' (' + ymVal + ') 급여를 BB 지출과 CC 급여원장에 동시 저장하시겠습니까?\n- 총급여: $' + formatAmount(emp.grossPay) + '\n- 공제합계: -$' + formatAmount(emp.totalDeductions) + '\n- 실지급(Net): $' + formatAmount(emp.expectedNet)
+        );
+        if (!okPay) return;
+        setLoading(true, 'BB 지출 + CC 급여지급원장 및 Pay Stub 동시 저장 중...');
+        callGasApi('apiSavePayrollRun', {
+          employeeId: emp.employeeId,
+          employeeName: emp.name,
+          vendorName: payload.vendor,
+          payPeriod: ymVal,
+          payDate: payload.execDate,
+          methodCode: payload.methodCode,
+          expenseCategory: payload.category,
+          grossPay: emp.grossPay,
+          housingAllowance: emp.housingAllowance,
+          fedTax: emp.fixedFedTax,
+          provTax: emp.fixedProvTax,
+          empCpp: emp.fixedEmpCpp,
+          erCpp: emp.fixedErCpp,
+          empEi: emp.fixedEmpEi,
+          erEi: emp.fixedErEi,
+          otherDed: emp.fixedOtherDed,
+          note: payload.note,
+          autoRecordExpense: true,
+          autoEmailPayStub: true
+        })
+          .then(function () {
+            invalidateFinanceCache('LEDGER_CHANGED');
+            if (AppState.cache && AppState.cache.dirty) {
+              AppState.cache.dirty.expenseMeta = true;
+              AppState.cache.dirty.payrollData = true;
+            }
+            showToast('✅ BB 지출기록 + CC 급여지급원장 + Pay Stub 동시 저장 완료!');
+            renderExpenseEntryView();
+          })
+          .catch(function (err) { showToast('저장 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
+        return;
+      }
+
+      // CRA(CC) 동시 기록 모드
+      if (syncState.mode === 'CRA' && syncState.checked && payrollSync && payrollSync.craLink) {
+        var craUnpaid = payrollSync.craLink.unpaidMonths || [];
+        var chosenMonths = craUnpaid
+          .filter(function (u) { return syncState.craSelected[u.ym]; })
+          .map(function (u) { return { targetMonth: u.ym, adjustmentAmount: 0 }; });
+        if (chosenMonths.length > 0) {
+          var okCra = await showAppConfirm(
+            'CRA 납부(' + chosenMonths.map(function (m) { return m.targetMonth; }).join(', ') + ' / $' + formatAmount(payload.amount) + ')를 BB 지출과 CC CRA납부관리에 동시 저장하시겠습니까?'
+          );
+          if (!okCra) return;
+          setLoading(true, 'BB 지출 + CC CRA납부관리 동시 저장 중...');
+          callGasApi('apiSaveCraRemittance', {
+            targetMonth: chosenMonths[chosenMonths.length - 1].targetMonth,
+            confirmedMonths: chosenMonths,
+            paidDate: payload.execDate,
+            methodCode: payload.methodCode,
+            expenseCategory: payload.category,
+            vendorName: payload.vendor,
+            note: payload.note,
+            autoRecordExpense: true
+          })
+            .then(function () {
+              invalidateFinanceCache('LEDGER_CHANGED');
+              if (AppState.cache && AppState.cache.dirty) {
+                AppState.cache.dirty.expenseMeta = true;
+                AppState.cache.dirty.payrollData = true;
+              }
+              showToast('✅ BB 지출기록 + CC CRA납부관리 동시 저장 완료!');
+              renderExpenseEntryView();
+            })
+            .catch(function (err) { showToast('저장 실패: ' + err.message); })
+            .finally(function () { setLoading(false); });
+          return;
+        }
+      }
+
       // 낙관적 즉시 초기화 + 백그라운드 순차 저장
       enqueueBackgroundSave('apiSaveExpenseEntry', payload, 'EXPENSE_SAVED', '지출');
       showToast(payload.receiptImageDataUrl ? '지출이 접수되었습니다. (영수증 업로드 중)' : '지출이 접수되었습니다. (백그라운드 저장 중)');
       document.getElementById('expenseEntryForm').reset();
       updateMethodHint();
+      renderExpensePayrollSyncCard(false);
       cameraBox.style.display = 'none';
       resizedReceiptDataUrl = '';
       fileInput.value = '';
@@ -15835,7 +16282,7 @@
         refreshPayrollCalc();
         return;
       }
-      var fullGross = Math.round(((Number(emp.baseGross) || 0) + (Number(emp.housingAllowance) || 0)) * 100) / 100;
+      var fullGross = Math.round(((Number(emp.baseGross) || 0) + (Number(emp.housingAllowance) || 0) + (Number(emp.fixedOtherBenefit) || 0)) * 100) / 100;
       grossEl.value = fullGross;
       housingEl.value = Number(emp.housingAllowance) || 0;
       baseTaxState = {
@@ -15849,7 +16296,13 @@
       };
       taxState = Object.assign({}, baseTaxState);
       adjInput.value = taxState[adjSel.value];
-      if (!expCatEl.value && emp.roleType) {
+      var catItems = data.expenseCategoryItems || [];
+      var linkedCatObj = emp.defaultExpenseCategoryId
+        ? catItems.find(function (ci) { return ci.categoryId === emp.defaultExpenseCategoryId; })
+        : null;
+      if (linkedCatObj && linkedCatObj.name) {
+        expCatEl.value = linkedCatObj.name;
+      } else if (!expCatEl.value && emp.roleType) {
         var matchedCat = cats.find(function (c) { return c.indexOf(emp.roleType) !== -1; });
         if (matchedCat) expCatEl.value = matchedCat;
       }
@@ -15932,6 +16385,7 @@
       callGasApi('apiSavePayrollRun', {
         employeeId: emp.employeeId,
         employeeName: emp.name,
+        vendorName: emp.linkedVendor || emp.name,
         payPeriod: document.getElementById('prPeriod').value.trim(),
         payDate: document.getElementById('prPayDate').value,
         methodCode: methodVal || '2',
@@ -16067,8 +16521,18 @@
     var employees = data.employees || [];
     var remittances = data.remittances || [];
     var cats = data.expenseCategories || [];
+    var catItems = data.expenseCategoryItems || [];
+    var craLink = data.craLink || { categoryId: '', categoryName: '', vendor: 'CRA' };
     var defaultMonth = data.defaultMonth || '';
-    var defaultCraCat = cats.find(function (c) { return c.indexOf('세금') !== -1 || c.indexOf('CRA') !== -1 || c.indexOf('부가') !== -1; }) || '';
+    var defaultCraCat = (craLink.categoryName && cats.indexOf(craLink.categoryName) !== -1)
+      ? craLink.categoryName
+      : (cats.find(function (c) { return c.indexOf('세금') !== -1 || c.indexOf('CRA') !== -1 || c.indexOf('부가') !== -1; }) || '');
+    var craLinkSummaryText = craLink.categoryName
+      ? ('저장됨: ' + craLink.categoryName + ' · ' + (craLink.vendor || 'CRA'))
+      : '미설정 (클릭하여 지정)';
+    var craLinkCatOpts = '<option value="">-- 미지정 --</option>' + catItems.map(function (ci) {
+      return '<option value="' + escapeHtml(ci.categoryId) + '"' + (ci.categoryId === craLink.categoryId ? ' selected' : '') + '>' + escapeHtml(ci.name) + '</option>';
+    }).join('');
 
     var empMap = {};
     employees.forEach(function (em) { empMap[em.employeeId] = em; });
@@ -16130,6 +16594,24 @@
             '<div class="form-row form-row-tight"><label class="form-label" for="craExpCat">연동 지출항목 *</label><select id="craExpCat" class="form-control" required>' + catOpts + '</select></div>' +
             '<div class="form-row form-row-tight"><label class="form-label" for="craNote">비고</label><input type="text" id="craNote" class="form-control" placeholder="복수달·별도납부 메모 자동기재"></div>' +
           '</div>' +
+          '<details class="adv-details" id="craAutoLinkDetails" style="margin:4px 0 10px;">' +
+            '<summary>' +
+              '<span style="display:flex; flex-direction:column; gap:1px;">' +
+                '<span style="font-weight:800; color:var(--theme-primary);">지출입력과 자동연동 셋팅</span>' +
+                '<span id="craAutoLinkSummary" style="font-size:11.5px; color:#64748b; font-weight:600;">' + escapeHtml(craLinkSummaryText) + '</span>' +
+              '</span>' +
+              '<span class="adv-chevron">▾</span>' +
+            '</summary>' +
+            '<div class="adv-details-body">' +
+              '<div class="grid-2-always">' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="craLinkCatId">CRA 지출항목</label><select id="craLinkCatId" class="form-control">' + craLinkCatOpts + '</select></div>' +
+                '<div class="form-row form-row-tight"><label class="form-label" for="craLinkVendor">기본 집행처</label><input type="text" id="craLinkVendor" class="form-control" value="' + escapeHtml(craLink.vendor || 'CRA') + '" placeholder="CRA"></div>' +
+              '</div>' +
+              '<div style="display:flex; justify-content:center; margin-top:6px;">' +
+                '<button type="button" class="btn btn-primary btn-sm v3-pill-btn-sm" id="btnSaveCraAutoLink">연동 셋팅 저장</button>' +
+              '</div>' +
+            '</div>' +
+          '</details>' +
           '<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; margin-bottom:10px; cursor:pointer;">' +
             '<input type="checkbox" id="craAutoExpense" checked> 지출기록원장에 CRA 최종납부액 자동 등록' +
           '</label>' +
@@ -16156,6 +16638,32 @@
       craMethodHiddenEl.value = isChq ? ((craChequeNoEl && craChequeNoEl.value.trim()) || '') : craMethodSelEl.value;
     }
     if (craMethodSelEl) craMethodSelEl.addEventListener('change', syncCraMethodVal);
+
+    var btnSaveCraLink = document.getElementById('btnSaveCraAutoLink');
+    if (btnSaveCraLink) {
+      btnSaveCraLink.addEventListener('click', function () {
+        var selEl = document.getElementById('craLinkCatId');
+        var vEl = document.getElementById('craLinkVendor');
+        var cid = selEl ? selEl.value : '';
+        var cname = (selEl && selEl.selectedIndex > 0) ? selEl.options[selEl.selectedIndex].text : '';
+        var vname = (vEl && vEl.value.trim()) || 'CRA';
+        setLoading(true, 'CRA 자동연동 셋팅을 저장하는 중...');
+        callGasApi('apiSaveCraLinkSetting', { categoryId: cid, categoryName: cname, vendor: vname })
+          .then(function (saved) {
+            data.craLink = saved;
+            var sumEl = document.getElementById('craAutoLinkSummary');
+            if (sumEl) sumEl.textContent = saved.categoryName ? ('저장됨: ' + saved.categoryName + ' · ' + saved.vendor) : '미설정 (클릭하여 지정)';
+            var mainCatSel = document.getElementById('craExpCat');
+            if (mainCatSel && saved.categoryName) mainCatSel.value = saved.categoryName;
+            var det = document.getElementById('craAutoLinkDetails');
+            if (det) det.open = false;
+            if (AppState.cache && AppState.cache.dirty) AppState.cache.dirty.expenseMeta = true;
+            showToast('CRA 지출입력 자동연동 셋팅이 저장되었습니다.');
+          })
+          .catch(function (err) { showToast('저장 실패: ' + err.message); })
+          .finally(function () { setLoading(false); });
+      });
+    }
     if (craChequeNoEl) craChequeNoEl.addEventListener('input', syncCraMethodVal);
 
     var toggleCraHistBtn = document.getElementById('btnToggleCraHistory');
@@ -16681,6 +17189,7 @@
         methodCode: craMethodVal || '2',
         refNo: document.getElementById('craRefNo').value.trim(),
         expenseCategory: document.getElementById('craExpCat').value,
+        vendorName: (data.craLink && data.craLink.vendor) || 'CRA',
         note: noteVal,
         adjustmentAmount: adjVal,
         isSpecialAdjustment: isPureSpecial,
@@ -17090,9 +17599,26 @@
       var e = emp || {
         employeeId: '', name: '', englishName: '', roleType: '담임목사', isClergy: true, province: 'BC', sin: '',
         address: '', email: '', payBasis: '연봉제', payCycle: '월급', baseGross: 0, housingAllowance: 0,
-        fixedFedTax: 0, fixedProvTax: 0, fixedEmpCpp: 0, fixedErCpp: 0, fixedEmpEi: 0, fixedErEi: 0, fixedOtherDed: 0,
-        expectedNet: 0, active: true, note: ''
+        fixedFedTax: 0, fixedProvTax: 0, fixedEmpCpp: 0, fixedErCpp: 0, fixedEmpEi: 0, fixedErEi: 0,
+        otherDedLabel: '', fixedOtherDed: 0, otherBenefitLabel: '', fixedOtherBenefit: 0,
+        expectedNet: 0, active: true, defaultExpenseCategoryId: '', linkedVendor: '', note: ''
       };
+      var catItems = data.expenseCategoryItems || [];
+      var vendorItems = data.vendors || [];
+      var savedCatObj = e.defaultExpenseCategoryId
+        ? catItems.find(function (ci) { return ci.categoryId === e.defaultExpenseCategoryId; })
+        : null;
+      var empLinkSummaryText = (savedCatObj || e.linkedVendor)
+        ? ('저장됨: ' + (savedCatObj ? savedCatObj.name : '미지정') + ' · ' + (e.linkedVendor || '미지정'))
+        : '미설정 (클릭하여 지정)';
+      var empLinkCatOpts = '<option value="">-- 미지정 --</option>' + catItems.map(function (ci) {
+        return '<option value="' + escapeHtml(ci.categoryId) + '"' + (ci.categoryId === e.defaultExpenseCategoryId ? ' selected' : '') + '>' + escapeHtml(ci.name) + '</option>';
+      }).join('');
+      var vendorNames = vendorItems.map(function (v) { return v.name; });
+      if (e.linkedVendor && vendorNames.indexOf(e.linkedVendor) === -1) vendorNames.unshift(e.linkedVendor);
+      var empLinkVendorOpts = '<option value="">-- 미지정 --</option>' + vendorNames.map(function (vn) {
+        return '<option value="' + escapeHtml(vn) + '"' + (vn === e.linkedVendor ? ' selected' : '') + '>' + escapeHtml(vn) + '</option>';
+      }).join('');
       var donorDatalistOpts = donors.map(function (d) {
         return '<option value="' + escapeHtml(d.donorName) + '">' + escapeHtml((d.donorNo ? '#' + d.donorNo + ' ' : '') + (d.englishName || '')) + '</option>';
       }).join('');
@@ -17170,10 +17696,39 @@
                 '<div class="form-row form-row-tight"><label class="form-label" for="peEmpEi">직원 EI</label><input type="number" id="peEmpEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedEmpEi || 0) + '"></div>' +
                 '<div class="form-row form-row-tight"><label class="form-label" for="peErEi">교회 EI</label><input type="number" id="peErEi" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedErEi || 0) + '"></div>' +
               '</div>' +
-              '<div class="grid-2-always">' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peOtherDed">기타 공제</label><input type="number" id="peOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedOtherDed || 0) + '"></div>' +
-                '<div class="form-row form-row-tight"><label class="form-label" for="peExpectedNet">실수령액 <span class="label-sub">(Net.급여)</span></label><input type="text" id="peExpectedNet" class="form-control payroll-net-highlight" readonly value="$0.00"></div>' +
+              '<div class="form-row form-row-tight">' +
+                '<label class="form-label" for="peOtherDed">기타 공제</label>' +
+                '<div class="pe-label-amt-grid">' +
+                  '<input type="text" id="peOtherDedLabel" class="form-control" value="' + escapeHtml(e.otherDedLabel || '') + '" placeholder="내용 (예: 직원보험 부담분)">' +
+                  '<input type="number" id="peOtherDed" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedOtherDed || 0) + '" placeholder="금액">' +
+                '</div>' +
               '</div>' +
+              '<div class="form-row form-row-tight">' +
+                '<label class="form-label" for="peOtherBenefit">기타 Benefit</label>' +
+                '<div class="pe-label-amt-grid">' +
+                  '<input type="text" id="peOtherBenefitLabel" class="form-control" value="' + escapeHtml(e.otherBenefitLabel || '') + '" placeholder="내용 (예: 육아보조금)">' +
+                  '<input type="number" id="peOtherBenefit" inputmode="decimal" step="0.01" min="0" class="form-control" value="' + escapeHtml(e.fixedOtherBenefit || 0) + '" placeholder="금액">' +
+                '</div>' +
+              '</div>' +
+              '<div class="pe-net-banner">' +
+                '<span class="pe-net-banner-label">실수령액 <span class="label-sub">(Net 급여)</span></span>' +
+                '<input type="text" id="peExpectedNet" class="pe-net-banner-val" readonly value="$0.00" aria-label="실수령액">' +
+              '</div>' +
+              '<details class="adv-details" id="peAutoLinkDetails" style="margin:8px 0;">' +
+                '<summary>' +
+                  '<span style="display:flex; flex-direction:column; gap:1px;">' +
+                    '<span style="font-weight:800; color:var(--theme-primary);">지출입력과 자동연동 셋팅</span>' +
+                    '<span id="peAutoLinkSummary" style="font-size:11.5px; color:#64748b; font-weight:600;">' + escapeHtml(empLinkSummaryText) + '</span>' +
+                  '</span>' +
+                  '<span class="adv-chevron">▾</span>' +
+                '</summary>' +
+                '<div class="adv-details-body">' +
+                  '<div class="grid-2-always">' +
+                    '<div class="form-row form-row-tight"><label class="form-label" for="peDefExpCatId">기본 급여 지출항목</label><select id="peDefExpCatId" class="form-control">' + empLinkCatOpts + '</select></div>' +
+                    '<div class="form-row form-row-tight"><label class="form-label" for="peLinkedVendor">연결 집행처</label><select id="peLinkedVendor" class="form-control">' + empLinkVendorOpts + '</select></div>' +
+                  '</div>' +
+                '</div>' +
+              '</details>' +
               '<div class="form-row form-row-tight"><label class="form-label" for="peNote">비고</label><input type="text" id="peNote" class="form-control" value="' + escapeHtml(e.note || '') + '" placeholder="메모 (선택)"></div>' +
             '</div>' +
 
@@ -17185,7 +17740,9 @@
         '</div>';
 
       function updateEmpNetPreview() {
-        var g = (Number(document.getElementById('peBaseGross').value) || 0) + (Number(document.getElementById('peHousing').value) || 0);
+        var g = (Number(document.getElementById('peBaseGross').value) || 0) +
+          (Number(document.getElementById('peHousing').value) || 0) +
+          (Number(document.getElementById('peOtherBenefit').value) || 0);
         var ded = (Number(document.getElementById('peFedTax').value) || 0) +
           (Number(document.getElementById('peProvTax').value) || 0) +
           (Number(document.getElementById('peEmpCpp').value) || 0) +
@@ -17193,7 +17750,7 @@
           (Number(document.getElementById('peOtherDed').value) || 0);
         document.getElementById('peExpectedNet').value = '$' + formatAmount(g - ded);
       }
-      ['peBaseGross', 'peHousing', 'peFedTax', 'peProvTax', 'peEmpCpp', 'peEmpEi', 'peOtherDed'].forEach(function (id) {
+      ['peBaseGross', 'peHousing', 'peFedTax', 'peProvTax', 'peEmpCpp', 'peEmpEi', 'peOtherDed', 'peOtherBenefit'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('input', updateEmpNetPreview);
       });
@@ -17257,11 +17814,20 @@
           fixedErCpp: document.getElementById('peErCpp').value,
           fixedEmpEi: document.getElementById('peEmpEi').value,
           fixedErEi: document.getElementById('peErEi').value,
+          otherDedLabel: document.getElementById('peOtherDedLabel').value.trim(),
           fixedOtherDed: document.getElementById('peOtherDed').value,
+          otherBenefitLabel: document.getElementById('peOtherBenefitLabel').value.trim(),
+          fixedOtherBenefit: document.getElementById('peOtherBenefit').value,
+          defaultExpenseCategoryId: document.getElementById('peDefExpCatId').value,
+          linkedVendor: document.getElementById('peLinkedVendor').value,
           active: document.getElementById('peActive').value === 'Y',
           note: document.getElementById('peNote').value.trim()
         })
-          .then(function () { showToast('직원 정보가 저장되었습니다.'); renderPayrollView(true); })
+          .then(function () {
+            if (AppState.cache && AppState.cache.dirty) AppState.cache.dirty.expenseMeta = true;
+            showToast('직원 정보가 저장되었습니다.');
+            renderPayrollView(true);
+          })
           .catch(function (err) { showToast('저장 실패: ' + err.message); })
           .finally(function () { setLoading(false); });
       });
@@ -17277,7 +17843,7 @@
     } else {
       var tbl = '<table class="compact-list-table"><thead><tr><th>ID</th><th>이름</th><th>직책</th><th class="report-num">총급여</th><th class="report-num">실수령(Net)</th><th>상태</th></tr></thead><tbody>';
       emps.forEach(function (em, idx) {
-        var emTotalGross = Math.round(((Number(em.baseGross) || 0) + (Number(em.housingAllowance) || 0)) * 100) / 100;
+        var emTotalGross = Math.round(((Number(em.baseGross) || 0) + (Number(em.housingAllowance) || 0) + (Number(em.fixedOtherBenefit) || 0)) * 100) / 100;
         var missingInfo = !String(em.sin || '').replace(/\D/g, '') || !String(em.email || '').trim();
         var statusCell = !em.active
           ? '비활성'
