@@ -6102,8 +6102,8 @@
     if (d < startDate || d > endDate) {
       var fy = (AppState.config && AppState.config.fiscalYear) || '';
       await showAppConfirm(
-        '회계년도의 일자가 아닙니다.\n(' + fy + ' 회계기간: ' + startDate + ' ~ ' + endDate + ')',
-        '입력 불가',
+        '🚫 회계년도의 일자가 아닙니다.\n(' + fy + ' 회계기간: ' + startDate + ' ~ ' + endDate + ')',
+        '🚫 입력 불가',
         { okText: '확인', cancelText: '닫기' }
       );
       return false;
@@ -16764,7 +16764,7 @@
             '<input type="checkbox" id="craAutoExpense" checked> 지출기록원장에 CRA 최종납부액 자동 등록' +
           '</label>' +
           '<div class="v3-main-with-history-row">' +
-            '<button type="submit" class="btn btn-primary v3-main-cta-pill" id="btnSaveCraRemit">CRA 납부 최종 저장</button>' +
+            '<button type="submit" class="btn btn-primary v3-main-cta-pill" id="btnSaveCraRemit">CRA 세금 납부 시행</button>' +
             '<button type="button" class="btn btn-outline v3-history-toggle-btn" id="btnToggleCraHistory">지난기록보기</button>' +
           '</div>' +
         '</div>' +
@@ -16786,6 +16786,12 @@
       craMethodHiddenEl.value = isChq ? ((craChequeNoEl && craChequeNoEl.value.trim()) || '') : craMethodSelEl.value;
     }
     if (craMethodSelEl) craMethodSelEl.addEventListener('change', syncCraMethodVal);
+    var craPaidDateEl = document.getElementById('craPaidDate');
+    if (craPaidDateEl) {
+      craPaidDateEl.addEventListener('change', function () {
+        if (craPaidDateEl.value) validateDateInSelectedFiscalRange(craPaidDateEl.value);
+      });
+    }
 
     var btnSaveCraLink = document.getElementById('btnSaveCraAutoLink');
     if (btnSaveCraLink) {
@@ -17322,6 +17328,7 @@
       if (isNaN(adjVal)) adjVal = 0;
 
       syncCraMethodVal();
+      if (!(await validateDateInSelectedFiscalRange(paidDateVal))) return;
       var craMethodVal = (document.getElementById('craMethod') && document.getElementById('craMethod').value.trim()) || '';
       if (craMethodSelEl && craMethodSelEl.value === 'CHEQUE' && !craMethodVal) {
         showToast('수표번호를 입력해 주세요.');
