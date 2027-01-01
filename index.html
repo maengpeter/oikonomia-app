@@ -16625,10 +16625,46 @@
           (!isCancelled ? '<button type="button" class="btn btn-primary btn-sm" id="btnMakePayStub">Pay Stub 보기</button>' : '') +
           (!isCancelled ? '<button type="button" class="btn btn-outline btn-sm" id="btnEmailPayStub">직원 이메일 발송</button>' : '') +
         '</div>' +
+        '<div class="alert-box is-warning" style="margin-top:10px; font-size:12px; line-height:1.45;">⚠️ 지출원장과 연동된 내역이라 수정 불가, 삭제만 가능합니다. 필요시 삭제 후 다시 입력해 주세요.</div>' +
+        (!isCancelled && !isClosedFiscalYear()
+          ? '<div style="display:flex; justify-content:center; margin-top:10px;"><button type="button" class="btn btn-danger v3-pill-btn-sm" id="btnDeletePayrollRun" style="min-width:120px;">삭제하기</button></div>'
+          : '') +
       '</div>';
 
     document.getElementById('btnClosePrDetail').addEventListener('click', function () { slot.innerHTML = ''; });
     applyClosedYearLock(slot, '#btnClosePrDetail');
+
+    var delPrBtn = document.getElementById('btnDeletePayrollRun');
+    if (delPrBtn) {
+      delPrBtn.addEventListener('click', async function () {
+        if (isClosedFiscalYear()) return;
+        if (!(await confirmPastFiscalYearAction('STANDARD'))) return;
+        var ok = await showAppConfirm(
+          '급여 기록 [' + r.employeeName + ' / ' + r.payPeriod + ' / $' + formatAmount(r.netPay) + ']을 삭제하시겠습니까?\n\n⚠️ 지출원장에 연결된 급여 지출 기록도 함께 삭제됩니다.',
+          '급여원장 삭제 확인',
+          { okText: '삭제', cancelText: '취소' }
+        );
+        if (!ok) return;
+        setLoading(true, '급여원장 및 연결 지출원장을 삭제하는 중...');
+        callGasApi('apiCancelPayrollRun', r.payrollId)
+          .then(function (res) {
+            slot.innerHTML = '';
+            invalidateFinanceCache('LEDGER_CHANGED');
+            if (AppState.cache && AppState.cache.dirty) {
+              AppState.cache.dirty.expenseMeta = true;
+              AppState.cache.dirty.payrollData = true;
+            }
+            showToast(res && res.deletedExpenseId
+              ? '급여원장과 연결된 지출원장 기록이 함께 삭제되었습니다.'
+              : '급여원장 기록이 삭제되었습니다.');
+            renderPayrollView(true);
+          })
+          .catch(function (err) {
+            showAppConfirm(err.message || '삭제할 수 없습니다.', '삭제 불가 안내', { okText: '확인', cancelText: '닫기' });
+          })
+          .finally(function () { setLoading(false); });
+      });
+    }
 
     var pdfBtn = document.getElementById('btnMakePayStub');
     if (pdfBtn) {
